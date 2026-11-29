@@ -49,7 +49,7 @@ Without the owner link an `*.auto.js` view is the plain code, a `*.auto.site` vi
 |---|---|---|
 | Anyone, agent offline | One window: "server offline" and the last snapshot, dimmed | Durable Object storage |
 | Anyone, agent online | One window with the `fastfetch` text, a shared virtual file system exactly like `/desk` (edits stay in the browser) | Snapshot cache, refreshed at most once a minute |
-| Signed in as an allowed owner (`SERVER_OWNER_EMAILS`, default the Google admin e-mail), agent online | The same desk, but `/` is the agent's file system, terminals are agent shells, `application/auto-javascript` and `application/auto-site` windows are live | WebSocket through the Durable Object |
+| Signed in as the subject-based owner with two registered passkeys and session proof, agent online | The same desk, but `/` is the agent's file system, terminals are agent shells, `application/auto-javascript` and `application/auto-site` windows are live | WebSocket through the Durable Object |
 
 Authentication is Jazu's existing session (`__Host-jazu_session`, `read_session`). The check is server-side in the Worker; the Durable Object trusts only requests the Worker marks as owner. Other accounts get the public view (per-account containers are planned, not built).
 
