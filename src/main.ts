@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url"
 try {
     const { register } = await import("tsx/esm/api")
     register({ tsconfig: fileURLToPath(new URL("../tsconfig.json", import.meta.url)) })
-    await (await import("./cli/run.ts")).run_cli(process.argv.slice(2))
+    if (process.env.JAZU_PROCESS_WORKER === "1" && process.channel) await import("./cli/worker.ts")
+    else await (await import("./cli/run.ts")).run_cli(process.argv.slice(2))
 } catch (error) {
     console.error(error instanceof Error ? error.message : error)
     process.exitCode = error && typeof error === "object" && "code" in error && typeof error.code === "number" ? error.code : 1
