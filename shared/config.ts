@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs"
 import { resolve } from "node:path"
+import { validate_nodes, validate_serve, serve_defaults, type Node_Config, type Serve_Config } from "./nodes.ts"
 
 export type seo_config = {
     description: string
@@ -40,7 +41,8 @@ export type site_config = {
     deploy: { pages_project: string, worker_name: string }
     seo: seo_config
     icons: Record<string, string>
-    personal_server: string
+    servers: Node_Config[]
+    serve: Serve_Config
     pwa: { enabled: boolean, exclude_expertise_media: boolean, exclude_prefixes: string[], notifications: boolean }
 }
 
@@ -64,7 +66,8 @@ export const default_config: site_config = {
     owner: { name: "", email: "", location: "", github: "" },
     deploy: { pages_project: "jazu", worker_name: "jazu_router" },
     icons: {},
-    personal_server: "",
+    servers: [],
+    serve: { ...serve_defaults },
     pwa: { enabled: false, exclude_expertise_media: true, exclude_prefixes: ["/assets/wasm/"], notifications: true },
     seo: {
         description: "",
@@ -107,15 +110,19 @@ export async function load_config(root: string, source: Config_Source = {}): Pro
 export function resolve_config(input: Record<string, any>, overrides: Record<string, string> = {}): site_config {
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Configuration must be an object")
     const given = apply_overrides(input, overrides)
+    if (Object.hasOwn(given, "personal_server")) throw new Error("personal_server is retired; configure the servers list instead")
     const merged: site_config = { ...default_config, ...given,
         resources: { ...default_config.resources, ...given.resources },
         pack: { ...default_config.pack, ...given.pack },
         pwa: { ...default_config.pwa, ...given.pwa },
         owner: { ...default_config.owner, ...given.owner },
         deploy: { ...default_config.deploy, ...given.deploy },
+        serve: { ...serve_defaults, ...given.serve },
         render: { ...default_config.render, ...given.render }, seo: merge_seo(given.seo) }
     if (!merged.languages || Array.isArray(merged.languages) || typeof merged.languages !== "object" || Object.values(merged.languages).some(strings => !strings || typeof strings !== "object" || Array.isArray(strings) || Object.values(strings).some(value => typeof value !== "string"))) throw new Error("languages must map language ids to string dictionaries")
     if (Object.values(merged.resources).some(value => typeof value !== "string")) throw new Error("resources must contain content-relative file paths")
+    validate_nodes(merged.servers)
+    validate_serve(merged.serve)
     if (!Array.isArray(merged.pack.exclude) || merged.pack.exclude.some(value => typeof value !== "string" || !value)) throw new Error("pack.exclude must be an array of project-relative paths")
     merged.base_url = String(merged.base_url).trim().replace(/\/+$/, "")
     if ([merged.pwa.enabled, merged.pwa.exclude_expertise_media, merged.pwa.notifications].some(value => typeof value !== "boolean") || !Array.isArray(merged.pwa.exclude_prefixes) || merged.pwa.exclude_prefixes.some(value => typeof value !== "string" || !value.startsWith("/") || value.includes("..") || value.includes("?"))) throw new Error("pwa requires boolean settings and absolute exclude_prefixes")

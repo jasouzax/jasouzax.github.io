@@ -1,7 +1,9 @@
 /* Generate static-host response headers and the website content security policy. */
 import { jsx, fragment } from "../../shared/vnode/vnode.tsx"
+import { validate_serve } from "../../shared/nodes.ts"
 
-export function headers_file(inline_hashes: string[], style_hashes: string[] = [], base_url = ""): string {
+export function headers_file(inline_hashes: string[], style_hashes: string[] = [], base_url = "", onion?: string): string {
+    if (onion) validate_serve({ onion })
     const script_hashes = inline_hashes.map((hash) => `'sha256-${hash}'`).join(" ")
     const repository = base_url ? `https://repo.${new URL(base_url).hostname}` : ""
     const websocket = base_url ? new URL(base_url).origin.replace(/^http/, "ws") : ""
@@ -35,6 +37,7 @@ export function headers_file(inline_hashes: string[], style_hashes: string[] = [
         "  Cross-Origin-Opener-Policy: same-origin",
         "  Cross-Origin-Embedder-Policy: require-corp",
         `  Content-Security-Policy: ${csp}`,
+        ...(onion ? [`  Onion-Location: http://${onion}/`] : []),
         "/work",
         "  Referrer-Policy: no-referrer",
         "  X-Robots-Tag: noindex",

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url"
 import { load_project_declarations } from "../../../shared/content/catalog.ts"
 import { clone_origins } from "../../../shared/content/pipeline.ts"
 import { load_config } from "../../../shared/config.ts"
+import { role_origin } from "../../../shared/nodes.ts"
 import { build } from "esbuild"
 
 const directory = dirname(fileURLToPath(import.meta.url)), root = resolve(directory, "../../..")
@@ -17,7 +18,7 @@ await build({ entryPoints: [join(root, "cloud/repo/docker.ts")], outfile: bundle
 const config = await load_config(root)
 const declarations = load_project_declarations(root)
 const bindings = [
-    ...Object.entries({ SITE_DOMAIN: new URL(config.base_url).hostname, PAGES_ORIGIN: `https://${config.deploy.pages_project}.pages.dev`, PUBLIC_PROJECTS: JSON.stringify([...declarations].filter(([, project]) => !project.private && !project.confidential).map(([id]) => id)), PROJECT_CLONE_ORIGINS: JSON.stringify(clone_origins(declarations)), PERSONAL_ORIGIN: config.personal_server }).map(([name, text]) => ({ name, type: "plain_text", text })),
+    ...Object.entries({ SITE_DOMAIN: new URL(config.base_url).hostname, PAGES_ORIGIN: `https://${config.deploy.pages_project}.pages.dev`, PUBLIC_PROJECTS: JSON.stringify([...declarations].filter(([, project]) => !project.private && !project.confidential).map(([id]) => id)), PROJECT_CLONE_ORIGINS: JSON.stringify(clone_origins(declarations)), PERSONAL_ORIGIN: role_origin(config, "repo") ?? "" }).map(([name, text]) => ({ name, type: "plain_text", text })),
     ...["ORIGIN_HMAC_SECRET", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET"].filter(name => process.env[name]).map(name => ({ name, type: "secret_text", text: process.env[name]! })),
 ]
 const env = { TF_VAR_repository_bindings: JSON.stringify(bindings), ...process.env, TF_VAR_worker_bundle: bundle, TF_VAR_account_id: process.env.TF_VAR_account_id || process.env.CLOUDFLARE_ACCOUNT_ID, TF_VAR_zone_id: process.env.TF_VAR_zone_id || process.env.CLOUDFLARE_ZONE_ID }
