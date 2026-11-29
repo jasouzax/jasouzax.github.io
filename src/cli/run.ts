@@ -44,7 +44,7 @@ export async function run_action(request: Action_Request, invocation: Invocation
         await (await import("../action/node.ts")).node_command(root, flags, request.modifiers, ready); return
     }
     if (request.action === "gui") { await (await import("../action/gui.ts")).gui_command(root, flags, invocation.electron_args, ready); return }
-    if (request.action === "build" && flags.extension) { (await import("../step/ext.ts")).ext_command(root); return }
+    if (request.action === "build") { await (await import("../action/build.ts")).build_command(root, flags); return }
     if (request.action === "test") {
         await (await import("../action/test.ts")).test_command(root, request, flags); return
     }
