@@ -1,0 +1,15 @@
+/* Shared account tray geometry and paint for every bundled theme. */
+@mixin tray {
+    #head_account .list_drop_li[hidden] { display: none !important; }
+    #head_account .account_identity { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; text-align: start; }
+    #head_account .account_identity > span { overflow: hidden; text-overflow: ellipsis; }
+    #head_account .account_identity small { opacity: .6; font-size: .7em; }
+    #head_account .account_avatar img { width: 1.5em; height: 1.5em; object-fit: cover; border-radius: 50%; }
+    #head_account [hidden] { display: none !important; }
+    #account_passkeys { border-top: 1px solid var(--line); margin-top: .25em; padding-top: .25em; }
+    #account_passkeys ul { list-style: none; margin: 0; padding: 0; }
+    #account_passkeys .list_drop_li > button { display: block; text-align: start; }
+    #account_passkeys .account_passkey { display: grid; grid-template-columns: 1.5em minmax(0, 1fr) 2em; gap: .5em; align-items: center; padding-left: .5em; }
+    #account_passkeys .account_passkey_remove { opacity: .45; display: block; padding: 0; }
+    #account_passkeys .account_passkey_remove:is(:hover, :focus-visible) { opacity: 1; }
+}

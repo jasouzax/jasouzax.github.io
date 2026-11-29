@@ -1,8 +1,9 @@
 /* Existing CLI watch behavior, owned by its step. */
 import { join } from "node:path"
 import { watch } from "node:fs"
-import { show, run_build } from "./make.ts"
+import { show, run_build } from "../action/make.ts"
 import type { flags } from "../config.ts"
+import { source_root } from "../../engine/build/source.ts"
 
 export async function watch_command(root: string, flags: flags): Promise<void> {
     await run_build(root, { ...flags, dev: true }, false)
@@ -21,7 +22,7 @@ export async function watch_command(root: string, flags: flags): Promise<void> {
         timer = setTimeout(() => void rebuild(), 150)
     }
     watch(join(root, "content"), { recursive: true }, changed)
-    for (const name of ["engine", "desk", "shared"]) watch(join(root, name), { recursive: true }, changed)
+    for (const name of ["engine", "desk", "shared"]) watch(join(source_root, name), { recursive: true }, changed)
     watch(join(root, "config.json"), changed)
     console.log("watching content/, engine/, desk/, shared/ and config.json (restart watch after engine changes)")
     return

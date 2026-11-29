@@ -78,6 +78,7 @@ Every feature of JAZU, ordered roughly by dependency. This is the single place t
 ## Engine
 
 - [ ] **[Engine](engine.md)** — open items below
+  - [?] `make` generates standalone authored sites without copying the JAZU checkout or dependencies.
   - [x] Incremental output hashing, generated assets and dependency graph
   - [x] Pin generated font timestamps so an unchanged pinned-date build writes zero files and skips every page
   - [x] No stale outputs or SPA payloads after deletes, renames and visibility changes

@@ -6,6 +6,7 @@ import type { fs_node, file_handle, dir_handle } from "./opfs.ts"
 import { fs_root, filesystem_initialized, load_children, refresh_dir } from "./opfs.ts"
 import { list_procs, kernel } from "../kernel/process.ts"
 import { proc_record } from "../kernel/procfs.ts"
+import { can_browse } from "./permissions.ts"
 
 type kind = "file" | "dir"
 const compiler_headers = new WeakMap<fs_node, Promise<void>>()
@@ -64,6 +65,7 @@ async function resolve_at_root(path: string, root?: fs_node | null): Promise<fs_
     if (!node) return null
     for (const part of norm(path).split("/").filter(Boolean)) {
         if (node.kind !== "dir") return null
+        if (node.protected) throw new Error("EACCES")
         if (node.children === null) await load_children(node)
         if (node.handle && !(node.children ?? []).some(child => child.name === part)) await load_children(node)
         node = (node.children ?? []).find(child => child.name === part) ?? null
@@ -87,7 +89,8 @@ function writable_dir(node: fs_node | null, uid: number): dir_handle {
 }
 
 function owner(node: fs_node): number { return node.owner_uid ?? (node.writable ? 1000 : 0) }
-function can_write(node: fs_node, uid: number): boolean { return uid === 0 || node.path === "/tmp" || node.path.startsWith("/tmp/") || ((node.writable || node.owner_uid !== undefined) && owner(node) === uid) }
+function contains_protected(node: fs_node): boolean { return !!node.protected || (node.children ?? []).some(contains_protected) }
+function can_write(node: fs_node, uid: number): boolean { return !node.protected && (uid === 0 || node.path === "/tmp" || node.path.startsWith("/tmp/") || ((node.writable || node.owner_uid !== undefined) && owner(node) === uid)) }
 
 function split_parent(path: string): { dir: string, name: string } {
     const clean = norm(path)
@@ -187,6 +190,7 @@ export function make_fs(programs: () => string[], uid = 1000, root = fs_root()):
             const node = await resolve(clean)
             if (!node && clean !== "/bin" && clean !== "/dev") throw new Error("No such file or directory")
             if (node && node.kind !== "dir") throw new Error("Not a directory")
+            if (node && !can_browse(node)) throw new Error("EACCES")
             for (const child of node ? await list_node(node) : []) out.set(child.name, child.kind)
             if (clean === "/bin") {
                 for (const name of programs()) out.set(name, "file")
@@ -245,6 +249,7 @@ export function make_fs(programs: () => string[], uid = 1000, root = fs_root()):
             const clean = norm(path)
             const node = await resolve(clean)
             if (!node || !node.parent) throw new Error("No such file or directory")
+            if (contains_protected(node)) throw new Error("EACCES")
             const handle = writable(node.parent)
             if (node.kind === "dir" && !recursive && (await list_node(node)).length > 0) throw new Error("Directory not empty")
             await handle.removeEntry(node.name, { recursive })
@@ -253,6 +258,7 @@ export function make_fs(programs: () => string[], uid = 1000, root = fs_root()):
         async rename(from, to) {
             const source = await resolve(from)
             if (!source || !source.parent) throw new Error("No such file or directory")
+            if (contains_protected(source)) throw new Error("EACCES")
             writable(source.parent)
             const { dir, name } = split_parent(to)
             const target_dir = await resolve(dir)

@@ -4,6 +4,7 @@
 @use "jazu:api" as *;
 @use "../slide_skills.scss";
 @use "../preferences.scss";
+@use "../account.scss";
 
 // =====================================================================
 // THEME TOKENS: "Clean Sci-fi" (the default theme)
@@ -8492,7 +8493,7 @@ body:has(#motion_pause:checked) {
 .desk_wbox_body_media_time { justify-content: center; }
 .desk_wbox_body_media:fullscreen { background: var(--panel, black); padding: 1em; }
 
-#head_account .list_drop_li[hidden] { display: none !important; }
+@include account.tray;
 
 // Split resources retain their own viewport; comparison annotations sit underneath the editing surface.
 .desk_mirror_body { display: contents; }

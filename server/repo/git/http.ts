@@ -72,8 +72,8 @@ export function authorize(config: Server_Config, throttle: Throttle, id: string,
     throttle.clear(credentials.user)
     if (!exists()) return { status: 404, message: "Unknown repository" }
     const allowed = entry?.collaborators
-    const restricted = entry?.visibility === "private" || entry?.confidental
-    if (role !== "owner" && allowed && (restricted || allowed.length) && !allowed.includes(config.collaborators[credentials.user]?.email ?? "")) return restricted && !entry?.confidental ? { status: 404, message: "Unknown repository" } : { status: 403, message: "This token is not a collaborator of this project" }
+    const restricted = entry?.visibility === "private" || entry?.confidential
+    if (role !== "owner" && allowed && (restricted || allowed.length) && !allowed.includes(config.collaborators[credentials.user]?.email ?? "")) return restricted && !entry?.confidential ? { status: 404, message: "Unknown repository" } : { status: 403, message: "This token is not a collaborator of this project" }
     if (!can(role, action)) return { status: 403, message: "This token cannot write" }
     if (action === "write" && !is_active(config, id)) return { status: 403, message: `${id} is archived and no longer accepts pushes` }
     return { status: 200, user: credentials.user, role }

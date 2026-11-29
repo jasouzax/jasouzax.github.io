@@ -20,6 +20,7 @@ import { init_windows_menu } from "./menu/windows.ts"
 import type { Desktop_Layout } from "./menu/windows/model.ts"
 
 export type desk_data = {
+    confidential_projects?: string[]
     text: Record<string, string>
     mimes: { mime: string, label: string, icon: string, extensions: string[] }[]
     file_icon: string

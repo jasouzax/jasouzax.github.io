@@ -64,6 +64,23 @@ test("resource escapes and unsafe page paths are validation errors", async () =>
     } finally { f.close() }
 })
 
+test("confidential pages publish their description and protected mount identity without source bytes", async () => {
+    const f = fixture()
+    try {
+        f.put("content/project.xml", '<project id="protected-project" name="Public description" date="2026" confidential><slide skill="web" info="Public summary"/><window type="text/plain" path="secret.txt" data="inline secret"/></project>')
+        f.put("content/secret.txt", "private code")
+        const diag = new_diagnostics(), model = load_site(f.root, await load_config(f.root), diag, new Date("2026-11-04"))
+        assert.deepEqual(diag.errors, [])
+        const page = model.pages.find(page => page.path === "/projects/protected-project")!
+        assert.equal(page.info, "Public summary")
+        assert(![...model.resources.values()].some(file => file.endsWith("secret.txt")))
+        const desk = page.node.children[0], html = to_html(render_desk({ model, page, lang: page.lang, expertise: null }, desk))
+        assert(!html.includes("inline secret"))
+        assert(html.includes('"confidential_projects":["protected-project"]'))
+        assert(html.includes("file:///srv/projects/protected-project"))
+    } finally { f.close() }
+})
+
 test("print language matching chooses exact then prefix then wildcard, using published personal data", async () => {
     const f = fixture()
     try {
@@ -342,7 +359,7 @@ test("content folders can be renamed using only XML and config changes", async (
         let hash = shared_hash(second.model, "")
         const shared_source = join(f.root, "shared/era.ts")
         writeFileSync(shared_source, readFileSync(shared_source, "utf8") + "\n// shared build input\n")
-        assert.notEqual(shared_hash(second.model, ""), hash, "shared source edits invalidate page output")
+        assert.equal(shared_hash(second.model, ""), hash, "the authored site's unrelated code folders do not replace the installed engine")
         hash = shared_hash(second.model, "")
         for (const name of ["drawing.svg", "mark.svg", "tab.svg"]) {
             const file = join(f.root, "content/signatures", name)

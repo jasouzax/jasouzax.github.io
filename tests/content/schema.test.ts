@@ -16,6 +16,15 @@ test("fixed desks accept boolean authoring", () => {
     assert.deepEqual(errors('<page path="/" name="Home"><desk fixed="false"/></page>'), [])
 })
 
+test("page, project and event accept only their own authoring attributes", () => {
+    const roots = { page: 'path="/" name="Home"', project: 'id="example" name="Example" date="2026"', event: 'id="example" name="Example" date="2026"' }
+    for (const [tag, attributes] of Object.entries(roots)) {
+        for (const name of ["media", "poster", "alt", "featured_stack", "tags"]) assert(errors(`<${tag} ${attributes} ${name}="value"/>`).some(error => error.includes(`unknown attribute "${name}"`)), `${tag}.${name}`)
+    }
+    assert.deepEqual(errors('<event id="example" name="Example" date="2026" sub="Degree" info="Description" note="Note" image="image.png" type="education" skill="web" stack="ts" featured lang="en" resume="license"/>'), [])
+    for (const name of ["rank", "short", "role", "website", "source", "paper", "event", "path", "menu", "noindex", "cover", "keywords", "canonical", "robots", "lastmod", "print"]) assert(errors(`<event ${roots.event} ${name}="value"/>`).some(error => error.includes(`unknown attribute "${name}"`)), name)
+})
+
 test("skills and stacks are independent vocabulary entries", () => {
     assert.deepEqual(errors('<page path="/" name="Home"><expertise><skill id="web" name="Web" group="Software"/><stack id="ts" name="TypeScript"/></expertise></page>'), [])
     for (const attribute of ['info="old"', 'stack="ts"']) assert(errors(`<page path="/" name="Home"><expertise><skill name="Web" ${attribute}/></expertise></page>`).some(error => error.includes("unknown attribute")))
@@ -26,6 +35,11 @@ test("skills and stacks are independent vocabulary entries", () => {
 test("slides use featured_stack and inherit privacy from their project", () => {
     assert.deepEqual(errors('<project id="example" name="Example" date="2026" private><slide skill="web" info="Example" stack="ts,css" featured_stack="ts"/></project>'), [])
     for (const attribute of ['feature_stack="ts"', 'description="old"', 'private="true"']) assert(errors(`<project id="example" name="Example" date="2026"><slide skill="web" ${attribute}/></project>`).some(error => error.includes("unknown attribute")))
+})
+
+test("confidential projects reject the retired misspelling", () => {
+    assert.deepEqual(errors('<project id="example" name="Example" date="2026" confidential/>'), [])
+    assert(errors('<project id="example" name="Example" date="2026" confidental/>').some(error => error.includes('unknown attribute "confidental"')))
 })
 
 test("research uses similar and history wording comes from event dates", () => {

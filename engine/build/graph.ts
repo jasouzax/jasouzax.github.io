@@ -10,6 +10,7 @@ import { configured_resource } from "../load/resources.ts"
 import { book_chapters } from "../tags/print/book.tsx"
 import { select_print } from "../tags/print/model.ts"
 import { Source_Manifest } from "../load/manifest.ts"
+import { source_root } from "./source.ts"
 
 function printed_chapters(model: site_model, page: page): page[] {
     const layout = select_print(model, page)
@@ -44,7 +45,7 @@ function signature_text(model: site_model): string {
 
 export function shared_hash(model: site_model, theme_refs: string): string {
     const sources = model.sources ?? new Source_Manifest(model.root)
-    const parts = [["engine", "desk", "shared"].map(name => sources.tree(join(model.root, name))).join("\u0000"), signature_text(model), JSON.stringify(model.config), JSON.stringify(model.icons), theme_refs, model.mode]
+    const parts = [["engine", "desk", "shared"].map(name => sources.tree(join(source_root, name))).join("\u0000"), signature_text(model), JSON.stringify(model.config), JSON.stringify(model.icons), theme_refs, model.mode]
     sources.save()
     return sha256(parts.join("\u0001"))
 }

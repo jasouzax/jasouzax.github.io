@@ -57,3 +57,5 @@ Each page emits `index.html` and `index.json` (title, head tags marked for swapp
 - **Change header markup:** `html_head.tsx`; themes in `content/theme/**` target the fixed class/ids, so renaming a class means updating every theme SCSS.
 - **Add a UI string:** add the key to **every** language in `config.json.languages`; read it with `t(ctx, key)` or `ui_text(model, lang, key)`.
 - **Add an icon:** `node src/main.ts icons add <name>` then draw the glyph in the default theme's icon font (`<sym char="[name]" …>`), then `npm run icons`.
+
+The account tray starts with the signed-in identity/sign-out row, Delete Account and Passkeys. A separator precedes provider-specific sign-in/Drive controls, then another separates general folder and notification controls. The sign-out row uses the profile image (or account icon), email and a smaller Sign out label. Deletion retains its existing CSRF, confirmation and recent-authentication requirements.

@@ -5,7 +5,7 @@ import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { output_directory } from "../../shared/paths.ts"
 import type { flags } from "../config.ts"
-import { run_build, show } from "./make.ts"
+import { run_build, show } from "../action/make.ts"
 import { serve } from "./serve_http.ts"
 
 export async function host_command(root: string, flags: flags, npm: (args: string[], background?: boolean) => Promise<void>): Promise<Server> {
