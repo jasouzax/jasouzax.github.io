@@ -1,4 +1,4 @@
-/* CLI responsibilities for step/make. */
+/* Make action: compile the working directory’s authored site with the installed engine. */
 import { build_site } from "../../engine/build/build.ts"
 import { output_directory } from "../../shared/paths.ts"
 import type { flags } from "../config.ts"

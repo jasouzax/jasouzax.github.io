@@ -122,7 +122,7 @@ export async function build_site(options: build_options): Promise<build_result> 
     files.set("assets/themes/manifest.json", JSON.stringify(manifest))
     const page_styles = emit_page_styles(model, files, data_scss)
     fail_on_errors(diag)
-    const runtime = await bundle_runtime(options.root, files, options.mode)
+    const runtime = await bundle_runtime(files, options.mode)
     const nav = JSON.stringify(nav_index(model))
     files.set("assets/nav_index.json", nav)
     const assets: page_assets = { themes, inline_css, runtime_page: runtime.page, runtime_theme_switch: runtime.theme_switch, runtime_desk_shell: runtime.desk_shell, boot_script: runtime.boot, nav_index: nav, page_styles }

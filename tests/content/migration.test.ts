@@ -359,7 +359,7 @@ test("content folders can be renamed using only XML and config changes", async (
         let hash = shared_hash(second.model, "")
         const shared_source = join(f.root, "shared/era.ts")
         writeFileSync(shared_source, readFileSync(shared_source, "utf8") + "\n// shared build input\n")
-        assert.notEqual(shared_hash(second.model, ""), hash, "shared source edits invalidate page output")
+        assert.equal(shared_hash(second.model, ""), hash, "the authored site's unrelated code folders do not replace the installed engine")
         hash = shared_hash(second.model, "")
         for (const name of ["drawing.svg", "mark.svg", "tab.svg"]) {
             const file = join(f.root, "content/signatures", name)

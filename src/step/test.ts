@@ -1,6 +1,6 @@
 /* Existing CLI check behavior, owned by its step. */
 import { check_links, check_media, check_page_rules, check_seo } from "../../engine/check/check.ts"
-import { show, run_build } from "./make.ts"
+import { show, run_build } from "../action/make.ts"
 import { print_report } from "./report.ts"
 import type { flags } from "../config.ts"
 

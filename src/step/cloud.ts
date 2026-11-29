@@ -1,7 +1,7 @@
 /* Existing CLI deploy behavior, owned by its step. */
 import { output_directory } from "../../shared/paths.ts"
 import { deploy } from "./cloud_deploy.ts"
-import { show, run_build } from "./make.ts"
+import { show, run_build } from "../action/make.ts"
 import type { flags } from "../config.ts"
 import { cloud_preflight } from "./cloud_preflight.ts"
 import { load_env } from "./cloud_deploy.ts"
