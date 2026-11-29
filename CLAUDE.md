@@ -13,13 +13,13 @@ npm ci                       # install (needs network)
 npm run types                # tsc --noEmit over src + tests
 npm test                     # node:test contract/unit tests (tests/**/*.test.ts)
 npm run check [-- --strict]  # content validation; warnings are real findings
-npm run build [-- --date YYYY-MM-DD]   # generate dist/ (incremental; --force to redo)
-npm run serve -- --port 8080 # build + http://127.0.0.1:8080
+npm run build                # generate dist/ from the authored site
+npm run serve -- :8080       # site + local cloud on the LAN
 npm run watch                # rebuild on content/src/config change
 npm run pack                 # codebase.zip (honours .gitignore; omits *.wasm, *.tar.*, .env, dist, content/media)
 npm run deploy:dry           # stage Pages files + Worker bundle + tfvars, applies nothing
 npm run db:local / cloud:dev # local D1 migrations / wrangler dev with synthetic bindings
-npm run node -- --port 8788  # personal node (needs .env)
+npm run node -- repo         # local repo role (uses scoped private config)
 npm run test:{desk,loading,expertise}:browser   # Playwright (Chromium)
 ```
 

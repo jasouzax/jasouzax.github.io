@@ -1,22 +1,18 @@
-# Persistent personal-server service. Copy .env and the recovered data directory outside the checkout.
 services:
-  personal:
-    image: repo.jasouza.com/jazu:latest
-    container_name: jazu-personal
-    profiles: [personal]
-    restart: unless-stopped
-    init: true
-    ports: ["127.0.0.1:8788:8788"]
-    env_file: ["${JAZU_ENV_FILE:-./runtime.env}"]
-    volumes: ["${JAZU_DATA_DIRECTORY:-./data}:/data", "${JAZU_DATA_DIRECTORY:-./data}/home:/home/node"]
-    command: ["--personal-server"]
-    stop_grace_period: 60s
   website:
     image: repo.jasouza.com/jazu:latest
-    profiles: [website]
-    restart: unless-stopped
     init: true
+    restart: unless-stopped
     ports: ["8080:8080"]
-    volumes: [website-data:/data]
-volumes:
-  website-data:
+    volumes: ["${JAZU_SITE_DIRECTORY:-./site}:/site"]
+    command: ["serve"]
+  repo:
+    image: repo.jasouza.com/jazu:latest
+    profiles: [node]
+    init: true
+    restart: unless-stopped
+    ports: ["127.0.0.1:8788:8788"]
+    volumes: ["${JAZU_SITE_DIRECTORY:-./site}:/site"]
+    environment:
+      JAZU_LISTEN_HOST: 0.0.0.0
+    command: ["node", "repo"]
