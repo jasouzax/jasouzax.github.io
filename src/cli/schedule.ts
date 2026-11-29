@@ -5,7 +5,7 @@ import { Syntax_Error, type Action_Request, type Invocation } from "./parse.ts"
 
 export type Dependency = { id: number, when: "done" | "ready" }
 export type Process_Node = { id: number, label: string, request: Action_Request, kind: "task" | "service", needs: Dependency[], target?: string, selected?: boolean, skip_make?: boolean }
-export type Ready_Info = { url?: string }
+export type Ready_Info = { url?: string, fingerprint?: string }
 export type Running_Process = { ready: Promise<Ready_Info>, done: Promise<number>, stop: () => Promise<void>, detach?: () => void }
 export type Process_State = "pending" | "running" | "ready" | "done" | "failed" | "cancelled"
 export type Schedule_Result = { code: number, states: Map<number, Process_State> }

@@ -3,6 +3,7 @@ import { app, BrowserWindow, shell } from "electron"
 import { join } from "node:path"
 import { mkdirSync } from "node:fs"
 import { attach_host } from "./host/ipc.ts"
+import { X509Certificate } from "node:crypto"
 
 export function launch_gui(address: string, directory: string): void {
     // Electron emits ready after the ESM entry finishes; awaiting it in the entry would deadlock startup.
@@ -16,6 +17,18 @@ export async function start_gui(address: string, directory: string): Promise<voi
     app.on("window-all-closed", () => app.quit())
     await app.whenReady()
     const window = new BrowserWindow({ width: 1440, height: 1000, title: "JAZU Desktop", fullscreen: process.argv.includes("--kiosk"), autoHideMenuBar: true, webPreferences: { preload: join(directory, "preload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true } })
+    const fingerprint = process.env.JAZU_TLS_FINGERPRINT
+    if (fingerprint) {
+        if (!/^(?:[A-F\d]{2}:){31}[A-F\d]{2}$/i.test(fingerprint) || url.protocol !== "https:") throw new Error("Invalid local TLS fingerprint")
+        window.webContents.session.setCertificateVerifyProc((request, callback) => {
+            if (request.hostname !== url.hostname.replace(/^\[|\]$/g, "")) { callback(-3); return }
+            try { callback(new X509Certificate(request.certificate.data).fingerprint256 === fingerprint.toUpperCase() ? 0 : -2) } catch { callback(-2) }
+        })
+        window.webContents.on("did-finish-load", () => {
+            if (new URL(window.webContents.getURL()).origin !== url.origin) return
+            void window.webContents.executeJavaScript(`(() => { const details = document.createElement('details'); details.id = 'jazu-lan-certificate'; const summary = document.createElement('summary'); summary.textContent = 'LAN certificate'; const value = document.createElement('code'); value.textContent = ${JSON.stringify(fingerprint)}; details.append(summary, value); document.body.append(details); })()`)
+        })
+    }
     attach_host(window, url.origin, directory)
     window.webContents.setWindowOpenHandler(({ url: target }) => { if (/^https?:/.test(target)) void shell.openExternal(target); return { action: "deny" } })
     window.webContents.on("will-navigate", (event, target) => { if (new URL(target).origin !== url.origin) event.preventDefault() })
