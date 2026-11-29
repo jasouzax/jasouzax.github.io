@@ -25,7 +25,7 @@ Required: `id`, `name`, `date`. IDs are unreserved lowercase DNS labels of 1–6
 | `date`, `icon` | See [value types](README.md#2-value-types) |
 | `featured` | `bool`; included in the slideshow when no skill is focused. Its `featured="true"` slide (or first public slide) is used |
 | `private` | `bool`; excludes the project from static rendering, watching and generation. Git reads require an authorized token. |
-| `confidental` | `bool`; page remains public, anonymous Git/fallback sources are withheld and code windows are not published. Authenticated virtual project mounts remain planned. |
+| `confidential` | `bool`; page remains public, anonymous Git/fallback sources are withheld and code windows are not published. The virtual project folder is visible but has no readable backing store, including for virtual root. |
 | `collaborators` | Comma-separated emails. Existing Git tokens bind an optional `email` in private server configuration; listed projects restrict token access to those emails or an owner. |
 | `repo` | Ordered `type:value` sources (`git`, `npm`, `pypi`, `docker`, `deb`, `rpm`); a bare URL remains Git. The first Git source is synchronized by the personal server: `github.com/org/repo`, `https://host/org/repo.git`, `ssh://git@host/org/repo.git`, or `git@host:org/repo.git`. Hostname/path expands to HTTPS. Credentials and local paths belong in the server’s private Git/server configuration. The attribute and pipeline commands are excluded from generated page payloads |
 | `website`, `source`, `paper`, `event` | Action buttons: *View Website / Source Code / Paper / Event*. They stay visible while slide content crossfades |

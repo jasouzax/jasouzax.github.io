@@ -22,7 +22,7 @@ import { apply_project_catalog } from "../pipeline/catalog.ts"
 
 export type Role = "owner" | "write" | "read"
 export type Action = "read" | "write"
-export type Project_Entry = { visibility: "public" | "private", confidental?: boolean, collaborators?: string[], path: string, active?: boolean, dir?: string, branch?: string, checkout_branch?: string, pipeline?: Project_Pipeline, pipelines?: Record<string, Project_Pipeline>, upstream?: Upstream_Config }
+export type Project_Entry = { visibility: "public" | "private", confidential?: boolean, collaborators?: string[], path: string, active?: boolean, dir?: string, branch?: string, checkout_branch?: string, pipeline?: Project_Pipeline, pipelines?: Record<string, Project_Pipeline>, upstream?: Upstream_Config }
 export type Collaborator = { role: Role, token_hash: string, email?: string }
 export type Upstream_Config = { remote: string, branch: string }
 export type Server_Config = {
@@ -89,7 +89,7 @@ export function project_view(config: Server_Config, id: string, selected_branch?
 
 export function queue_root(config: Server_Config): string { return (config.root_config ?? config).state_dir }
 
-export function is_public(config: Server_Config, id: string): boolean { return (config.projects[id]?.visibility ?? "public") === "public" && !config.projects[id]?.confidental }
+export function is_public(config: Server_Config, id: string): boolean { return (config.projects[id]?.visibility ?? "public") === "public" && !config.projects[id]?.confidential }
 
 export function can(role: Role, action: Action): boolean {
     return action === "read" ? roles.includes(role) : role === "owner" || role === "write"

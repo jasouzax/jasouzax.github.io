@@ -15,6 +15,6 @@ test("typed sources preserve order and bare Git URLs remain supported", () => {
 })
 
 test("private and confidential projects never produce anonymous clone origins", () => {
-    const xml = '<project id="open" name="Open" date="2026" repo="git:https://example.com/open"/><project id="hidden" name="Hidden" date="2026" repo="https://example.com/hidden" private/><project id="restricted" name="Restricted" date="2026" repo="https://example.com/restricted" confidental/>'
+    const xml = '<project id="open" name="Open" date="2026" repo="git:https://example.com/open"/><project id="hidden" name="Hidden" date="2026" repo="https://example.com/hidden" private/><project id="restricted" name="Restricted" date="2026" repo="https://example.com/restricted" confidential/>'
     assert.deepEqual({ ...clone_origins(project_declarations(parse_xml(xml, "projects.xml"))) }, { open: "https://example.com/open.git" })
 })

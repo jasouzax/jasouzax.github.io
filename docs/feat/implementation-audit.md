@@ -145,7 +145,7 @@ Every entry still `[ ]` or `[/]` when the final audit began is listed below; ite
 | [!] | **Node** `<node>` `cmp:/content/page/desk/menu/map/node` | Node markup exists; live node/window binding, selection synchronization and map interactions remain incomplete. |
 | [!] | **Project** `<project>` `cmp:/content/project` | Project pages/research/Git access exist; contributor editing, public VFS mounts and complete source/package behavior are incomplete. |
 | [?] | `collaborators` *(optional)* | The schema, declaration catalog and Git access checks carry normalized collaborator emails; the focused access regressions pass. |
-| [!] | `confidental` *(optional)* | Git access and provider fallback restrictions are implemented, but the specified protected virtual project mount does not exist. |
+| [?] | `confidential` *(optional)* | Public descriptions remain visible; source publication, anonymous Git and fallback access are denied, and the virtual project mount cannot be read by virtual root. |
 | [!] | `repo` *(optional)* | Typed sources and Git fallback exist; npm/PyPI/package origin serving and verified non-Git fallback clients are absent. |
 | [?] | **Pipeline** `<pipeline>` `cmp:/content/project/pipeline` | Branch/manual/named-hook triggers now enqueue exact commits. Shared parsing, real Git/queue and signed HTTP/replay tests pass. |
 | [!] | `<menu>`, `<window>`, `<action>` | Pipeline schema accepts only steps; menu/window/action children and their runtime bindings are absent. |
