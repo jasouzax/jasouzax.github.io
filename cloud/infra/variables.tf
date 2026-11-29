@@ -112,6 +112,12 @@ variable "infra_revision" {
   default = "0"
 }
 
+variable "migration_runner" {
+  type = list(string)
+  default = ["node"]
+  description = "Node-capable executable used directly for D1 migrations, without a shell."
+}
+
 variable "public_projects" {
   type        = string
   description = "JSON array of public project ids."

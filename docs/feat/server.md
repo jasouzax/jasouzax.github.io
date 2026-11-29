@@ -143,7 +143,7 @@ the host's root filesystem is not mounted. The container runs as `jason` (UID/GI
 Mouse and touch-generated pointer events, text, keys, scrolling and dragging use
 Chromium input dispatch, queued per target. The old Electron `sendInputEvent`
 path reached top-level controls but missed out-of-process iframe controls on the
-ARM64 agent. A real Electron regression (`tests/src/server/smoke/interaction.smoke.cjs`)
+ARM64 agent. A real Electron regression (`tests/src/server/smoke/interaction.smoke.mjs`)
 checks ordinary controls on different loopback origins, including while DevTools
 is open. This enables manual interaction with embedded verification controls;
 it does not solve or skip a verification challenge.

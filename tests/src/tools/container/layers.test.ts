@@ -15,7 +15,7 @@ test("image layers preserve duplicate assets as working relative links with stab
             mkdirSync(resolve(source, file, ".."), { recursive: true })
             writeFileSync(join(source, file), bytes)
         }
-        execFileSync(process.execPath, [resolve("ops/docker/layers.ts"), source, layers])
+        execFileSync(process.execPath, [resolve("src/tools/container/layers.ts"), source, layers])
         for (let index = 0; index < 20; index++) cpSync(join(layers, String(index).padStart(2, "0")), merged, { recursive: true, verbatimSymlinks: true })
         const duplicate = join(merged, "dist/assets/wasm/data.wasm")
         assert.ok(lstatSync(duplicate).isSymbolicLink())

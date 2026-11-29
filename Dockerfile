@@ -1,61 +1,63 @@
 # syntax=docker/dockerfile:1
 ARG NODE_IMAGE=node:24-bookworm-slim
-FROM ${NODE_IMAGE} AS operating_system
-RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client python3 ca-certificates && rm -rf /var/lib/apt/lists/*
+ARG TERRAFORM_IMAGE=hashicorp/terraform:1.17.2
+FROM ${TERRAFORM_IMAGE} AS terraform
 
-FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS website_build
-WORKDIR /app
+FROM ${NODE_IMAGE} AS executable
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential ca-certificates && rm -rf /var/lib/apt/lists/*
+WORKDIR /code
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY config.json tsconfig.json .gitignore ./
+COPY tsconfig.json Dockerfile .dockerignore ./
 COPY src/ ./src/
 COPY engine/ ./engine/
 COPY desk/ ./desk/
-COPY server/ ./server/
 COPY shared/ ./shared/
 COPY cloud/ ./cloud/
-COPY content/ ./content/
+COPY extension/ ./extension/
 COPY build/ ./build/
-# WASM packages are compiled release inputs from build/. A missing input fails the website build.
-RUN npm run build && rm -rf node_modules .cache
+ARG JAZU_INFRA_REVISION
+RUN node -e 'const fs=require("node:fs"),p=JSON.parse(fs.readFileSync("package.json")),revision=Number(process.env.JAZU_INFRA_REVISION||p.jazu_build?.infra_revision);if(!Number.isSafeInteger(revision)||revision<=0)throw Error("Pass the public cloud commit timestamp as JAZU_INFRA_REVISION");p.jazu_build={infra_revision:revision};fs.writeFileSync("package.json",JSON.stringify(p))'
+RUN node --import tsx --input-type=module -e 'import {native_build} from "./src/action/build/native.ts";import {renameSync} from "node:fs";const application=await native_build("/tmp/native");renameSync(application,"/application")'
+RUN node src/tools/container/layers.ts /application /layers
 
-FROM operating_system AS payload
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --no-audit --no-fund
-COPY --from=website_build /app/ ./
-COPY ops/docker/ ./ops/docker/
-RUN node ops/docker/layers.ts /app /layers
-
-FROM operating_system AS runtime
-ARG JAZU_REVISION=unknown
-LABEL org.opencontainers.image.source="https://github.com/jasouzax/jasouzax.github.io" org.opencontainers.image.revision=$JAZU_REVISION
+FROM debian:bookworm-slim AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates tor git python3 python-is-python3 npm build-essential \
+    xvfb xauth dbus libgtk-3-0 libgtk-4-1 libnss3 libasound2 libgbm1 \
+    libxss1 libxtst6 libatk-bridge2.0-0 libdrm2 fonts-liberation \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 1000 jazu && useradd --uid 1000 --gid 1000 --create-home jazu
+COPY --from=terraform /bin/terraform /usr/local/bin/terraform
 WORKDIR /opt/jazu
-COPY --from=payload /layers/00/ ./
-COPY --from=payload /layers/01/ ./
-COPY --from=payload /layers/02/ ./
-COPY --from=payload /layers/03/ ./
-COPY --from=payload /layers/04/ ./
-COPY --from=payload /layers/05/ ./
-COPY --from=payload /layers/06/ ./
-COPY --from=payload /layers/07/ ./
-COPY --from=payload /layers/08/ ./
-COPY --from=payload /layers/09/ ./
-COPY --from=payload /layers/10/ ./
-COPY --from=payload /layers/11/ ./
-COPY --from=payload /layers/12/ ./
-COPY --from=payload /layers/13/ ./
-COPY --from=payload /layers/14/ ./
-COPY --from=payload /layers/15/ ./
-COPY --from=payload /layers/16/ ./
-COPY --from=payload /layers/17/ ./
-COPY --from=payload /layers/18/ ./
-COPY --from=payload /layers/19/ ./
-RUN mkdir -p /data && chown node:node /data
-COPY --chmod=755 ops/docker/python /usr/local/bin/python
-USER node
-ENV NODE_ENV=production
-EXPOSE 8080 8788
-VOLUME /data
-HEALTHCHECK --interval=30s --timeout=30s --start-period=300s --retries=3 CMD ["node", "ops/docker/health.ts"]
-ENTRYPOINT ["node", "ops/docker/entry.ts"]
+COPY --from=executable /layers/00/ ./
+COPY --from=executable /layers/01/ ./
+COPY --from=executable /layers/02/ ./
+COPY --from=executable /layers/03/ ./
+COPY --from=executable /layers/04/ ./
+COPY --from=executable /layers/05/ ./
+COPY --from=executable /layers/06/ ./
+COPY --from=executable /layers/07/ ./
+COPY --from=executable /layers/08/ ./
+COPY --from=executable /layers/09/ ./
+COPY --from=executable /layers/10/ ./
+COPY --from=executable /layers/11/ ./
+COPY --from=executable /layers/12/ ./
+COPY --from=executable /layers/13/ ./
+COPY --from=executable /layers/14/ ./
+COPY --from=executable /layers/15/ ./
+COPY --from=executable /layers/16/ ./
+COPY --from=executable /layers/17/ ./
+COPY --from=executable /layers/18/ ./
+COPY --from=executable /layers/19/ ./
+RUN ln -s /opt/jazu/jazu /usr/local/bin/jazu \
+    && ln -sf /opt/jazu/runtime/jazu-runtime /usr/local/bin/node \
+    && chown root:root runtime/chrome-sandbox && chmod 4755 runtime/chrome-sandbox \
+    && mkdir /site && chown jazu:jazu /site
+USER jazu
+ENV ELECTRON_RUN_AS_NODE=1 JAZU_VIRTUAL_DISPLAY=1
+WORKDIR /site
+EXPOSE 8080
+VOLUME /site
+ENTRYPOINT ["/opt/jazu/jazu"]
+CMD ["help"]

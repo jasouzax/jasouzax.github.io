@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url"
 import { load_config } from "../../shared/config.ts"
 import { roles, select_roles } from "../server/role.ts"
 import type { flags } from "../cli/config.ts"
+import { electron_command } from "../cli/electron.ts"
 
 export async function node_command(root: string, flags: flags, requested: string[], ready: () => void = () => {}): Promise<void> {
     if (flags.node_selected || requested.some(name => ["new", "go", "disable", "update"].includes(name))) throw new Error("Node provisioning and remote management are incomplete; local role execution is available")
@@ -27,7 +28,8 @@ export async function node_command(root: string, flags: flags, requested: string
             const executable = process.versions.electron ? process.execPath : createRequire(import.meta.url)("electron") as string
             const env: NodeJS.ProcessEnv = { ...environment, JAZU_NODE_PROCESS: "1", JAZU_NODE_ROOT: root }
             delete env.ELECTRON_RUN_AS_NODE; delete env.JAZU_PROCESS_WORKER
-            const child = spawn(executable, [fileURLToPath(new URL("../main.ts", import.meta.url))], { cwd: root, env, stdio: ["ignore", "inherit", "inherit", "ipc"], windowsHide: true })
+            const command = electron_command(executable, [fileURLToPath(new URL("../main.ts", import.meta.url))], env)
+            const child = spawn(command.executable, command.args, { cwd: root, env, stdio: ["ignore", "inherit", "inherit", "ipc"], windowsHide: true })
             child.on("message", (message: any) => { if (message?.type === "ready") ready() })
             const [code] = await once(child, "exit")
             if (code !== 0) throw new Error(`Browser role exited ${code}`)

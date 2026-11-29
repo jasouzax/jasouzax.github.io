@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, writeFileSync, copyFileSync, readdirSync, readFileSync, unlinkSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { spawnSync } from "node:child_process"
 import { build as esbuild_build } from "esbuild"
@@ -30,6 +30,7 @@ export async function prepare_deploy(root: string, out: string, result: build_re
         personal_origin: role_origin(result.model.config, "repo") ?? null,
         ...(revision !== undefined ? { infra_revision: String(revision) } : {}),
         worker_bundle,
+        migration_runner: [process.execPath],
         large_assets: uploads.map(upload => ({ key: upload.key, file: upload.file, content_type: upload.content_type })),
     }, null, 2))
     writeFileSync(join(stage, "uploads.json"), JSON.stringify(uploads, null, 2))
@@ -55,7 +56,27 @@ function run(root: string, command: string, args: string[], env: NodeJS.ProcessE
 }
 
 function terraform(root: string, args: string[], execute = run): void {
-    execute(root, "terraform", [`-chdir=${fileURLToPath(new URL("../../../cloud/infra", import.meta.url))}`, ...args])
+    const source = fileURLToPath(new URL("../../../cloud/", import.meta.url)), workspace = join(root, ".cache/cloud/source"), copied: string[] = []
+    const copy = (relative: string): void => {
+        const directory = join(source, relative)
+        for (const entry of readdirSync(directory, { withFileTypes: true })) {
+            if (entry.isDirectory()) { if (!entry.name.startsWith(".")) copy(join(relative, entry.name)); continue }
+            if (!entry.isFile() || !/\.(tf|sql|ts)$|\.lock\.hcl$/.test(entry.name)) continue
+            const destination = join(workspace, "cloud", relative, entry.name)
+            mkdirSync(join(destination, ".."), { recursive: true }); copyFileSync(join(directory, entry.name), destination)
+            copied.push(join("cloud", relative, entry.name))
+        }
+    }
+    copy("infra"); copy("db")
+    const manifest = join(workspace, "CODE.json"), previous: unknown = existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")) : []
+    if (Array.isArray(previous)) for (const file of previous) {
+        if (typeof file !== "string" || copied.includes(file) || !/\.(tf|sql|ts)$|\.lock\.hcl$/.test(file)) continue
+        const target = resolve(workspace, file), base = resolve(workspace)
+        if (!target.startsWith(base + (process.platform === "win32" ? "\\" : "/"))) throw new Error("Terraform source manifest escapes its workspace")
+        if (existsSync(target)) unlinkSync(target)
+    }
+    writeFileSync(manifest, JSON.stringify(copied))
+    execute(root, "terraform", [`-chdir=${join(workspace, "cloud/infra")}`, ...args])
 }
 
 // Terraform resources each target covers (dependencies such as the R2 bucket come along automatically).

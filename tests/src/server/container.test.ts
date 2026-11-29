@@ -6,17 +6,7 @@ import { once } from "node:events"
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync, existsSync, readFileSync, symlinkSync, lstatSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { docker_options, refresh_content } from "../../../ops/docker/entry.ts"
 import { serve } from "../../../src/action/serve/http.ts"
-
-test("Docker defaults serve the website and personal mode selects its own port and persistent directory", () => {
-    assert.equal(docker_options([]).port, 8080)
-    assert.equal(docker_options(["--personal-server"]).port, 8788)
-    assert.equal(docker_options(["--personal-server", "--no-runner"]).runner, false)
-    assert.equal(docker_options(["--content=/content", "--port", "9000"]).content, "/content")
-    assert.throws(() => docker_options(["--port=0"]), /port/)
-    assert.throws(() => docker_options(["--content"]), /Missing/)
-})
 
 test("standalone hosting streams complete assets with HEAD and valid ranges without relying on R2", async () => {
     const root = mkdtempSync(join(tmpdir(), "jazu_docker_web_"))
@@ -38,24 +28,6 @@ test("standalone hosting streams complete assets with HEAD and valid ranges with
         assert.equal((await fetch(url + "/movie.mp4", { headers: { range: "bytes=50-" } })).status, 416)
         assert.equal(await (await fetch(url + "/empty.txt")).text(), "")
     } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); rmSync(root, { recursive: true, force: true }) }
-})
-
-
-test("custom content refresh removes deleted resources without changing the source", () => {
-    const root = mkdtempSync(join(tmpdir(), "jazu_custom_refresh_"))
-    const source = join(root, "source"), work = join(root, "work")
-    mkdirSync(source)
-    try {
-        writeFileSync(join(source, "kept.txt"), "first")
-        writeFileSync(join(source, "removed.txt"), "old")
-        refresh_content(source, work)
-        rmSync(join(source, "removed.txt"))
-        writeFileSync(join(source, "kept.txt"), "second")
-        refresh_content(source, work)
-        assert.equal(existsSync(join(work, "content/removed.txt")), false)
-        assert.equal(readFileSync(join(work, "content/kept.txt"), "utf8"), "second")
-        assert.equal(readFileSync(join(source, "kept.txt"), "utf8"), "second")
-    } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
 
@@ -90,23 +62,5 @@ test("personal bootstrap restores missing artifacts into tracked build directori
         assert.equal(readFileSync(join(work, "build/tool/tool.wasm"), "utf8"), "compiled artifact")
         assert.equal(readFileSync(join(work, "build/tool/custom/tool.c"), "utf8"), "newer Git source")
         assert.equal(readFileSync(join(work, "content/media/photo.png"), "utf8"), "owner photo")
-    } finally { rmSync(root, { recursive: true, force: true }) }
-})
-
-
-test("custom snapshots materialize internal links and reject links escaping the content directory", () => {
-    const root = mkdtempSync(join(tmpdir(), "jazu_content_links_")), source = join(root, "source"), work = join(root, "work")
-    mkdirSync(source)
-    try {
-        writeFileSync(join(source, "photo.txt"), "public image")
-        symlinkSync("photo.txt", join(source, "alias.txt"), "file")
-        refresh_content(source, work)
-        assert.equal(lstatSync(join(work, "content/alias.txt")).isSymbolicLink(), false)
-        assert.equal(readFileSync(join(work, "content/alias.txt"), "utf8"), "public image")
-        writeFileSync(join(root, "private.txt"), "private")
-        symlinkSync(join(root, "private.txt"), join(source, "outside.txt"), "file")
-        assert.throws(() => refresh_content(source, work), /symlink escapes/)
-        assert.equal(existsSync(join(work, "content/outside.txt")), false)
-        assert.equal(readFileSync(join(work, "content/photo.txt"), "utf8"), "public image")
     } finally { rmSync(root, { recursive: true, force: true }) }
 })
