@@ -20,49 +20,76 @@ export async function verify_passkey(): Promise<void> {
 export async function sensitive_auth(): Promise<void> {
     const status = await call("") as Key_Status
     if (status.recent) return
-    if (!status.keys.length) { open_passkeys(); throw new Error("Sign in with Google again before deleting your account. Your account has not been deleted.") }
+    if (!status.keys.length) { open_passkeys(true); throw new Error("Sign in with Google again before deleting your account. Your account has not been deleted.") }
     await verify_passkey()
 }
-export function open_passkeys(): void {
-    if (document.querySelector("dialog[data-passkeys]")) return
-    const dialog = document.createElement("dialog"), title = document.createElement("h2"), content = document.createElement("div"), status = document.createElement("p")
-    dialog.dataset.passkeys = ""; dialog.setAttribute("aria-labelledby", "passkeys-title")
-    title.id = "passkeys-title"; title.textContent = "Passkeys"; status.setAttribute("role", "status")
+export function open_passkeys(force_open = false): void {
+    const panel = document.querySelector<HTMLElement>("[data-passkey-panel]")
+    const toggle = document.querySelector<HTMLElement>('[data-sign="passkeys"]')
+    if (!panel || !toggle) return
+    panel.hidden = force_open ? false : !panel.hidden
+    toggle.setAttribute("aria-expanded", String(!panel.hidden))
+    if (panel.hidden) return
+    const account = document.querySelector<HTMLDetailsElement>("#head_account")
+    if (account) account.open = true
+    const labels = JSON.parse(panel.dataset.labels ?? "{}") as Record<string, string>
+    const text = (name: string, value = "") => (labels[name] ?? name).replace("{name}", value)
+    const list = document.createElement("ul"), content = document.createElement("li"), status = document.createElement("li")
+    list.setAttribute("role", "group"); list.setAttribute("aria-label", text("passkeys"))
+    panel.replaceChildren(list); list.append(content)
+    status.className = "list_drop_status"; status.setAttribute("role", "status")
     const supported = typeof PublicKeyCredential !== "undefined" && window.isSecureContext
-    const explain = document.createElement("p")
-    explain.textContent = "Passkeys are optional. Once added, they protect account deletion and owner access on new sessions. Keep a second passkey as a backup."
-    const sign_in = document.createElement("a"); sign_in.href = "/api/_/auth/google/start"; sign_in.addEventListener("click", event => { event.preventDefault(); google_sign_in() }); sign_in.textContent = "Sign in with Google again"
-    const button = (label: string, action: () => Promise<void>, parent: HTMLElement = dialog) => {
-        const node = document.createElement("button"); node.type = "button"; node.textContent = label
-        node.addEventListener("click", () => { node.disabled = true; status.textContent = ""; void action().catch(error => { status.textContent = error.name === "NotAllowedError" ? "Passkey request cancelled" : error.message }).finally(() => { node.disabled = false }) }); parent.append(node); return node
+    const active = () => panel.isConnected && panel.firstElementChild === list && !panel.hidden
+    const button = (label: string, action: () => Promise<void>, parent: HTMLElement = list): HTMLButtonElement => {
+        const row = document.createElement("li"), node = document.createElement("button")
+        row.className = "list_drop_li"; node.type = "button"; node.textContent = label
+        node.addEventListener("click", () => {
+            node.disabled = true; status.textContent = ""
+            void action().catch(error => { if (active()) status.textContent = error.name === "NotAllowedError" ? text("passkey_cancelled") : error.message }).finally(() => { node.disabled = false })
+        })
+        row.append(node); parent.append(row); return node
     }
     const refresh = async () => {
-        const value = await call("") as Key_Status
+        const auth = await get_auth(), value = await call("") as Key_Status
+        if (!active() || !(await get_auth()).user || (await get_auth()).csrf !== auth.csrf) return
         content.replaceChildren()
-        if (value.owner_locked) { const note = document.createElement("p"); note.textContent = "Verify a passkey to unlock owner access in this session."; content.append(note) }
-        if (!value.keys.length) { const note = document.createElement("p"); note.textContent = "No passkeys registered"; content.append(note) }
+        const keys = document.createElement("ul"); content.append(keys)
         for (const key of value.keys) {
-            const row = document.createElement("p"); row.append(document.createTextNode(`${key.name} · ${new Date(key.created_at).toLocaleDateString()} `))
-            button("Remove", async () => {
-                if (!window.confirm(`Remove ${key.name}?${value.keys.length === 1 ? " This disables passkey protection." : ""}`)) return
-                await verify_passkey(); await call("/remove", { id: key.id }); await refresh()
-            }, row)
-            content.append(row)
+            const row = document.createElement("li"), icon = document.createElement("span"), label = document.createElement("span"), remove = document.createElement("button")
+            row.className = "list_drop_li account_passkey"
+            icon.className = "list_drop_icon"; icon.setAttribute("aria-hidden", "true"); icon.textContent = panel.dataset.keyIcon ?? "🔑"
+            label.textContent = key.name
+            remove.type = "button"; remove.className = "account_passkey_remove"; remove.textContent = panel.dataset.removeIcon ?? "×"; remove.setAttribute("aria-label", text("passkey_remove", key.name))
+            remove.disabled = !supported
+            remove.addEventListener("click", () => {
+                if (!window.confirm(`${text("passkey_remove_confirm", key.name)}${value.keys.length === 1 ? ` ${text("passkey_last")}` : ""}`)) return
+                remove.disabled = true
+                void verify_passkey().then(() => call("/remove", { id: key.id })).then(refresh).catch(error => { if (active()) status.textContent = error.message }).finally(() => { remove.disabled = !supported })
+            })
+            row.append(icon, label, remove); keys.append(row)
         }
+        if (!value.keys.length) { const note = document.createElement("li"); note.className = "list_drop_status"; note.textContent = text("passkey_empty"); keys.append(note) }
+        if (value.owner_locked) status.textContent = text("passkey_locked")
+        verify.hidden = !value.keys.length
+        sign_in.hidden = value.recent || !!value.keys.length
     }
-    dialog.append(title, explain, content, status, sign_in)
-    const add = button("Add passkey", async () => {
+    const add = button(text("passkey_add"), async () => {
         const value = await call("") as Key_Status
         if (!value.recent && value.keys.length) await verify_passkey()
         const optionsJSON = await call("/register/options", {})
         const credential = await startRegistration({ optionsJSON })
-        await call("/register", { credential, name: "Passkey" }); await get_auth(true); await refresh(); status.textContent = "Passkey added"
+        await call("/register", { credential, name: "Passkey" }); await get_auth(true); await refresh()
+        if (active()) status.textContent = text("passkey_added")
     })
-    const verify = button("Verify passkey", async () => { const value = await call("") as Key_Status; await verify_passkey(); status.textContent = "Passkey verified"; await refresh(); if (value.owner_locked) location.reload() })
+    const verify = button(text("passkey_verify"), async () => {
+        const value = await call("") as Key_Status
+        await verify_passkey(); await refresh()
+        if (active()) status.textContent = text("passkey_verified")
+        if (value.owner_locked) location.reload()
+    })
+    const sign_in = button(text("passkey_google"), async () => { google_sign_in() })
     add.disabled = verify.disabled = !supported
-    if (!supported) status.textContent = "Passkeys require a supported browser on a secure origin"
-    button("Close", async () => { dialog.close() })
-    dialog.addEventListener("close", () => dialog.remove(), { once: true })
-    document.body.append(dialog); dialog.showModal()
-    void refresh().catch(error => { status.textContent = error.message })
+    list.append(status)
+    if (!supported) status.textContent = text("passkey_unsupported")
+    void refresh().catch(error => { if (active()) status.textContent = error.message })
 }

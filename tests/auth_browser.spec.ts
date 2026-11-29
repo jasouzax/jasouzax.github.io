@@ -47,6 +47,8 @@ test("signed-in menu replaces sign-in, cancellation preserves the account, confi
     await expect(account.locator('[data-sign="out"] small')).toHaveText("Sign out")
     const remove = account.getByRole("button", { name: "Delete Account", exact: true })
     await expect(remove).toBeVisible()
+    expect((await account.locator('[data-sign="out"]').boundingBox())!.height).toBeCloseTo((await remove.boundingBox())!.height)
+    await expect(remove.locator("..")).toHaveAttribute("data-account-group", "logged")
     page.once("dialog", async dialog => { expect(dialog.message()).toContain("Your Google account is not deleted"); await dialog.dismiss() })
     await remove.click()
     const retained = await (await page.request.get("http://localhost:8787/api/_/session")).json()
