@@ -31,7 +31,7 @@ Changing `version` to 2 and deploying keeps v1 available. Versions of an id must
 
 The gateway uses existing `PERSONAL_ORIGIN`, `ORIGIN_HMAC_SECRET` and optional Cloudflare Access credentials. It fetches a safe manifest over signed transport, then sends a signed JSON call with verified owner/subject metadata. Access/token values never enter manifests or public status. The Node server accepts deployment/rollback/stop only from the separate `api-admin` signing context. Deploy the Worker and listener together to enable versioned routes; existing public unversioned API routes have no compatibility alias.
 
-Source map: `shared/api/{types,routes}.ts` defines transport/matching; `server/api/{runtime,store,output}.ts` owns policy/handlers/SQLite; `{child,process,manager}.ts` owns script execution and deployment; `server/api/http.ts` owns signed origin ingress; `cloud/gateway.ts` owns edge routing; `src/tools/api.ts` owns local commands. Git and Docker ignore `.jazu-api-*.sqlite*` so store/sidecars are not shipped as authored source.
+Source map: `shared/api/{types,routes}.ts` defines transport/matching; `server/api/{runtime,store,output}.ts` owns policy/handlers/SQLite; `{child,process,manager}.ts` owns script execution and deployment; `src/server/api/http.ts` owns signed origin ingress; `cloud/gateway.ts` owns edge routing; `src/tools/api.ts` owns local commands. Git and Docker ignore `.jazu-api-*.sqlite*` so store/sidecars are not shipped as authored source.
 
 ## Live updates and devices
 

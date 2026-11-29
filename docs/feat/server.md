@@ -119,7 +119,7 @@ Every text frame is JSON with a `t` field. Owners and the agent never talk direc
 The ARM64 Pi at `192.168.1.22` runs the outbound Electron agent in the
 `jazu-server-staging` Docker container, managed from
 `/home/jason/jazu-server-staging/app/server`. Setup and restart commands are in
-[`server/README.md`](../../server/README.md#docker-headless-linux-including-arm64).
+[`docs/src/server.md`](../../docs/src/server.md#docker-headless-linux-including-arm64).
 Private settings and persistent workspace/browser data live outside the checkout.
 The existing Git/publishing container remains separate.
 
@@ -143,7 +143,7 @@ the host's root filesystem is not mounted. The container runs as `jason` (UID/GI
 Mouse and touch-generated pointer events, text, keys, scrolling and dragging use
 Chromium input dispatch, queued per target. The old Electron `sendInputEvent`
 path reached top-level controls but missed out-of-process iframe controls on the
-ARM64 agent. A real Electron regression (`server/test/interaction.smoke.cjs`)
+ARM64 agent. A real Electron regression (`tests/src/server/smoke/interaction.smoke.cjs`)
 checks ordinary controls on different loopback origins, including while DevTools
 is open. This enables manual interaction with embedded verification controls;
 it does not solve or skip a verification challenge.

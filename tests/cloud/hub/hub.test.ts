@@ -1,6 +1,6 @@
 /* Server_Hub with fake sockets: relaying and peer injection, endpoint privacy, gateway answers/timeouts/limits, one-minute snapshot, picture routing. */
-import { Api_Registry, serve_http } from "../../../server/api/prototype.ts"
-import { Script_Runner } from "../../../server/browser/runner.ts"
+import { Api_Registry, serve_http } from "../../../src/server/api/prototype.ts"
+import { Script_Runner } from "../../../src/server/browser/runner.ts"
 import { route } from "../../../cloud/router/index.ts"
 import { test, mock } from "node:test"
 import assert from "node:assert/strict"

@@ -7,7 +7,7 @@ import { join, resolve } from "node:path"
 import { execFileSync } from "node:child_process"
 import worker, { route, type worker_env } from "../../../cloud/router/index.ts"
 import { sign_origin, verify_origin, secure_response, is_work_path } from "../../../cloud/security/headers.ts"
-import { git_read } from "../../../server/repo/index.ts"
+import { git_read } from "../../../src/server/repo/index.ts"
 import { prepare_deploy } from "../../../src/action/cloud/deploy.ts"
 import type { build_result } from "../../../engine/build/build.ts"
 

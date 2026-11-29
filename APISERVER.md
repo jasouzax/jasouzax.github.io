@@ -4,7 +4,7 @@ The current implementation is the Node child-process model decided in `COMPONENT
 
 ## Implemented core
 
-The Node listener owns `server/api/manager.ts`. A candidate executes immutable source, validates its configuration and compiles route schemas before activation. Activation atomically persists a release record and swaps routing; failed candidates leave the old release active. Previous code can be rolled back. Versions run side by side and share `.jazu-api-{id}.sqlite` in their common script directory. Code rollback does not reverse application data changes. Back up SQLite independently.
+The Node listener owns `src/server/api/manager.ts`. A candidate executes immutable source, validates its configuration and compiles route schemas before activation. Activation atomically persists a release record and swaps routing; failed candidates leave the old release active. Previous code can be rolled back. Versions run side by side and share `.jazu-api-{id}.sqlite` in their common script directory. Code rollback does not reverse application data changes. Back up SQLite independently.
 
 The Worker gateway owns only manifest matching and signed routing. It caches public manifest metadata for at most 60 seconds; tokens, scopes, access, rate limits and validation always run in server code before a handler. Browser cookies never reach the script. Cookie-authenticated mutations require the existing CSRF headers; owner authority includes passkey policy. Bearer tokens cross the private signed transport and are checked against SHA-256 hashes in the script's API config. Token removal from the live config takes effect on the next request. No edge denylist is involved.
 

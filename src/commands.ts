@@ -23,7 +23,7 @@ export async function run_command(args = process.argv.slice(2)): Promise<void> {
     const root = resolve(String(flags.root ?? process.cwd()))
     const command = words[0] ?? "build"
     if (command === "node") {
-        (await import("../server/main.ts")).start_listener(root, flags)
+        (await import("./server/main.ts")).start_listener(root, flags)
         return
     }
     if (command === "server") {

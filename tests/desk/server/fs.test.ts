@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { remote_directory, dom_error, join_path, max_read_bytes, type Fs_Client } from "../../../desk/server/fs.ts"
-import { handle_fs, Fs_Error } from "../../../server/terminal/fs_channel.ts"
+import { handle_fs, Fs_Error } from "../../../src/server/terminal/fs_channel.ts"
 import { Fs_Error as Link_Error } from "../../../desk/server/link.ts"
 import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, existsSync, symlinkSync } from "node:fs"
 import { tmpdir } from "node:os"

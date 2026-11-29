@@ -5,7 +5,7 @@ import { session_description } from "./sessions_model.ts"
  * Entities
  *   auto_script_body   plugin host `auto_script`: builds the body for a window, or falls back to the plain code view when the owner's link is down
  * Scope
- *   The script runs on the Pi (server/browser/runner.ts), so closing this window or the tab never stops it; the view only mirrors it:
+ *   The script runs on the Pi (src/server/browser/runner.ts), so closing this window or the tab never stops it; the view only mirrors it:
  *   `auto_logs` replays the history when the view opens, `auto_log` brings new lines, `auto_status` flips the button.
  * Limits
  *   Only the owner's desk has a link; everybody else sees the code read-only. Start runs the file as saved on the Pi (save edits first).
