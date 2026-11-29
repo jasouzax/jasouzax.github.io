@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process"
 import worker, { route, type worker_env } from "../../../cloud/router/index.ts"
 import { sign_origin, verify_origin, secure_response, is_work_path } from "../../../cloud/security/headers.ts"
 import { git_read } from "../../../server/repo/index.ts"
-import { prepare_deploy } from "../../../src/step/cloud_deploy.ts"
+import { prepare_deploy } from "../../../src/action/cloud/deploy.ts"
 import type { build_result } from "../../../engine/build/build.ts"
 
 const env: worker_env = { DOMAIN: "example.com", PAGES_ORIGIN: "https://example.pages.dev", PUBLIC_PROJECTS: '["calculator"]' }

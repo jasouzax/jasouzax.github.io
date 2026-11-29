@@ -2,8 +2,8 @@
 import { resolve } from "node:path"
 import { load_config } from "../../shared/config.ts"
 import { output_directory } from "../../shared/paths.ts"
-import { deploy, load_env } from "../step/cloud_deploy.ts"
-import { publish_pages } from "../step/cloud_publish.ts"
+import { deploy, load_env } from "../action/cloud/deploy.ts"
+import { publish_pages } from "../action/cloud/publish.ts"
 import { show, run_build } from "../action/make.ts"
 import type { flags } from "../cli/config.ts"
 

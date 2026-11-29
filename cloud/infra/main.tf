@@ -4,6 +4,7 @@ locals {
   plain_bindings = concat(
     [
       { name = "DOMAIN", type = "plain_text", text = var.domain },
+      { name = "INFRA_REVISION", type = "plain_text", text = var.infra_revision },
       { name = "PAGES_ORIGIN", type = "plain_text", text = local.pages_origin },
       { name = "PUBLIC_PROJECTS", type = "plain_text", text = var.public_projects },
       { name = "PUBLIC_PROJECTS_MANIFEST", type = "plain_text", text = "/projects/git.json" },
@@ -70,6 +71,7 @@ resource "aws_s3_object" "large_assets" {
 
 # ---- Worker ----
 resource "cloudflare_workers_script" "router" {
+  depends_on = [terraform_data.d1_migrations]
   account_id         = var.account_id
   script_name        = var.worker_name
   main_module        = "worker.js"

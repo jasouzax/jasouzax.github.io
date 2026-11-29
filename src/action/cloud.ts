@@ -1,0 +1,42 @@
+/* Existing CLI deploy behavior, owned by its step. */
+import { output_directory } from "../../shared/paths.ts"
+import { deploy } from "./cloud/deploy.ts"
+import { show, run_build } from "./make.ts"
+import type { flags } from "../cli/config.ts"
+import { cloud_preflight } from "./cloud/preflight.ts"
+import { load_env } from "./cloud/deploy.ts"
+import { load_config } from "../../shared/config.ts"
+import { owner_bootstrap, persist_owner_reset } from "./cloud/owner.ts"
+import { persist_generated } from "./cloud/preflight.ts"
+import { infra_revision, deployed_stamps, deployment_decision, content_modified } from "./cloud/revision.ts"
+import { fileURLToPath } from "node:url"
+
+export async function cloud_command(root: string, flags: flags): Promise<void> {
+    if (flags.reset_owner && !process.env.JAZU_ENV_FILE) throw new Error("Owner reset requires an existing private environment file on this machine")
+    if (flags.reset_owner) process.env.TF_VAR_google_admin_sub = process.env.GOOGLE_ADMIN_SUB
+    if (flags.preflight && flags.dry_run) throw new Error("Choose --preflight for online read-only checks or --dry_run for offline deployment preparation")
+    const config = await load_config(root, { file: flags.config_file ? String(flags.config_file) : undefined, overrides: flags.config_overrides ? JSON.parse(String(flags.config_overrides)) : undefined })
+    let stamps: Awaited<ReturnType<typeof deployed_stamps>> | undefined
+    const revision = flags.dry_run ? undefined : infra_revision(fileURLToPath(new URL("../../", import.meta.url)))
+    if (!flags.dry_run) {
+        load_env(root)
+        const discovered = await cloud_preflight(root, config, process.env, fetch, { persist: false })
+        if (flags.preflight) return
+        process.env.TF_VAR_account_id ||= discovered.account; process.env.TF_VAR_zone_id ||= discovered.zone
+        stamps = await deployed_stamps(config, process.env)
+        if (!flags.plan && (flags.force || revision! > stamps.revision)) await cloud_preflight(root, config, process.env)
+    }
+    const apply = !flags.dry_run && !flags.plan && (flags.force || revision! > stamps!.revision)
+    const owner = apply ? owner_bootstrap(process.env) : {}
+    const result = await run_build(root, { ...flags, force: false }, false)
+    show(result)
+    const out = output_directory(root, String(flags.out ?? "dist"))
+    const decision = stamps && deployment_decision(revision!, stamps.revision, content_modified(out), stamps.published, Boolean(flags.force))
+    await deploy(root, out, result, String(flags.target ?? "all"), Boolean(flags.dry_run), { plan: Boolean(flags.plan), decision })
+    if (flags.reset_owner) persist_owner_reset(process.env.JAZU_ENV_FILE, process.env.GOOGLE_ADMIN_SUB)
+    if (owner.hash) {
+        persist_generated(root, { OWNER_CLAIM_HASH: owner.hash })
+        console.log(`One-time owner code: ${owner.code}\nSign in with Google, open Passkeys, claim ownership with this code, then register at least two passkeys. This code is not stored and cannot reset an established owner.`)
+    }
+    return
+}

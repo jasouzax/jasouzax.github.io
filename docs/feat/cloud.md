@@ -2,7 +2,7 @@
 
 > Status checklist and technical contract. Overview of all features: [README.md](README.md). Developer entry: [../README.md](../README.md).
 
-- **Code:** `cloud/router/index.ts`, `src/step/cloud_deploy.ts`, `cloud/security/headers.ts`, `cloud/db/migrate.ts`, `cloud/infra/`, `cloud/db/migrations/`, `cloud/infra/wrangler/local.jsonc`
+- **Code:** `cloud/router/index.ts`, `src/action/cloud/deploy.ts`, `cloud/security/headers.ts`, `cloud/db/migrate.ts`, `cloud/infra/`, `cloud/db/migrations/`, `cloud/infra/wrangler/local.jsonc`
 - **Related guides:** [docs/src/node.md](../src/node.md), [docs/infra.md](../infra.md)
 - **Component numbers** such as `1.4` are stable ids used across the docs (index in [README.md](README.md#component-number-index)).
 
@@ -107,3 +107,7 @@ IDs are sortable ULIDs; the client UUID (v4) is the QR secret. Timestamps are Un
 - **Email**: Cloudflare Email Routing forwards `{name}@{domain}` addresses to a private mailbox, protecting it from spam; notices to the owner use the Worker's send binding.
 - **Analytics**: cookieless Cloudflare Web Analytics and zone analytics, plus Google Search Console. No analytics that needs a consent wall.
 - **Delivery**: a push to the main branch runs check, build (cache restored), tests, then deploys Pages, the Worker and database migrations; a monthly schedule rebuilds so "present" dates stay current.
+
+Cloud action internals live in `src/action/cloud/{deploy,preflight,publish,revision,owner}.ts`. Revision tests use real Worker staging with an injected Terraform boundary; no provider resources are changed by those tests. The installed Worker source is used even when authored content is in another folder. Generated public tfvars contain the infrastructure revision and public settings; credentials remain in the scoped child environment.
+
+Cloudflare permission semantics distinguish read from full edit access; successful read probes do not prove write permission ([Cloudflare token documentation](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/)). The remaining bootstrap work includes the provider’s [Tunnel resource](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_tunnel_cloudflared) and [Access service token](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_access_service_token).

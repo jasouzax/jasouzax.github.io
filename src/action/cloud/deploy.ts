@@ -2,20 +2,22 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { spawnSync } from "node:child_process"
 import { build as esbuild_build } from "esbuild"
-import type { build_result } from "../../engine/build/build.ts"
-import { stage_pages, wrangler_pages_deploy } from "./cloud_publish.ts"
-import type { Asset_Upload } from "./cloud_publish.ts"
-import { clone_origins, project_declarations } from "../../shared/content/pipeline.ts"
-import { role_origin } from "../../shared/nodes.ts"
+import type { build_result } from "../../../engine/build/build.ts"
+import { stage_pages, wrangler_pages_deploy } from "./publish.ts"
+import type { Asset_Upload } from "./publish.ts"
+import { clone_origins, project_declarations } from "../../../shared/content/pipeline.ts"
+import { role_origin } from "../../../shared/nodes.ts"
+import { fileURLToPath } from "node:url"
+import type { Deployment_Decision } from "./revision.ts"
 
 export type asset_upload = Asset_Upload
 
 // Staging (including the optional overlay such as the static git mirror) lives in publish.ts and is shared with CD.
-export async function prepare_deploy(root: string, out: string, result: build_result, limit = 25 * 1024 * 1024, overlay_dir?: string): Promise<{ pages_dir: string, worker_bundle: string, var_file: string, uploads: asset_upload[] }> {
+export async function prepare_deploy(root: string, out: string, result: build_result, limit = 25 * 1024 * 1024, overlay_dir?: string, revision?: number): Promise<{ pages_dir: string, worker_bundle: string, var_file: string, uploads: asset_upload[] }> {
     const { stage, pages, uploads } = stage_pages(root, out, limit, overlay_dir)
     // Terraform uploads a single ES module, so bundle the Worker (and its local imports) here.
     const worker_bundle = join(stage, "worker.js")
-    const worker_entry = existsSync(join(root, "cloud/router/index.ts")) ? join(root, "cloud/router/index.ts") : resolve("cloud/router/index.ts")
+    const worker_entry = fileURLToPath(new URL("../../../cloud/router/index.ts", import.meta.url))
     await esbuild_build({ entryPoints: [worker_entry], outfile: worker_bundle, bundle: true, format: "esm", platform: "browser", target: "es2022", minify: false, logLevel: "silent" })
     const projects = [...new Set(result.model.objects.filter(node => node.tag === "project").map(node => node.attrs.id))]
     const var_file = join(stage, "deploy.auto.tfvars.json")
@@ -26,6 +28,7 @@ export async function prepare_deploy(root: string, out: string, result: build_re
         public_projects: JSON.stringify(projects),
         project_clone_origins: JSON.stringify(clone_origins(project_declarations(result.model.objects))),
         personal_origin: role_origin(result.model.config, "repo") ?? null,
+        ...(revision !== undefined ? { infra_revision: String(revision) } : {}),
         worker_bundle,
         large_assets: uploads.map(upload => ({ key: upload.key, file: upload.file, content_type: upload.content_type })),
     }, null, 2))
@@ -51,8 +54,8 @@ function run(root: string, command: string, args: string[], env: NodeJS.ProcessE
     if (result.status !== 0) throw new Error(`${command} ${args[0] ?? ""} failed (${result.status ?? result.error?.message})`)
 }
 
-function terraform(root: string, args: string[]): void {
-    run(root, "terraform", [`-chdir=${join(root, "cloud/infra")}`, ...args])
+function terraform(root: string, args: string[], execute = run): void {
+    execute(root, "terraform", [`-chdir=${fileURLToPath(new URL("../../../cloud/infra", import.meta.url))}`, ...args])
 }
 
 // Terraform resources each target covers (dependencies such as the R2 bucket come along automatically).
@@ -61,10 +64,11 @@ const targets: Record<string, string[]> = {
     worker: ["cloudflare_workers_script.router", "cloudflare_workers_script_subdomain.router", "cloudflare_workers_route.router", "terraform_data.d1_migrations"],
 }
 
-export async function deploy(root: string, out: string, result: build_result, target: string, dry_run: boolean): Promise<void> {
+export async function deploy(root: string, out: string, result: build_result, target: string, dry_run: boolean, options: { plan?: boolean, decision?: Deployment_Decision, execute?: typeof run, publish?: typeof wrangler_pages_deploy } = {}): Promise<void> {
     if (!["pages", "worker", "all"].includes(target)) throw new Error("target must be pages, worker or all")
     load_env(root)
-    const stage = await prepare_deploy(root, out, result)
+    if (!options.plan && options.decision && !options.decision.apply && (!options.decision.publish || target === "worker")) { console.log("Infrastructure and Pages are already current"); return }
+    const stage = await prepare_deploy(root, out, result, undefined, undefined, options.decision?.revision)
     console.log(`Prepared Pages files, Worker bundle and Terraform variables; ${stage.uploads.length} large assets go to R2. See .cache/deploy/latest.json`)
     if (dry_run) {
         console.log(`Dry run: nothing applied. To preview the infrastructure changes run:\n  terraform -chdir=cloud/infra plan -var-file=${stage.var_file}`)
@@ -72,10 +76,14 @@ export async function deploy(root: string, out: string, result: build_result, ta
     }
     if (!process.env.CLOUDFLARE_API_TOKEN) throw new Error("CLOUDFLARE_API_TOKEN is not set (shell or .env)")
     const flags = target === "all" ? [] : targets[target].map(item => `-target=${item}`)
-    terraform(root, ["init", "-input=false"])
-    terraform(root, ["apply", "-input=false", `-var-file=${stage.var_file}`, ...flags])
-    if (target !== "worker") {
+    if (options.plan || options.decision?.apply !== false) {
+        terraform(root, ["init", "-input=false"], options.execute)
+        terraform(root, ["plan", "-input=false", `-var-file=${stage.var_file}`, ...flags], options.execute)
+        if (options.plan) return
+        terraform(root, ["apply", "-auto-approve", "-input=false", `-var-file=${stage.var_file}`, ...flags], options.execute)
+    } else console.log("Skipped infrastructure: deployed revision is equal or newer (use cloud force to override)")
+    if (target !== "worker" && options.decision?.publish !== false) {
         // Terraform has no resource for Pages direct-upload deployments, so this is the one remaining wrangler call.
-        wrangler_pages_deploy(root, stage.pages_dir, result.model.config.deploy.pages_project, ["--branch", "master"])
+        ;(options.publish ?? wrangler_pages_deploy)(root, stage.pages_dir, result.model.config.deploy.pages_project, ["--branch", "master"])
     }
 }

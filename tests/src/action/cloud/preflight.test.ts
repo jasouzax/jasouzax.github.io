@@ -5,9 +5,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createECDH } from "node:crypto"
-import { cloud_preflight, persist_generated } from "../../src/step/cloud_preflight.ts"
-import { cloud_command } from "../../src/step/cloud.ts"
-import type { site_config } from "../../shared/config.ts"
+import { cloud_preflight, persist_generated } from "../../../../src/action/cloud/preflight.ts"
+import { cloud_command } from "../../../../src/action/cloud.ts"
+import type { site_config } from "../../../../shared/config.ts"
 
 test("online preflight cannot silently become offline deployment preparation", async () => {
     await assert.rejects(cloud_command("unused", { preflight: true, dry_run: true }), /Choose --preflight/)

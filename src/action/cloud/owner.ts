@@ -2,7 +2,7 @@
 import { randomBytes, createHash } from "node:crypto"
 import { appendFileSync, closeSync, existsSync, openSync, unlinkSync } from "node:fs"
 export function owner_bootstrap(env: NodeJS.ProcessEnv): { code?: string, hash?: string } {
-    if (env.GOOGLE_ADMIN_SUB || env.OWNER_CLAIM_HASH) return {}
+    if (env.GOOGLE_ADMIN_SUB || env.TF_VAR_google_admin_sub || env.OWNER_CLAIM_HASH || env.TF_VAR_owner_claim_hash) return {}
     const code = randomBytes(32).toString("base64url"), hash = createHash("sha256").update(code).digest("hex")
     env.OWNER_CLAIM_HASH = hash
     return { code, hash }

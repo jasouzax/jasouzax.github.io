@@ -84,7 +84,7 @@ dist/ .cache/ .wrangler/ generated, ignored
 | Personal server desk (`/server`, Pi agent) | `server/**`, `src/node/server_*.ts`, `src/web/client/{desk_server,desk_server_owner,server_*}.ts`, `content/server.xml`; docs `docs/feat/server.md`; tests `tests/server_*.test.ts` |
 | Device shell / extension bridge | `extension/**` (+ `desk/host/host.ts`, `desk_proc.ts`); docs `extension/README.md`, `docs/feat/desk_env.md`; tests `tests/host*.test.ts` |
 | Worker route / API | `cloud/router/index.ts` (+ test in `tests/cloud/router/index.test.ts`); keep `{error:{code,message}}` shape and fail closed |
-| Infra | `cloud/infra/*.tf`; deploy glue `src/step/cloud_deploy.ts` |
+| Infra | `cloud/infra/*.tf`; deploy glue `src/action/cloud/deploy.ts` |
 | Fonts | `src/font/*`, `engine/style/font/build.ts`; tests `tests/engine/style/font/binary.test.ts` |
 
 ## Conventions that bite
