@@ -1,5 +1,5 @@
 /* i3 container tree and targeted commands; Sway reuses this compatible IPC dialect. */
-import type { Native_Rect, Native_Window } from "../../shared/host/desktop.ts"
+import type { Native_Rect, Native_Window } from "../../../shared/host/desktop.ts"
 import type { Command } from "./command.ts"
 import { tree_windows, check_result } from "./tree.ts"
 export class I3_Manager {

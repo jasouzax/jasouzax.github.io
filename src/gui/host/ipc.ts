@@ -2,8 +2,8 @@
 import { ipcMain, type BrowserWindow } from "electron"
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process"
 import { join } from "node:path"
-import { Frame_Reader, encode_frame } from "../../shared/host/frame.ts"
-import { parse_request } from "../../shared/host/protocol.ts"
+import { Frame_Reader, encode_frame } from "../../../shared/host/frame.ts"
+import { parse_request } from "../../../shared/host/protocol.ts"
 import { desktop_service } from "./desktop.ts"
 
 export function attach_host(window: BrowserWindow, origin: string, directory: string): void {

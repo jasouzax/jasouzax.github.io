@@ -47,7 +47,7 @@ export async function run_action(request: Action_Request, invocation: Invocation
         if (!server.listening) await once(server, "listening")
         ready(); return
     }
-    if (request.action === "gui") { await (await import("../step/app.ts")).app_command(root, { ...flags, kiosk: invocation.electron_args.includes("--kiosk") }, ready); return }
+    if (request.action === "gui") { await (await import("../action/gui.ts")).gui_command(root, flags, invocation.electron_args, ready); return }
     if (request.action === "build" && flags.extension) { (await import("../step/ext.ts")).ext_command(root); return }
     if (request.action === "test") {
         await (await import("../action/test.ts")).test_command(root, request, flags); return

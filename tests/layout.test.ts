@@ -25,6 +25,20 @@ test("component roots import only themselves and shared contracts", () => {
     for (const owner of ["engine", "desk", "cloud", "server", "app", "extension", "shared"]) {
         if (existsSync(join(root, owner))) visit(join(root, owner), owner)
     }
+    for (const owner of ["src/gui", "src/server"]) {
+        if (!existsSync(join(root, owner))) continue
+        const other = owner === "src/gui" ? "src/server" : "src/gui"
+        const inspect = (directory: string): void => {
+            for (const entry of readdirSync(directory, { withFileTypes: true })) {
+                const file = join(directory, entry.name)
+                if (entry.isDirectory()) inspect(file)
+                else if (/\.[cm]?[jt]sx?$/.test(entry.name)) for (const match of readFileSync(file, "utf8").matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)["'](\.[^"']+)["']/g)) {
+                    if (relative(root, resolve(dirname(file), match[1])).replace(/\\/g, "/").startsWith(other + "/")) violations.push(`${relative(root, file)} -> ${match[1]}`)
+                }
+            }
+        }
+        inspect(join(root, owner))
+    }
     assert.deepEqual(violations, [])
 })
 

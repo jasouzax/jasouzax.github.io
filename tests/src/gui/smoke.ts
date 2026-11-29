@@ -5,22 +5,28 @@ import { _electron } from "playwright"
 import { createRequire } from "node:module"
 import { resolve } from "node:path"
 import { once } from "node:events"
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { serve_command } from "../../src/step/serve.ts"
+import { serve_command } from "../../../src/step/serve.ts"
+import { build_gui } from "../../../src/gui/build.ts"
+import { parse_cli } from "../../../src/cli/parse.ts"
+import { load_cli_config } from "../../../src/cli/config.ts"
+import { process_graph } from "../../../src/cli/schedule.ts"
+import { process_launcher } from "../../../src/cli/schedule/process.ts"
 
 test("Electron opens the desk with isolated native IPC and rejects external navigation", async () => {
-    const root = process.cwd(), require = createRequire(resolve(root, "app/package.json"))
+    const root = process.cwd(), require = createRequire(resolve(root, "package.json"))
     const native_root = await mkdtemp(join(tmpdir(), "jazu-desktop-"))
     await writeFile(join(native_root, "native.txt"), "Native filesystem fixture")
     const server = await serve_command(root, { host: "127.0.0.1", port: "0" })
     if (!server.listening) await once(server, "listening")
-    const env: NodeJS.ProcessEnv = { ...process.env, JAZU_APP_ROOT: native_root, JAZU_APP_URL: `http://localhost:${(server.address() as { port: number }).port}/desk` }
+    const directory = await build_gui(root)
+    const env: NodeJS.ProcessEnv = { ...process.env, JAZU_GUI_PROCESS: "1", JAZU_GUI_RUNTIME: directory, JAZU_GUI_PROFILE: join(native_root, "profile"), JAZU_APP_ROOT: native_root, JAZU_APP_URL: `http://localhost:${(server.address() as { port: number }).port}/desk` }
     delete env.ELECTRON_RUN_AS_NODE
     let app: Awaited<ReturnType<typeof _electron.launch>> | undefined, old_clipboard: string | undefined
     try {
-        app = await _electron.launch({ executablePath: require("electron"), args: [resolve(root, "app")], env: Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined)), timeout: 30000 })
+        app = await _electron.launch({ executablePath: require("electron"), args: [resolve(root, "src/main.ts")], env: Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined)), timeout: 30000 })
         const page = await app.firstWindow()
         await page.waitForSelector("#desk")
         await page.waitForFunction(() => !document.querySelector("#main-content")?.hasAttribute("inert"))
@@ -93,4 +99,19 @@ test("Electron opens the desk with isolated native IPC and rejects external navi
         await new Promise<void>(resolve => { server.close(() => resolve()); server.closeIdleConnections() })
         await rm(native_root, { recursive: true, force: true })
     }
+})
+
+test("the public GUI action launches the same source entry and reports scheduler readiness", { timeout: 30000 }, async () => {
+    const root = await mkdtemp(join(tmpdir(), "jazu-gui-action-"))
+    let child: Awaited<ReturnType<ReturnType<typeof process_launcher>>> | undefined
+    try {
+        await mkdir(join(root, "dist/desk"), { recursive: true })
+        await writeFile(join(root, "config.json"), '{"base_url":"https://example.com"}')
+        await writeFile(join(root, "dist/.jazu_output.json"), "{}")
+        await writeFile(join(root, "dist/desk/index.html"), '<div id="desk">GUI action fixture</div>')
+        const invocation = parse_cli(["-g", `--user-data-dir=${join(root, "profile")}`, "--disable-gpu"]), loaded = await load_cli_config(invocation, root, root)
+        child = await process_launcher(invocation, loaded)(process_graph(invocation)[0], new Map())
+        await child.ready
+        await child.stop(); await child.done
+    } finally { await child?.stop(); await rm(root, { recursive: true, force: true }) }
 })

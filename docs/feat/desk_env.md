@@ -8,7 +8,7 @@
 
 ## Status
 
-- [/] Independent Electron desktop: native VFS/editor save, clipboard, system volume and native-window controls exist; native window projection, full capture and Wayland input remain open. See [desktop package](../../app/README.md).
+- [/] Integrated Electron desktop: native VFS/editor save, clipboard, system volume and native-window controls exist; native window projection, full capture and Wayland input remain open. See [desktop runtime](../src/gui.md).
 - [?] Window-manager adapters for i3, Sway, Hyprland and EWMH X11: validated discovery/place/focus/close operations. Live i3/X11 acceptance passed in an isolated ARM64 display; Sway/Hyprland device acceptance remains for review.
 - [?] Native filesystem channel shared with the personal server; Windows path confinement regressions and native Electron open/save pass.
 
