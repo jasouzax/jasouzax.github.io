@@ -43,3 +43,9 @@ Output folders are under `.cache/` (ignored).
 
 - Real Cloudflare deployment (`terraform plan/apply` has not been validated against a real account).
 - `npm run check -- --strict` is intentionally not clean until the owner placeholders are resolved ([../README.md](../README.md#placeholders-the-owner-must-replace)).
+
+## Public test action
+
+`jazu test` runs TypeScript, the complete Node unit suites, content checks and the Components audit. Subcommands are `test ts`, `test engine`, `test content`, `test icon` and `test components [commit]`; unique prefixes work and ambiguous prefixes fail before execution. The action requires the working directory to be the JAZU codebase. Repository-only content checking is also available through `node src/tools/main.ts check`.
+
+`src/action/test/components.ts` validates hierarchy states, notes, path existence, URI definitions/references and acceptance ownership. Without a range it checks the last commit; a commit hash checks all subsequent commits through HEAD. Vision changes require a COMPONENTS-only `docs(components):` commit. Normal implementation commits may change only CDD checkboxes and notes. Merge commits inherit their parent history; newly introduced acceptance in merge resolutions still requires the owner. The checker reports issues and never rewrites the board or accepts work.
