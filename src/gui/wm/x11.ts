@@ -1,5 +1,5 @@
 /* EWMH-compatible X11 window managers are controlled with wmctrl argument vectors. */
-import type { Native_Rect, Native_Window } from "../../shared/host/desktop.ts"
+import type { Native_Rect, Native_Window } from "../../../shared/host/desktop.ts"
 import type { Command } from "./command.ts"
 export class X11_Manager {
     constructor(readonly run: Command) {}

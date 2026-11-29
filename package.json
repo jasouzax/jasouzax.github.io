@@ -7,8 +7,8 @@
     "jazu": "./src/main.ts"
   },
   "scripts": {
-    "app:build": "node app/build.mjs",
-    "test:app": "node --import tsx tests/app/smoke.ts",
+    "app:build": "node --import tsx src/gui/build.ts",
+    "test:app": "node --import tsx tests/src/gui/smoke.ts",
     "build": "node src/main.ts make",
     "pkgbuild": "node --import tsx src/tools/pkgbuild.ts",
     "check": "node --import tsx src/tools/main.ts check",
@@ -56,6 +56,7 @@
     "@xterm/xterm": "^5.5.0",
     "ajv": "8.20.0",
     "diff": "^9.0.0",
+    "electron": "45.3.3",
     "esbuild": "^0.28.2",
     "jose": "^6.2.17",
     "markdown-it": "^15.0.3",

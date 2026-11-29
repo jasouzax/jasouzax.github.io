@@ -1,5 +1,5 @@
 /* Native window discovery, focus and placement. One adapter owns each compositor's command dialect. */
-import type { Native_Rect, Native_Window, Wm_Backend } from "../shared/host/desktop.ts"
+import type { Native_Rect, Native_Window, Wm_Backend } from "../../shared/host/desktop.ts"
 import { command, type Command } from "./wm/command.ts"
 import { I3_Manager } from "./wm/i3.ts"
 import { Sway_Manager } from "./wm/sway.ts"

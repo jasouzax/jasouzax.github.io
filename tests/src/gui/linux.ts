@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { setTimeout } from "node:timers/promises"
-import { Window_Manager } from "../../app/wm.ts"
+import { Window_Manager } from "../../../src/gui/wm.ts"
 const i3 = new Window_Manager("i3"), x11 = new Window_Manager("x11")
 const terminal = spawn("xterm", ["-title", "JAZU native test", "-geometry", "80x24", "-e", "sleep", "60"], { stdio: "inherit" })
 try {

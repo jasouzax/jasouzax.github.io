@@ -1,5 +1,5 @@
 /* Hyprland addresses clients with compositor-owned hexadecimal handles. */
-import type { Native_Rect, Native_Window } from "../../shared/host/desktop.ts"
+import type { Native_Rect, Native_Window } from "../../../shared/host/desktop.ts"
 import type { Command } from "./command.ts"
 export class Hyprland_Manager {
     constructor(readonly run: Command) {}

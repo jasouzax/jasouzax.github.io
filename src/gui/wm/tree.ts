@@ -1,5 +1,5 @@
 /* i3 and Sway expose the same container tree and command result protocol. */
-import type { Native_Window } from "../../shared/host/desktop.ts"
+import type { Native_Window } from "../../../shared/host/desktop.ts"
 export function tree_windows(value: any): Native_Window[] {
     const out: Native_Window[] = []
     const visit = (node: any) => {

@@ -1,9 +1,9 @@
 /* Command-level regressions for each compositor, including IPC failure and injection boundaries. */
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { Window_Manager, detect_wm } from "../../app/wm.ts"
-import { Native_IO } from "../../app/io.ts"
-import { parse_desktop_request } from "../../shared/host/desktop.ts"
+import { Window_Manager, detect_wm } from "../../../src/gui/wm.ts"
+import { Native_IO } from "../../../src/gui/io.ts"
+import { parse_desktop_request } from "../../../shared/host/desktop.ts"
 
 test("desktop RPC rejects malformed ranges, traversal payloads and compositor syntax", () => {
     for (const value of [{ op: "place", id: "1]; exec sh", rect: { x: 0, y: 0, width: 10, height: 10 } }, { op: "place", id: "1", rect: { x: 0, y: 0, width: -1, height: 10 } }, { op: "volume", level: NaN }, { op: "volume", muted: "false" }, { op: "key", key: "Alt+Tab;shutdown" }, { op: "fs", request: { op: "write", path: "/x", offset: -1, data: "" } }, { op: "fs", request: { op: "remove", path: "/x", recursive: "false" } }]) assert.throws(() => parse_desktop_request(value))
