@@ -25,7 +25,7 @@ test("system capability and session discovery use fixed IDs", async () => {
 
 test("reserved system IDs and retired URLs never enter the custom gateway", async () => {
     for (const path of ["/api/_/sample", "/api/_/server/agent", "/api/_/session"]) assert.equal(gateway_target(path), null)
-    for (const path of ["/api/v1/health", "/api/v1/auth/session", "/api/server", "/api/_/missing"]) {
+    for (const path of ["/api/health", "/api/v1/health", "/api/v1/auth/session", "/api/v1/realtime", "/api/v1/push/subscribe", "/api/v1/git/example", "/api/v1/ci/example", "/api/server", "/api/server/status", "/api/_/missing"]) {
         const response = await route(new Request(`https://example.com${path}`), env, async () => { throw new Error("Unexpected proxy request") })
         assert.equal(response.status, 501, path)
     }
