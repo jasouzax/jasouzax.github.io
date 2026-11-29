@@ -24,7 +24,7 @@ import { refresh_mirror } from "../../../../server/repo/git/mirror.ts"
 import { run_pipeline } from "../../../../server/pipeline/jazu.ts"
 import type { Pipeline_Steps, Run_Record } from "../../../../server/pipeline/jazu.ts"
 import { plan_batch, list_runs } from "../../../../server/pipeline/runner.ts"
-import { fingerprint_pages, publish_pages, stage_pages } from "../../../../src/step/cloud_publish.ts"
+import { fingerprint_pages, publish_pages, stage_pages } from "../../../../src/action/cloud/publish.ts"
 import { sync_upstream, read_sync_state } from "../../../../server/pipeline/sync.ts"
 import { start_runner } from "../../../../server/pipeline/runner.ts"
 
