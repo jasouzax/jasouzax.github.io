@@ -1,6 +1,6 @@
-/* CLI responsibilities for config. */
+/* Repository-tool argument parsing is independent of the public action grammar. */
 
-export type flags = Record<string, string | boolean>
+import type { flags } from "../cli/config.ts"
 
 export function parse_args(args: string[]): { words: string[], flags: flags } {
     const words: string[] = []

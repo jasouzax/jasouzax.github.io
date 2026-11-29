@@ -2,7 +2,7 @@
 import { join } from "node:path"
 import { watch } from "node:fs"
 import { show, run_build } from "../action/make.ts"
-import type { flags } from "../config.ts"
+import type { flags } from "../cli/config.ts"
 import { source_root } from "../../engine/build/source.ts"
 
 export async function watch_command(root: string, flags: flags): Promise<void> {

@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url"
 
 import { server_command } from "./tools/server.ts"
 import { api_command } from "./tools/api.ts"
-import { parse_args } from "./config.ts"
+import { parse_args } from "./tools/args.ts"
 
 import { icons_audit, icons_command } from "./tools/icons.ts"
 import { pack_command } from "./tools/pack.ts"

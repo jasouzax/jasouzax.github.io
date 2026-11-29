@@ -5,7 +5,7 @@ import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { once } from "node:events"
 import { serve_command } from "./serve.ts"
-import type { flags } from "../config.ts"
+import type { flags } from "../cli/config.ts"
 
 export async function app_command(root: string, flags: flags): Promise<void> {
     const directory = join(root, "app"), require = createRequire(join(directory, "package.json"))

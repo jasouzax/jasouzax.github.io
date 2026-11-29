@@ -2,7 +2,7 @@
 import { resolve, join } from "node:path"
 import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { tier_report } from "../../engine/check/check.ts"
-import type { flags } from "../config.ts"
+import type { flags } from "../cli/config.ts"
 
 export async function print_report(root: string, flags: flags): Promise<void> {
     const out = resolve(root, String(flags.out ?? "dist"))
