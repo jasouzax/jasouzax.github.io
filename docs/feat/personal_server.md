@@ -2,7 +2,7 @@
 
 > Status checklist and technical contract. Overview of all features: [README.md](README.md). Developer entry: [../README.md](../README.md).
 
-- **Code:** `server/repo/index.ts`, `cloud/security/headers.ts`
+- **Code:** `src/server/repo/index.ts`, `cloud/security/headers.ts`
 - **Related guides:** [docs/src/node.md](../src/node.md), [README → Server Use](../../README.md#server-use)
 - **Component numbers** such as `1.4` are stable ids used across the docs (index in [README.md](README.md#component-number-index)).
 

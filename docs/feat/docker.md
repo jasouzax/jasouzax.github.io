@@ -56,7 +56,7 @@ The running container is pinned to `docker-cd8323c`. A stopped `jazu-personal-pr
 
 ### Component-aligned entry points
 
-The website image accepts `serve` (default), `host` (local Wrangler/D1 plus loopback Pages assets), and `server` (persistent Node listener). Existing flags remain accepted. Personal-server bootstrap/recovery lives in `server/container.ts`; static entry/content mounting remains in `ops/docker/entry.ts`. A dedicated role-aware Node image is not implemented; the separate `server/Dockerfile` continues to package the existing automation browser.
+The website image accepts `serve` (default), `host` (local Wrangler/D1 plus loopback Pages assets), and `server` (persistent Node listener). Existing flags remain accepted. Personal-server bootstrap/recovery lives in `src/server/container.ts`; static entry/content mounting remains in `ops/docker/entry.ts`. A dedicated role-aware Node image is not implemented; the separate `src/server/Dockerfile` continues to package the existing automation browser.
 
 ### Repository hostname cutover
 
