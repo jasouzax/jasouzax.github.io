@@ -48,7 +48,7 @@ export function collect_resources(model: site_model): void {
             for (const key of ["media", "poster", "image", "profile", "cover", "photo", "audio"]) {
                 if (node.attrs[key]) node.attrs[key] = publish(node, node.attrs[key], owner, false)
             }
-            if (node.tag === "window" && page.node.attrs.confidental === "true" && !/^(?:image|audio|video)\//.test(node.attrs.type ?? "")) {
+            if (node.tag === "window" && page.node.attrs.confidential === "true" && !/^(?:image|audio|video)\//.test(node.attrs.type ?? "")) {
                 node.attrs.path = `file://${owner}`
                 node.attrs.type = "inode/directory"
                 delete node.attrs.data

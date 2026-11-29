@@ -11,14 +11,14 @@ import type { xml_node } from "./xml.ts"
 export type Pipeline_Phase = "ci" | "build" | "deploy"
 export type Pipeline_Step = { name: string, phase: Pipeline_Phase, command: string, args: string[], timeout_ms: number, credentials: string[], continue?: boolean }
 export type Project_Pipeline = { branch: string, hook?: string, steps: Pipeline_Step[] }
-export type Project_Declaration = { remote?: string, pipeline?: Project_Pipeline, pipelines: Record<string, Project_Pipeline>, private: boolean, confidental?: boolean, collaborators?: string[], sources?: Repo_Source[] }
+export type Project_Declaration = { remote?: string, pipeline?: Project_Pipeline, pipelines: Record<string, Project_Pipeline>, private: boolean, confidential?: boolean, collaborators?: string[], sources?: Repo_Source[] }
 export const pipeline_variables = ["project", "branch", "commit", "mirror_dir", "publish_state"]
 
 // Public HTTPS Git reads can use HTTPS remotes or GitHub's equivalent HTTPS URL for its SSH remotes.
 export function clone_origins(declarations: Map<string, Project_Declaration>): Record<string, string> {
     const origins: Record<string, string> = Object.create(null)
     for (const [id, declaration] of declarations) {
-        if (declaration.private || declaration.confidental || !declaration.remote) continue
+        if (declaration.private || declaration.confidential || !declaration.remote) continue
         let remote = declaration.remote.replace(/^git@github\.com:/, "https://github.com/").replace(/^ssh:\/\/git@github\.com\//, "https://github.com/")
         let url: URL
         try { url = new URL(remote) } catch { continue }
@@ -42,7 +42,7 @@ export function project_declarations(nodes: xml_node[]): Map<string, Project_Dec
             if (Object.hasOwn(pipelines, pipeline.branch)) throw new Error(`Duplicate pipeline branch ${pipeline.branch}`)
             pipelines[pipeline.branch] = pipeline
         }
-        const declaration: Project_Declaration = { remote: node.attrs.repo ? repository_remote(node.attrs.repo) : undefined, pipeline: Object.values(pipelines)[0], pipelines, private: node.attrs.private === "true", confidental: node.attrs.confidental === "true", collaborators: (node.attrs.collaborators ?? "").split(",").map(value => value.trim().toLowerCase()).filter(Boolean), sources: node.attrs.repo ? repo_sources(node.attrs.repo) : [] }
+        const declaration: Project_Declaration = { remote: node.attrs.repo ? repository_remote(node.attrs.repo) : undefined, pipeline: Object.values(pipelines)[0], pipelines, private: node.attrs.private === "true", confidential: node.attrs.confidential === "true", collaborators: (node.attrs.collaborators ?? "").split(",").map(value => value.trim().toLowerCase()).filter(Boolean), sources: node.attrs.repo ? repo_sources(node.attrs.repo) : [] }
         const previous = declarations.get(id)
         if (previous && JSON.stringify(previous) !== JSON.stringify(declaration)) throw new Error(`Conflicting repo/pipeline declarations for project ${id}; translations must agree or declare server metadata only once`)
         declarations.set(id, declaration)

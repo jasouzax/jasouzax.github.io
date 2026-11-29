@@ -206,6 +206,7 @@ function render_runtime_data(ctx: render_ctx): html {
         extensions: info.extensions
     }))
     return json_script("desk_data", {
+        confidential_projects: ctx.model.objects.filter(node => node.tag === "project" && node.attrs.confidential === "true").map(node => node.attrs.id),
         text,
         mimes,
         file_icon: icon(ctx, "[file]"),

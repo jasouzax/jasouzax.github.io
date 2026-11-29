@@ -16,6 +16,7 @@ import { local_file_path } from "./paths.ts"
 import { sync_navigation, remap_navigation } from "../action/history.ts"
 import { home_directory, home_listeners } from "./home.ts"
 import { resolve_account_home, invalidate_account_home, account_identity } from "./account.ts"
+import { protected_directory, protect_projects } from "./protected.ts"
 
 export type fs_node = {
     name: string
@@ -35,6 +36,7 @@ export type fs_node = {
     owner_gid?: number
     // a folder from the visitor's computer, listed under /home (its handle is kept in IndexedDB)
     mount?: boolean
+    protected?: boolean
 }
 
 type tree_state = file_selection & {
@@ -130,6 +132,7 @@ export function replace_directory(node: fs_node, handle: dir_handle, writable: b
 }
 
 async function seed_system(node: fs_node): Promise<void> {
+    if (node.protected) { node.handle = protected_directory(node.name); return }
     const handle = memory_directory(node.name)
     node.handle = handle
     for (const child of node.children ?? []) { await seed_system(child); handle.mount(child.name, child.handle as dir_handle) }
@@ -1517,6 +1520,7 @@ export function init_fs(desk: HTMLElement): void {
     }
     shared_root = root
     browser_root ??= root
+    if (!remote_active) protect_projects(root, state.data?.confidential_projects ?? [])
     const cwd = working_directory()
     // Desks share their filesystem across page swaps; add a project's directory when arriving from another desk.
     let initial = root

@@ -37,6 +37,11 @@ test("slides use featured_stack and inherit privacy from their project", () => {
     for (const attribute of ['feature_stack="ts"', 'description="old"', 'private="true"']) assert(errors(`<project id="example" name="Example" date="2026"><slide skill="web" ${attribute}/></project>`).some(error => error.includes("unknown attribute")))
 })
 
+test("confidential projects reject the retired misspelling", () => {
+    assert.deepEqual(errors('<project id="example" name="Example" date="2026" confidential/>'), [])
+    assert(errors('<project id="example" name="Example" date="2026" confidental/>').some(error => error.includes('unknown attribute "confidental"')))
+})
+
 test("research uses similar and history wording comes from event dates", () => {
     assert.deepEqual(errors('<project id="example" name="Example" date="2026"><research><similar><point name="Prior art"/></similar></research></project>'), [])
     assert(errors('<project id="example" name="Example" date="2026"><research><literature_review/></research></project>').some(error => error.includes("unknown element")))
