@@ -20,7 +20,6 @@ Required: `id`, `name`, `date`. Child: nested `<event>` for sub-events.
 | `featured` | `bool` |
 | `resume` | `license` places this event's date and name in the 履歴書 Licenses area; education and experience default from `type` |
 | `lang` | Language of this root |
-| *shared pool* | `rank`, `short`, `role`, `media`, `poster`, `alt`, `tags`, `featured_stack`, `website`, `paper`, `event`, `source`, `path`, `menu`, SEO overrides — accepted by the validator |
 
 Start/end dates and history wording come from `date` and the translated event name/type; `resume_start` and `resume_end` are rejected.
 

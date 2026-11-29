@@ -31,7 +31,7 @@ Required: `id`, `name`, `date`. IDs are unreserved lowercase DNS labels of 1–6
 | `website`, `source`, `paper`, `event` | Action buttons: *View Website / Source Code / Paper / Event*. They stay visible while slide content crossfades |
 | `lang` | Language of this root; keep translations in the same file |
 | `print` | Optional named print mode, e.g. `research`. A selected research layout prints the authored research instead of the desktop. See [print layouts](print.md). |
-| `media`, `poster`, `alt`, `tags`, `menu`, `image`, `keywords`, `canonical`, `robots`, `lastmod`, `cover`, `print`, `noindex`, `path` | Shared attribute pool; rarely needed here |
+| `image`, `keywords`, `canonical`, `robots`, `lastmod`, `cover`, `noindex` | SEO overrides |
 
 **Not allowed on `<project>`:** `skill`, `info`, `stack` and `featured_stack` (put them on slides). Unknown attributes are errors.
 

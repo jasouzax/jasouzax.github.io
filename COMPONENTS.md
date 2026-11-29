@@ -183,8 +183,7 @@ The codebase has these directories (each is a component; the generated ones `{co
     - [/] **Check** `{codebase}/engine/check` - Content validation (`check.ts`); warnings are real findings.
         > Missing: the content check still reports 39 warnings, transitive Markdown/HTML resource discovery, and the `tiers` capability report.
     - [?] **Helpers** `{codebase}/engine/helper` - Small pure helpers named by role (`dates.ts`, `gitignore.ts`, `raster.ts`) so the import in a TSX traces to the specific helper needing change.
-    - [*] **Per-tag vocabularies** `{codebase}/shared/content/tags` - Each tag declares only its own attributes in its vocabulary file `shared/content/tags/{tag}.ts`.
-        > `page`, `project` and `event` still share one attribute list (`stack`, `featured_stack`, `skill`, `media`, ...); split them.
+    - [?] **Per-tag vocabularies** `{codebase}/shared/content/tags` - Each tag declares only its own attributes in its vocabulary file `shared/content/tags/{tag}.ts`.
 
 - [/] **Content** `{codebase}/content` - What is on the page, kept apart from the system so a content team can edit it in a predictable layout (`obj:/show/host/cms`). The engine scans every file under `{codebase}/content` and identifies how to interpret it from its type and root tag; XML root types may live anywhere because there are no required folder names or placement rules, while website-wide paths are stored in `{codebase}/config.json`. All content is XML plus attributes; an attribute without value equals "true". This section only carries what a content editor needs to know; how each tag renders or behaves is in `{codebase}/engine` and `{codebase}/desk`.
     > Missing: transitive Markdown/HTML resource discovery, and several generated families (see `{codebase}/engine/routes`).
