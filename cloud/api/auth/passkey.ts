@@ -1,4 +1,4 @@
-/* Optional, user-verified passkeys. Single-use challenges are bound to the exact refresh session and origin. */
+/* User-verified passkeys, mandatory for the owner. Challenges bind the exact refresh session and origin. */
 import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse, type RegistrationResponseJSON, type AuthenticationResponseJSON, type AuthenticatorTransport } from "@simplewebauthn/server"
 import { auth_hash, read_session, session_token, valid_csrf, type Auth_Session } from "../auth.ts"
 import type { Work_Env } from "../work.ts"
@@ -44,7 +44,7 @@ export async function passkey_route(request: Request, env: Work_Env): Promise<Re
     const hash = await auth_hash(session_token(request)), rpID = url.hostname
     if (url.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(rpID)) return api_error("forbidden", "Passkeys require a secure origin", 403)
     const keys = (await db.prepare("SELECT * FROM auth_passkeys WHERE subject = ? ORDER BY created_at").bind(session.subject).all<Passkey>()).results
-    if (request.method === "GET" && path === "") return reply({ keys: keys.map(({ id, name, created_at }) => ({ id, name, created_at })), recent: await recent_auth(request, env, session), owner_locked: session.step_up === true })
+    if (request.method === "GET" && path === "") return reply({ keys: keys.map(({ id, name, created_at }) => ({ id, name, created_at })), recent: await recent_auth(request, env, session), owner_locked: session.step_up === true, minimum: session.owner_setup ? 2 : 0 })
     if (request.method !== "POST") return api_error("method_not_allowed", "Use POST", 405)
     if (!valid_csrf(request, session)) return api_error("forbidden", "Invalid passkey request", 403)
     const recent = () => recent_auth(request, env, session)
@@ -101,7 +101,9 @@ export async function passkey_route(request: Request, env: Work_Env): Promise<Re
         if (path === "/remove") {
             const body = await body_of(request)
             if (typeof body.id !== "string" || !keys.some(key => key.id === body.id)) return api_error("not_found", "Passkey not found", 404)
-            await db.prepare("DELETE FROM auth_passkeys WHERE id = ? AND subject = ?").bind(body.id, session.subject).run()
+            // Count in the write itself: concurrent removals cannot reduce the owner's backup keys below two.
+            const removed = await db.prepare("DELETE FROM auth_passkeys WHERE id = ? AND subject = ? AND (SELECT count(*) FROM auth_passkeys WHERE subject = ?) > ? RETURNING id").bind(body.id, session.subject, session.subject, session.owner_setup ? 2 : 0).first<{ id: string }>()
+            if (!removed) return api_error("backup_required", "The owner must keep at least two passkeys", 409)
             return reply({ removed: true })
         }
         return api_error("not_found", "Unknown passkey route", 404)

@@ -1,7 +1,7 @@
 /*
  * Google OIDC authorization-code flow: one-use browser-bound state, PKCE and nonce.
  * jose validates Google's RS256 signatures, issuer, audience and expiry against pinned Google JWKS.
- * Opaque HttpOnly sessions contain no provider tokens; admin bootstrap pins the configured email's immutable subject.
+ * Opaque HttpOnly sessions contain no provider tokens; ownership is pinned to an immutable subject.
  */
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose"
 import type { Work_Env } from "./work.ts"
@@ -16,11 +16,12 @@ import { session_route } from "./session.ts"
 import { session_cookie, session_lifetime as month, cookie, read_cookie } from "./auth/cookies.ts"
 import { access_cookie, issue_access } from "./auth/jwt.ts"
 import { passkey_route, recent_auth } from "./auth/passkey.ts"
+import { owner_subject, owner_claim } from "./auth/owner.ts"
 const flow_cookie = "__Host-jazu_oauth"
 const callback_path = "/api/_/auth/google/callback"
 const google_keys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"))
 type Identity = { subject: string, email: string, name: string, picture?: string }
-export type Auth_Session = Identity & { role: "owner" | "client", csrf: string, step_up?: boolean, passkey_pending?: boolean }
+export type Auth_Session = Identity & { role: "owner" | "client", csrf: string, step_up?: boolean, passkey_pending?: boolean, owner_setup?: boolean }
 export type Auth_Dependencies = { fetch?: typeof fetch, keys?: JWTVerifyGetKey }
 const random = () => encode_key(crypto.getRandomValues(new Uint8Array(32)))
 const reply = (data: unknown) => Response.json(data, { headers: { "cache-control": "no-store", "referrer-policy": "no-referrer", vary: "Cookie" } })
@@ -43,8 +44,9 @@ export async function read_session_hash(hash: string, env: Work_Env, csrf: strin
     const row = await env.DB.prepare("SELECT u.subject, u.email, u.name, p.picture, s.last_seen, o.subject AS owner_subject, (SELECT count(*) FROM auth_passkeys k WHERE k.subject = u.subject) AS passkey_count, (SELECT verified_at FROM auth_stepups a WHERE a.session_hash = s.token_hash) AS stepup_verified FROM auth_sessions s JOIN auth_users u ON u.subject = s.subject LEFT JOIN auth_profiles p ON p.subject = u.subject LEFT JOIN auth_owner o ON o.subject = u.subject WHERE s.token_hash = ? AND s.last_seen > ?").bind(hash, Date.now() - month).first<Identity & { last_seen: number, owner_subject: string | null, passkey_count: number, stepup_verified: number | null }>()
     if (!row) return null
     if (row.last_seen < Date.now() - 300000) await env.DB.prepare("UPDATE auth_sessions SET last_seen = ? WHERE token_hash = ?").bind(Date.now(), hash).run()
-    const pending = row.passkey_count > 0 && !row.stepup_verified, locked = !!row.owner_subject && pending
-    return { subject: row.subject, email: row.email, name: row.name, picture: google_picture(row.picture), role: row.owner_subject && !locked ? "owner" : "client", csrf, ...(locked ? { step_up: true } : {}), ...(pending ? { passkey_pending: true } : {}) }
+    const owner = row.subject === await owner_subject(env)
+    const pending = (row.passkey_count > 0 || owner) && !row.stepup_verified, locked = owner && (row.passkey_count < 2 || pending)
+    return { subject: row.subject, email: row.email, name: row.name, picture: google_picture(row.picture), role: owner && !locked ? "owner" : "client", csrf, ...(locked ? { step_up: true } : {}), ...(owner ? { owner_setup: true } : {}), ...(pending ? { passkey_pending: true } : {}) }
 }
 
 export function valid_csrf(request: Request, session: Auth_Session): boolean {
@@ -69,6 +71,7 @@ export async function verify_google_token(token: string, client: string, nonce: 
 export async function auth_route(request: Request, env: Work_Env, dependencies: Auth_Dependencies = {}): Promise<Response> {
     const url = new URL(request.url)
     if (!env.DB) return api_error("auth_unconfigured", "Sign-in is not configured", 503)
+    if (url.pathname === "/api/_/auth/owner/claim") return owner_claim(request, env)
     if (url.pathname === "/api/_/auth/passkeys" || url.pathname.startsWith("/api/_/auth/passkeys/")) return passkey_route(request, env)
     if (url.pathname === "/api/_/session") return session_route(request, env)
     if (url.pathname === "/api/_/auth/logout" && request.method === "POST") {
@@ -87,6 +90,7 @@ export async function auth_route(request: Request, env: Work_Env, dependencies: 
     if (url.pathname === "/api/_/auth/account/delete" && request.method === "POST") {
         const session = await read_session(request, env)
         if (!session || !valid_csrf(request, session) || request.headers.get("x-jazu-confirm-delete") !== "account") return api_error("forbidden", "Confirm account deletion from the signed-in account menu", 403)
+        if (session.owner_setup && session.role !== "owner") return api_error("step_up_required", "Register two passkeys and verify one before deleting the owner account", 403)
         if (!await recent_auth(request, env, session)) return api_error("step_up_required", "Verify your passkey or sign in with Google again before deleting your account", 403)
         if (!env.DB.batch) return api_error("unavailable", "Account deletion is temporarily unavailable", 503)
         const linked_rooms = env.REALTIME ? (await env.DB.prepare("SELECT id FROM work_rooms WHERE google_subject = ? AND owner_wrap IS NOT NULL").bind(session.subject).all<{ id: string }>()).results : []
@@ -139,7 +143,7 @@ export async function auth_route(request: Request, env: Work_Env, dependencies: 
         } catch { return reply({ picture: "" }) }
     }
     if (request.method !== "GET") return api_error("method_not_allowed", "Use GET", 405)
-    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_ADMIN_EMAIL) return api_error("auth_unconfigured", "Google sign-in is not configured", 503)
+    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return api_error("auth_unconfigured", "Google sign-in is not configured", 503)
     const redirect_uri = `${url.origin}${callback_path}`
     if (url.pathname === "/api/_/auth/google/start") {
         if (request.headers.has("origin") && request.headers.get("origin") !== url.origin) return api_error("forbidden", "Use this site's sign-in button", 403)
@@ -182,7 +186,6 @@ export async function auth_route(request: Request, env: Work_Env, dependencies: 
     const now = Date.now()
     await env.DB.prepare("INSERT INTO auth_users (subject, email, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(subject) DO UPDATE SET email = excluded.email, name = excluded.name").bind(identity.subject, identity.email, identity.name, now).run()
     if (identity.picture) await env.DB.prepare("INSERT OR REPLACE INTO auth_profiles (subject, picture) VALUES (?, ?)").bind(identity.subject, identity.picture).run()
-    if (identity.email === env.GOOGLE_ADMIN_EMAIL.toLowerCase()) await env.DB.prepare("INSERT OR IGNORE INTO auth_owner (id, subject) VALUES (1, ?)").bind(identity.subject).run()
     const token = random()
     await env.DB.prepare("INSERT INTO auth_sessions (token_hash, subject, created_at, last_seen) VALUES (?, ?, ?, ?)").bind(await auth_hash(token), identity.subject, now, now).run()
     await save_google_grant(env, token, token_result)
