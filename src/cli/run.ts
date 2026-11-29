@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs"
 import { once } from "node:events"
 import { actions, action_def } from "./registry.ts"
 import { parse_cli, type Action_Request, type Invocation } from "./parse.ts"
-import { run_npm } from "./process.ts"
 import { load_cli_config, type Loaded_Config, type flags } from "./config.ts"
 import { process_graph, run_graph } from "./schedule.ts"
 import { process_launcher } from "./schedule/process.ts"
@@ -51,14 +50,7 @@ export async function run_action(request: Action_Request, invocation: Invocation
     if (request.action === "gui") { await (await import("../step/app.ts")).app_command(root, { ...flags, kiosk: invocation.electron_args.includes("--kiosk") }, ready); return }
     if (request.action === "build" && flags.extension) { (await import("../step/ext.ts")).ext_command(root); return }
     if (request.action === "test") {
-        const category = request.modifiers[0]
-        if (category === "ts") return run_npm(["run", "types"], root)
-        if (category === "engine" || category === "content") await run_npm(["run", `test:${category}`], root)
-        else if (category === "icon") { await (await import("../tools/icons.ts")).icons_audit(root, flags); return }
-        else if (category === "components") throw new Error("The components test is not implemented yet")
-        else { await run_npm(["run", "types"], root); await run_npm(["test"], root) }
-        if (category !== "engine") await (await import("../step/test.ts")).check_command(root, flags)
-        return
+        await (await import("../action/test.ts")).test_command(root, request, flags); return
     }
     throw new Error(`${request.action} is awaiting its component implementation`)
 }
