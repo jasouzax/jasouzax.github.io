@@ -14,6 +14,7 @@
    ===================================================================== */
 
 @use "sass:list";
+@use "../account.scss";
 @use "sass:map";
 @use "sass:string";
 @use "jazu:api" as *;
@@ -3220,3 +3221,5 @@
 .desk_messages_composer textarea { border-radius: .2em; }
 
 @include preferences.preferences;
+
+@include account.tray;

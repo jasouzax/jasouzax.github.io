@@ -25,6 +25,11 @@ export function get_auth(refresh = false): Promise<Auth_State> {
 function paint(): void {
     const signed_in = Boolean(current?.user)
     for (const item of document.querySelectorAll<HTMLElement>("[data-auth]")) item.hidden = (item.dataset.auth === "user") !== signed_in
+    if (!signed_in) {
+        const panel = document.querySelector<HTMLElement>("[data-passkey-panel]")
+        if (panel) { panel.hidden = true; panel.replaceChildren() }
+        document.querySelector('[data-sign="passkeys"]')?.setAttribute("aria-expanded", "false")
+    }
     for (const name of document.querySelectorAll<HTMLElement>("[data-account-name]")) name.textContent = current?.user?.email ?? ""
     for (const image of document.querySelectorAll<HTMLImageElement>("[data-account-picture]")) {
         const fallback = image.parentElement?.querySelector<HTMLElement>("[data-account-fallback]")
