@@ -219,31 +219,33 @@ export function render_head(ctx: render_ctx, tabs: tab[], has_desk: boolean): ch
         ctx.page.path === `/projects/${node.attrs.id}` && ctx.lang === node.attrs.lang)
     const account = (
         <>
-        <li class="list_drop_li" data-auth="guest">
-            <button
-                type="button"
-                data-sign="google"
-            >
-                {glyph(ctx, "[google]", "list_drop_icon")}
-                <span class="sign_text">{t(ctx, "sign_google")}</span>
-            </button>
-        </li>
-        <li class="list_drop_li" data-auth="user" hidden="true">
+        <li class="list_drop_li" data-auth="user" data-account-group="logged" hidden="true">
             <button type="button" data-sign="out" title={t(ctx, "sign_out_google_title")}>
                 <span class="list_drop_icon account_avatar"><img data-account-picture="" alt="" hidden="true"/><span data-account-fallback="">{glyph(ctx, "[account]")}</span></span>
                 <span class="account_identity"><span data-account-name=""/><small>{t(ctx, "sign_out")}</small></span>
             </button>
         </li>
-        <li class="list_drop_li" data-auth="user" hidden="true">
-            <button type="button" data-sign="passkeys"><span class="sign_text">Passkeys</span></button>
-        </li>
-        <li class="list_drop_li" data-auth="user" hidden="true">
+        <li class="list_drop_li" data-auth="user" data-account-group="logged" hidden="true">
             <button type="button" data-sign="delete" data-confirm={t(ctx, "delete_account_confirm")}>
+                {glyph(ctx, "[delete]", "list_drop_icon")}
                 <span class="sign_text">{t(ctx, "delete_account")}</span>
             </button>
         </li>
-        <li class="list_drop_li" data-auth="user" hidden="true">
-            <button type="button" data-notifications="true" data-offline-label={t(ctx, "pwa_offline")} data-notification-title={t(ctx, "notification_title")} data-notification-dismiss={t(ctx, "notification_dismiss")} data-notification-enabled={t(ctx, "notification_enabled")} data-notification-denied={t(ctx, "notification_denied")} data-notification-retry={t(ctx, "notification_retry")}>{t(ctx, "notification_enable")}</button>
+        <li class="list_drop_li" data-auth="user" data-account-group="logged" hidden="true">
+            <button type="button" data-sign="passkeys"><span class="sign_text">Passkeys</span></button>
+        </li>
+        <li class="list_drop_separator" role="separator" data-auth="user" hidden="true" />
+        <li class="list_drop_li" data-auth="guest" data-account-group="specific">
+            <button type="button" data-sign="google">
+                {glyph(ctx, "[google]", "list_drop_icon")}
+                <span class="sign_text">{t(ctx, "sign_google")}</span>
+            </button>
+        </li>
+        <li class="list_drop_li" data-auth="user" data-account-group="specific" hidden="true">
+            <button type="button" data-sign="drive">
+                {glyph(ctx, "[google]", "list_drop_icon")}
+                <span class="sign_text">{t(ctx, "enable_drive")}</span>
+            </button>
         </li>
         <li class="list_drop_separator" role="separator" />
         <li class="list_drop_li needs_js">
@@ -256,6 +258,9 @@ export function render_head(ctx: render_ctx, tabs: tab[], has_desk: boolean): ch
         </li>
         <li class="list_drop_li needs_js" hidden="true"><button type="button" data-folder-authorize="" data-failed={t(ctx, "folder_connect_failed")}>{t(ctx, "folder_authorize")}</button></li>
         <li class="list_drop_status" data-folder-status="" role="status" aria-live="polite" hidden="true" />
+        <li class="list_drop_li" data-account-group="general">
+            <button type="button" data-notifications="true" data-offline-label={t(ctx, "pwa_offline")} data-notification-title={t(ctx, "notification_title")} data-notification-dismiss={t(ctx, "notification_dismiss")} data-notification-enabled={t(ctx, "notification_enabled")} data-notification-denied={t(ctx, "notification_denied")} data-notification-retry={t(ctx, "notification_retry")}>{t(ctx, "notification_enable")}</button>
+        </li>
         </>
     )
     return (
