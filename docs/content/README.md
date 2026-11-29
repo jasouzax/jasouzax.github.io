@@ -87,7 +87,8 @@ Everything that is not an object (page, project …) is in `config.json`. Top-le
 | `languages` | Per-language UI string dictionaries, `config.json.languages.en.<id>` / `.ja.<id>`; keys must match across languages |
 | `default_language`, `default_theme`, `themes` | Language and theme selection (`"themes": "all"` builds every theme) |
 | `icons` | Icon registry: `snake_case` name → private-use codepoint. **Append-only**: never change an existing codepoint. Manage with `node src/main.ts icons list\|add\|check` |
-| `personal_server` | HTTPS origin of the private node (empty until configured) |
+| `servers` | Public node list: id, roles and optional serve settings; tunnel names are `{id}-server.{domain}` |
+| `serve` | Serving defaults: host, port, static and optional v3 onion address |
 | `deploy` | `pages_project` and `worker_name` for Cloudflare |
 | `seo` | Description, keywords, Twitter handle, `Person`/`Organization` entity, theme/background colours, brand colours, manifest options, robots (`/work` is disallowed by default), `security.txt` contacts, `llms` summary. Partial blocks are merged one level deep with defaults |
 | `slots`, `slot_digits` | Number of empty background/foreground decoration elements emitted for themes (default 10 each) |

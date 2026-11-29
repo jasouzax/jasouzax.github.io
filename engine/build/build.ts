@@ -161,7 +161,7 @@ export async function build_site(options: build_options): Promise<build_result> 
         files.set(feed_path(model, lang, "atom").slice(1), atom_xml(model, lang))
     }
     files.set("robots.txt", robots_txt(model))
-    files.set("_headers", headers_file([inline_script_hash(runtime.boot)], [inline_script_hash(inline_css)], model.config.base_url))
+    files.set("_headers", headers_file([inline_script_hash(runtime.boot)], [inline_script_hash(inline_css)], model.config.base_url, model.config.serve.onion))
     files.set("_redirects", redirects_file())
     const theme_colors = themes[config.default_theme].colors
     const brand = brand_colors(model, theme_colors)

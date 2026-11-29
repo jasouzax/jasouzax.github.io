@@ -59,7 +59,7 @@ Scripts: `npm run db:local` (apply migrations locally), `npm run cloud:dev` (`wr
 | `TF_VAR_account_id`, `TF_VAR_zone_id`, `TF_VAR_r2_access_key_id`, `TF_VAR_r2_secret_access_key` | `.env` or `terraform.tfvars` | Terraform |
 | `ORIGIN_HMAC_SECRET`, `ACCESS_CLIENT_ID`, `ACCESS_CLIENT_SECRET` | `.env` | Personal node (HMAC); pushed to the Worker as secrets by `deploy` |
 | `JAZU_REPOSITORIES_JSON` | `.env` on the personal server | Personal node |
-| `config.json.personal_server` | Repo (not secret) | Worker's `PERSONAL_ORIGIN` |
+| `config.json.servers` | Repo (not secret) | The first repo node supplies the Worker's `PERSONAL_ORIGIN` |
 | KV `host:*` | Cloudflare KV | Worker subdomain proxy |
 
 `.env`, `.env.*` (except `.env.example`), `.dev.vars*`, `*.tfstate`, `terraform.tfvars` are git-ignored.

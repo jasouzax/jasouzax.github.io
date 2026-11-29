@@ -910,7 +910,9 @@
     "save": "F0193",
     "bookmark": "F00C0"
   },
-  "personal_server": "https://personal-server.jasouza.com",
+  "servers": [
+    { "id": "personal", "roles": ["repo", "pipeline", "api", "browser"], "serve": {} }
+  ],
   "deploy": {
     "pages_project": "jazu",
     "worker_name": "jazu_router"

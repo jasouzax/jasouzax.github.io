@@ -6,6 +6,7 @@ import type { build_result } from "../../engine/build/build.ts"
 import { stage_pages, wrangler_pages_deploy } from "./cloud_publish.ts"
 import type { Asset_Upload } from "./cloud_publish.ts"
 import { clone_origins, project_declarations } from "../../shared/content/pipeline.ts"
+import { role_origin } from "../../shared/nodes.ts"
 
 export type asset_upload = Asset_Upload
 
@@ -24,7 +25,7 @@ export async function prepare_deploy(root: string, out: string, result: build_re
         domain: new URL(result.model.config.base_url).hostname,
         public_projects: JSON.stringify(projects),
         project_clone_origins: JSON.stringify(clone_origins(project_declarations(result.model.objects))),
-        personal_origin: result.model.config.personal_server || null,
+        personal_origin: role_origin(result.model.config, "repo") ?? null,
         worker_bundle,
         large_assets: uploads.map(upload => ({ key: upload.key, file: upload.file, content_type: upload.content_type })),
     }, null, 2))
