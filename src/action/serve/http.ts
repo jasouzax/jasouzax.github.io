@@ -1,8 +1,8 @@
 import { createServer } from "node:http"
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs"
 import { join, extname, resolve } from "node:path"
-import { inside } from "../../shared/paths.ts"
-import { is_work_path } from "../../shared/http.ts"
+import { inside } from "../../../shared/paths.ts"
+import { is_work_path } from "../../../shared/http.ts"
 
 const types: Record<string, string> = {
     ".wasm": "application/wasm",

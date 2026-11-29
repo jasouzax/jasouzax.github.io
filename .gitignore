@@ -24,6 +24,7 @@ extension/host/jazu-host
 # Secrets and local config
 server.json
 .server/
+*.onion/
 repos/
 .env
 .jazu-api-*.sqlite*

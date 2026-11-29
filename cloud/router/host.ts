@@ -2,6 +2,7 @@
 import { valid_subdomain_id, valid_demo_host } from "../../shared/content/ids.ts"
 import type { worker_env } from "./index.ts"
 import { api_error } from "../security/headers.ts"
+import { local_host } from "./local.ts"
 type fetcher = (request: Request) => Promise<Response>
 const catalog_cache = new Map<string, { expires: number, ids: string[] }>()
 
@@ -25,6 +26,7 @@ export async function catalog_projects(request: Request, env: worker_env, upstre
 
 export async function host_route(request: Request, env: worker_env, projects: string[], upstream: fetcher): Promise<Response | null> {
     const url = new URL(request.url)
+    if (local_host(url.hostname, env.LOCAL_HOSTS)) return null
     if (url.hostname !== env.DOMAIN && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
         if (!url.hostname.endsWith(`.${env.DOMAIN}`)) return api_error("unknown_host", "Unknown host", 404)
         const subdomain = url.hostname.slice(0, -(env.DOMAIN.length + 1))

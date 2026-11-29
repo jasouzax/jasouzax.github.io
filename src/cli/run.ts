@@ -26,7 +26,7 @@ export function request_flags(request: Action_Request, invocation: Invocation, l
     }
     return flags
 }
-export async function run_action(request: Action_Request, invocation: Invocation, root = process.cwd(), loaded?: Loaded_Config, ready: (url?: string) => void = () => {}): Promise<void> {
+export async function run_action(request: Action_Request, invocation: Invocation, root = process.cwd(), loaded?: Loaded_Config, ready: (url?: string, fingerprint?: string) => void = () => {}): Promise<void> {
     const flags = request_flags(request, invocation, loaded)
     if (request.action === "help") { console.log(help_text(request.operands[0])); return }
     if (request.action === "version") { console.log(version); return }
@@ -36,9 +36,8 @@ export async function run_action(request: Action_Request, invocation: Invocation
         return
     }
     if (request.action === "serve") {
-        const server = await (await import("../step/serve.ts")).serve_command(root, flags)
-        if (!server.listening) await once(server, "listening")
-        ready(`http://127.0.0.1:${(server.address() as { port: number }).port}`); return
+        const server = await (await import("../action/serve.ts")).serve_command(root, flags)
+        ready(server.url.origin, server.fingerprint); return
     }
     if (request.action === "cloud") { await (await import("../step/cloud.ts")).cloud_command(root, { ...flags, ...(flags.plan ? { preflight: true } : {}) }); return }
     if (request.action === "node") {
