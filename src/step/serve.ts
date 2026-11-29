@@ -5,7 +5,7 @@ import { existsSync } from "node:fs"
 import { resolve, join } from "node:path"
 import { serve } from "./serve_http.ts"
 import { show, run_build } from "../action/make.ts"
-import type { flags } from "../config.ts"
+import type { flags } from "../cli/config.ts"
 
 export async function serve_command(root: string, flags: flags): Promise<Server> {
     const out = output_directory(root, String(flags.out ?? "dist"))

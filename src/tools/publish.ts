@@ -5,7 +5,7 @@ import { output_directory } from "../../shared/paths.ts"
 import { deploy, load_env } from "../step/cloud_deploy.ts"
 import { publish_pages } from "../step/cloud_publish.ts"
 import { show, run_build } from "../action/make.ts"
-import type { flags } from "../config.ts"
+import type { flags } from "../cli/config.ts"
 
 export async function publish_command(root: string, flags: flags): Promise<void> {
     // CD: build, compare with the last successful deploy, upload with wrangler only when something differs.

@@ -85,10 +85,28 @@ export const default_config: site_config = {
     },
 }
 
-export async function load_config(root: string): Promise<site_config> {
-    const file = resolve(root, "config.json")
+export type Config_Source = { file?: string, overrides?: Record<string, string> }
+export function apply_overrides(input: Record<string, any>, overrides: Record<string, string>): Record<string, any> {
+    const result = structuredClone(input)
+    for (const [key, value] of Object.entries(overrides)) {
+        const parts = key.split(".")
+        if (parts.some(part => !/^[a-zA-Z0-9_]+$/.test(part) || ["__proto__", "prototype", "constructor"].includes(part))) throw new Error("Invalid configuration override path")
+        let target = result
+        for (const part of parts.slice(0, -1)) { if (!target[part] || typeof target[part] !== "object") target[part] = {}; target = target[part] }
+        let parsed: unknown = value
+        try { parsed = JSON.parse(value) } catch { /* unquoted strings remain strings */ }
+        target[parts.at(-1)!] = parsed
+    }
+    return result
+}
+export async function load_config(root: string, source: Config_Source = {}): Promise<site_config> {
+    const file = resolve(root, source.file ?? "config.json")
     if (!existsSync(file)) throw new Error("Missing config.json; see README.md")
-    const given = JSON.parse(readFileSync(file, "utf8"))
+    return resolve_config(JSON.parse(readFileSync(file, "utf8")), source.overrides)
+}
+export function resolve_config(input: Record<string, any>, overrides: Record<string, string> = {}): site_config {
+    if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Configuration must be an object")
+    const given = apply_overrides(input, overrides)
     const merged: site_config = { ...default_config, ...given,
         resources: { ...default_config.resources, ...given.resources },
         pack: { ...default_config.pack, ...given.pack },

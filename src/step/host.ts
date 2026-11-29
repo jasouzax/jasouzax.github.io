@@ -4,7 +4,7 @@ import type { Server } from "node:http"
 import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { output_directory } from "../../shared/paths.ts"
-import type { flags } from "../config.ts"
+import type { flags } from "../cli/config.ts"
 import { run_build, show } from "../action/make.ts"
 import { serve } from "./serve_http.ts"
 

@@ -2,7 +2,7 @@
 export type Modifier_Def = { word: string, letter: string, value?: boolean }
 export type Action_Def = { word: string, letter: string, help: string, kind: "task" | "service", modifiers: Modifier_Def[], operands: [number, number], needs: string[], env: string[] }
 const modifier = (word: string, letter: string, value = false): Modifier_Def => ({ word, letter, value })
-const providers = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_ZONE_ID", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_ADMIN_SUB", "ORIGIN_HMAC_SECRET", "AUTH_JWT_SECRET", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET", "JAZU_ASSETS_BUCKET"]
+const providers = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_ZONE_ID", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_ADMIN_SUB", "ORIGIN_HMAC_SECRET", "AUTH_JWT_SECRET", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET", "JAZU_ASSETS_BUCKET", "SERVER_AGENT_SECRET", "SERVER_OWNER_EMAILS", "TF_VAR_*"]
 export const actions: Action_Def[] = [
     { word: "help", letter: "h", help: "Show help, optionally for an action", kind: "task", modifiers: [], operands: [0, 1], needs: [], env: [] },
     { word: "version", letter: "v", help: "Print the executable version", kind: "task", modifiers: [], operands: [0, 0], needs: [], env: [] },

@@ -3,7 +3,7 @@ import { disk_hash, write_files } from "./write.ts"
 import { writeFileSync, readFileSync, existsSync, statSync, unlinkSync } from "node:fs"
 import { join } from "node:path"
 import { transform } from "esbuild"
-import { load_config } from "../../shared/config.ts"
+import { load_config, type Config_Source } from "../../shared/config.ts"
 import type { diagnostics } from "../../shared/diag.ts"
 import { new_diagnostics, fail_on_errors } from "../../shared/diag.ts"
 import type { site_model, page } from "../load/model.ts"
@@ -42,6 +42,7 @@ export type build_options = {
     build_date: Date
     only_check: boolean
     base_url?: string
+    config_source?: Config_Source
 }
 
 export type build_result = {
@@ -93,7 +94,7 @@ function json_name(url: string): string {
 export async function build_site(options: build_options): Promise<build_result> {
     options.out = output_directory(options.root, options.out)
     if (!Number.isFinite(options.build_date.getTime())) throw new Error("Invalid build date")
-    const config = await load_config(options.root)
+    const config = await load_config(options.root, options.config_source)
     if (options.base_url) {
         const url = new URL(options.base_url)
         if (!["https:", "http:"].includes(url.protocol) || url.origin !== options.base_url) throw new Error("base_url must be an HTTP(S) origin")

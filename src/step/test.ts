@@ -2,7 +2,7 @@
 import { check_links, check_media, check_page_rules, check_seo } from "../../engine/check/check.ts"
 import { show, run_build } from "../action/make.ts"
 import { print_report } from "./report.ts"
-import type { flags } from "../config.ts"
+import type { flags } from "../cli/config.ts"
 
 export async function check_command(root: string, flags: flags): Promise<void> {
     const result = await run_build(root, flags, true)

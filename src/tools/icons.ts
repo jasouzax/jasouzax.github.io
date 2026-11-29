@@ -10,7 +10,7 @@ import { load_config } from "../../shared/config.ts"
 import { child_nodes } from "../../shared/content/xml.ts"
 import { decode_char } from "../../engine/style/font/build.ts"
 import { cache_file } from "../../engine/build/cache.ts"
-import type { flags } from "../config.ts"
+import type { flags } from "../cli/config.ts"
 import { collect_files } from "./pack.ts"
 
 export function icons_command(root: string, words: string[]): void {
