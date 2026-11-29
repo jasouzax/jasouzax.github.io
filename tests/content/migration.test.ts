@@ -273,7 +273,7 @@ test("builds repair JSON, invalidate inline layout and article changes, and prun
         assert.equal(second.skipped, first.pages)
         assert.equal(second.model.sources!.stats.parsed, 0, "unchanged XML trees come from the source manifest")
         assert(second.model.sources!.stats.reused >= 3)
-        const audit = execFileSync(process.execPath, [resolve("src/main.ts"), "icons", "check", "--root", f.root, "--date", "2026-11-04"], { encoding: "utf8", windowsHide: true })
+        const audit = execFileSync(process.execPath, [resolve("src/tools/main.ts"), "icons", "check", "--root", f.root, "--date", "2026-11-04"], { encoding: "utf8", windowsHide: true })
         assert.match(audit, /icons audit/)
         unlinkSync(join(options.out, "blogs/post/index.json"))
         f.put("content/theme/layout.xml", '<theme><style><![CDATA[body { --inline-version: 2; }]]></style></theme>')
@@ -368,7 +368,7 @@ test("content folders can be renamed using only XML and config changes", async (
             assert.notEqual(next, hash, `${name} changes invalidate page output`)
             hash = next
         }
-        execFileSync(process.execPath, [resolve("src/main.ts"), "pack", "--root", f.root, "--out_file", "source.zip"], { stdio: "pipe", windowsHide: true })
+        execFileSync(process.execPath, [resolve("src/tools/main.ts"), "pack", "--root", f.root, "--out_file", "source.zip"], { stdio: "pipe", windowsHide: true })
         const archive = readFileSync(join(f.root, "source.zip"))
         assert(archive.includes(Buffer.from("content/signatures/mark.svg")))
         assert(archive.includes(Buffer.from("content/articles/article.md")))

@@ -17,7 +17,7 @@ test("publish CLI forwards independent staging and production targets and preser
         writeFileSync(join(root, "dist/.jazu_output.json"), '["index.html","assets/wasm/large.wasm"]')
         mkdirSync(join(root, "node_modules/wrangler/bin"), { recursive: true })
         writeFileSync(join(root, "node_modules/wrangler/bin/wrangler.js"), `require('fs').appendFileSync('calls.jsonl',JSON.stringify(process.argv.slice(2))+'\\n')`)
-        const publish = (branch: string) => execFileSync(process.execPath, [resolve("src/main.ts"), "publish", "--root", root, "--skip_build", "--branch", branch, "--pages_project", `site-${branch}`, "--assets_bucket", `assets-${branch}`, "--state_file", join(root, `${branch}.json`)], { env: { ...process.env, CLOUDFLARE_API_TOKEN: "test-only" }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+        const publish = (branch: string) => execFileSync(process.execPath, [resolve("src/tools/main.ts"), "publish", "--root", root, "--skip_build", "--branch", branch, "--pages_project", `site-${branch}`, "--assets_bucket", `assets-${branch}`, "--state_file", join(root, `${branch}.json`)], { env: { ...process.env, CLOUDFLARE_API_TOKEN: "test-only" }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
         assert.match(publish("staging"), /"deployed":true/)
         const stage_state = readFileSync(join(root, "staging.json"), "utf8")
         assert.match(publish("master"), /"deployed":true/)

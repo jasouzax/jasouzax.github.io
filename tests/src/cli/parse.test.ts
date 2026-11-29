@@ -32,7 +32,8 @@ test("clusters scope modifiers, node selection remains ordered and GUI captures 
 test("global configuration paths, scoped values and secret overrides preserve literal operands", () => {
     const parsed = parse_cli(["--serve-cert=cert file.pem", "--serve-key", "key file.pem", "-fc", "site.json", "-fe", "private.env", "--config.serve.port=9000", "--SERVER_SSH=user:a=@host:22", "--yes", "--detach", "--cli"])
     assert.equal(parsed.actions[0].values.cert, "cert file.pem")
-    assert.equal(parsed.actions[1].values.key, "key file.pem")
+    assert.equal(parsed.actions[0].values.key, "key file.pem")
+    assert.equal(parsed.actions.length, 1)
     assert.equal(parsed.options.config, "site.json"); assert.equal(parsed.options.env, "private.env")
     assert.equal(parsed.config["serve.port"], "9000"); assert.equal(parsed.env.SERVER_SSH, "user:a=@host:22")
     assert(parsed.options.yes && parsed.options.detach && parsed.options.cli)

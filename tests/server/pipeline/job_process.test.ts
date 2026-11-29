@@ -140,7 +140,7 @@ test("failed catalog reload cannot block a queued corrective commit; content alo
 test("the real node service exits 75 for its supervisor after listener runtime changes", { timeout: 60000 }, async () => {
     const f = fixture()
     const fingerprint = listener_fingerprint(f.engine)
-    const child = spawn(process.execPath, ["src/main.ts", "node", "--root", f.engine, "--config", f.config.file, "--port", "0"], { env: { ...process.env, ORIGIN_HMAC_SECRET: "test-secret-for-listener-restart-123456789" }, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] })
+    const child = spawn(process.execPath, ["src/tools/main.ts", "node", "--root", f.engine, "--config", f.config.file, "--port", "0"], { env: { ...process.env, ORIGIN_HMAC_SECRET: "test-secret-for-listener-restart-123456789" }, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] })
     let output = ""
     let changed = false
     let dirty_restart = false

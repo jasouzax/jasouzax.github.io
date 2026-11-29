@@ -76,7 +76,11 @@ export function parse_cli(args: string[]): Invocation {
                     return modifier.word
                 })
             }
-            current = request(action); result.actions.push(current)
+            const last = result.actions.at(-1)
+            const management = ["new", "go", "disable", "update"]
+            const combine = last?.action === action && (["serve", "cloud"].includes(action) || action === "node" && ![...last.modifiers, ...modifiers].some(word => management.includes(word)))
+            current = combine ? last! : request(action)
+            if (!combine) result.actions.push(current)
             for (const modifier of modifiers) {
                 if (pending) throw new Syntax_Error(`Separate the value-taking ${pending.word} modifier into its own flag`)
                 pending = add_modifier(modifier)
@@ -107,6 +111,10 @@ export function parse_cli(args: string[]): Invocation {
         if (item.action === "node") { minimum = item.modifiers.includes("new") || item.modifiers.includes("go") ? 1 : 0; maximum = item.modifiers.includes("new") ? 3 : item.modifiers.includes("go") ? 1 : 0 }
         if (item.action === "test") { maximum = item.modifiers.includes("components") ? 1 : 0; if (item.modifiers.length > 1) throw new Syntax_Error("Choose one test category per action") }
         if (item.action === "build" && item.modifiers.length > 1) throw new Syntax_Error("Choose one build target per action")
+        if (item.action === "serve" && item.operands[0]) {
+            const address = /^(\[[a-fA-F\d:]+\]|[^:\s]*):(\d+)$/.exec(item.operands[0])
+            if (!address || Number(address[2]) > 65535) throw new Syntax_Error("Serve address must be host:port or :port (0 to 65535)")
+        }
         if (item.operands.length < minimum) throw new Syntax_Error(`${item.action} requires an operand`)
         if (item.operands.length > maximum) {
             const word = item.operands[maximum]
