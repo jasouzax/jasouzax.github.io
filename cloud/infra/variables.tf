@@ -107,6 +107,11 @@ variable "domain" {
   type = string
 }
 
+variable "infra_revision" {
+  type = string
+  default = "0"
+}
+
 variable "public_projects" {
   type        = string
   description = "JSON array of public project ids."

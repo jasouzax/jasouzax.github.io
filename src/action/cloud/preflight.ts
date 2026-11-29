@@ -3,19 +3,19 @@ import { existsSync, readFileSync, appendFileSync, openSync, closeSync, unlinkSy
 import { parseEnv } from "node:util"
 import { createECDH, generateKeyPairSync, randomBytes } from "node:crypto"
 import { join } from "node:path"
-import type { site_config } from "../../shared/config.ts"
+import type { site_config } from "../../../shared/config.ts"
 
 class provider_error extends Error {
     constructor(message: string, readonly status: number) { super(message) }
 }
 
 export function persist_generated(root: string, values: Record<string, string>, env: NodeJS.ProcessEnv = process.env): string[] {
-    const lock = join(root, ".env.generated.lock"), descriptor = openSync(lock, "wx", 0o600)
-    try { return append_generated(root, values, env) }
+    const file = env.JAZU_ENV_FILE ?? join(root, ".env"), lock = `${file}.generated.lock`, descriptor = openSync(lock, "wx", 0o600)
+    try { return append_generated(file, values, env) }
     finally { closeSync(descriptor); unlinkSync(lock) }
 }
-function append_generated(root: string, values: Record<string, string>, env: NodeJS.ProcessEnv): string[] {
-    const file = join(root, ".env"), source = existsSync(file) ? readFileSync(file, "utf8") : ""
+function append_generated(file: string, values: Record<string, string>, env: NodeJS.ProcessEnv): string[] {
+    const source = existsSync(file) ? readFileSync(file, "utf8") : ""
     const current = parseEnv(source), added: string[] = [], lines: string[] = [], updates: Record<string, string> = {}
     for (const [name, value] of Object.entries(values)) {
         if (!/^[A-Z][A-Z0-9_]*$/.test(name) || /[\r\n\0]/.test(value)) throw new Error("Invalid generated environment entry")
@@ -31,7 +31,7 @@ function append_generated(root: string, values: Record<string, string>, env: Nod
     return added
 }
 
-export async function cloud_preflight(root: string, config: site_config, env: NodeJS.ProcessEnv = process.env, request: typeof fetch = fetch, options: { persist?: boolean } = {}): Promise<void> {
+export async function cloud_preflight(root: string, config: site_config, env: NodeJS.ProcessEnv = process.env, request: typeof fetch = fetch, options: { persist?: boolean } = {}): Promise<{ account: string, zone: string }> {
     const required = ["CLOUDFLARE_API_TOKEN", "ORIGIN_HMAC_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]
     const problems = required.filter(name => !env[name]?.trim()).map(name => `missing ${name}`)
     if (env.ORIGIN_HMAC_SECRET && env.ORIGIN_HMAC_SECRET.length < 32) problems.push("ORIGIN_HMAC_SECRET must be at least 32 characters")
@@ -111,7 +111,7 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     }
     if (options.persist === false) {
         console.log("Cloud preflight passed token, account, zone and service-read checks. Configuration and infrastructure unchanged; write permissions and Google consent are not exercised.")
-        return
+        return { account, zone: zones[0].id }
     }
     const generated: Record<string, string> = { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_ZONE_ID: zones[0].id, VAPID_SUBJECT: `mailto:${config.owner.email}`, AUTH_JWT_SECRET: jwt || randomBytes(32).toString("base64url") }
     if (vapid_public) {
@@ -125,4 +125,5 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     persist_generated(root, generated, env)
     env.TF_VAR_account_id ||= account; env.TF_VAR_zone_id ||= zones[0].id
     console.log("Cloud preflight passed account, zone and service-read checks. Write permissions remain subject to Terraform plan/apply validation.")
+    return { account, zone: zones[0].id }
 }

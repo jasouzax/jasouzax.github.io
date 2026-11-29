@@ -39,7 +39,7 @@ export async function run_action(request: Action_Request, invocation: Invocation
         const server = await (await import("../action/serve.ts")).serve_command(root, flags)
         ready(server.url.origin, server.fingerprint); return
     }
-    if (request.action === "cloud") { await (await import("../step/cloud.ts")).cloud_command(root, { ...flags, ...(flags.plan ? { preflight: true } : {}) }); return }
+    if (request.action === "cloud") { await (await import("../action/cloud.ts")).cloud_command(root, flags); return }
     if (request.action === "node") {
         if (request.modifiers.some(word => ["new", "go", "disable", "update"].includes(word))) throw new Error("Node management is awaiting its component implementation")
         const server = (await import("../../server/main.ts")).start_listener(root, flags)

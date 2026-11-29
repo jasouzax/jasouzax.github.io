@@ -1,5 +1,5 @@
 import { publish_command } from "./tools/publish.ts"
-import { cloud_command } from "./step/cloud.ts"
+import { cloud_command } from "./action/cloud.ts"
 import { make_command } from "./action/make.ts"
 import { check_command } from "./action/test.ts"
 import { serve_command } from "./action/serve.ts"
