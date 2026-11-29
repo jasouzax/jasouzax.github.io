@@ -1,5 +1,5 @@
 /* Read-only cloud preflight and append-only generated configuration; never log secret values. */
-import { existsSync, readFileSync, writeFileSync, renameSync } from "node:fs"
+import { existsSync, readFileSync, appendFileSync, openSync, closeSync, unlinkSync } from "node:fs"
 import { parseEnv } from "node:util"
 import { createECDH, generateKeyPairSync, randomBytes } from "node:crypto"
 import { join } from "node:path"
@@ -10,6 +10,11 @@ class provider_error extends Error {
 }
 
 export function persist_generated(root: string, values: Record<string, string>, env: NodeJS.ProcessEnv = process.env): string[] {
+    const lock = join(root, ".env.generated.lock"), descriptor = openSync(lock, "wx", 0o600)
+    try { return append_generated(root, values, env) }
+    finally { closeSync(descriptor); unlinkSync(lock) }
+}
+function append_generated(root: string, values: Record<string, string>, env: NodeJS.ProcessEnv): string[] {
     const file = join(root, ".env"), source = existsSync(file) ? readFileSync(file, "utf8") : ""
     const current = parseEnv(source), added: string[] = [], lines: string[] = [], updates: Record<string, string> = {}
     for (const [name, value] of Object.entries(values)) {
@@ -20,9 +25,7 @@ export function persist_generated(root: string, values: Record<string, string>, 
         lines.push(`${name}=${JSON.stringify(selected)}`); added.push(name); updates[name] = selected
     }
     if (lines.length) {
-        const temporary = file + ".generated.tmp"
-        writeFileSync(temporary, source.replace(/\s*$/, "\n") + "\n# BEGIN JAZU GENERATED (existing values are never replaced)\n" + lines.join("\n") + "\n# END JAZU GENERATED\n", { mode: 0o600, flag: "wx" })
-        renameSync(temporary, file)
+        appendFileSync(file, "\n# BEGIN JAZU GENERATED (existing values are never replaced)\n" + lines.join("\n") + "\n# END JAZU GENERATED\n", { mode: 0o600 })
     }
     Object.assign(env, updates)
     return added
@@ -34,7 +37,8 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     if (env.ORIGIN_HMAC_SECRET && env.ORIGIN_HMAC_SECRET.length < 32) problems.push("ORIGIN_HMAC_SECRET must be at least 32 characters")
     const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!email.test(config.owner.email)) problems.push("config owner.email is required and must be an email address")
-    if (env.GOOGLE_ADMIN_EMAIL && !email.test(env.GOOGLE_ADMIN_EMAIL)) problems.push("GOOGLE_ADMIN_EMAIL must be an email address")
+    if (env.GOOGLE_ADMIN_SUB && (env.GOOGLE_ADMIN_SUB.length > 255 || /[\s@\0]/.test(env.GOOGLE_ADMIN_SUB))) problems.push("GOOGLE_ADMIN_SUB must be an immutable Google subject, never an email address")
+    if (env.OWNER_CLAIM_HASH && !/^[a-f\d]{64}$/.test(env.OWNER_CLAIM_HASH)) problems.push("OWNER_CLAIM_HASH must be a SHA-256 digest")
     const account_input = env.CLOUDFLARE_ACCOUNT_ID || env.TF_VAR_account_id
     const zone_input = env.CLOUDFLARE_ZONE_ID || env.TF_VAR_zone_id
     for (const [name, value] of [["CLOUDFLARE_ACCOUNT_ID", account_input], ["CLOUDFLARE_ZONE_ID", zone_input]]) if (value && !/^[a-f0-9]{32}$/i.test(value)) problems.push(`${name} must contain 32 hexadecimal characters`)
@@ -109,7 +113,7 @@ export async function cloud_preflight(root: string, config: site_config, env: No
         console.log("Cloud preflight passed token, account, zone and service-read checks. Configuration and infrastructure unchanged; write permissions and Google consent are not exercised.")
         return
     }
-    const generated: Record<string, string> = { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_ZONE_ID: zones[0].id, GOOGLE_ADMIN_EMAIL: config.owner.email, VAPID_SUBJECT: `mailto:${config.owner.email}`, AUTH_JWT_SECRET: jwt || randomBytes(32).toString("base64url") }
+    const generated: Record<string, string> = { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_ZONE_ID: zones[0].id, VAPID_SUBJECT: `mailto:${config.owner.email}`, AUTH_JWT_SECRET: jwt || randomBytes(32).toString("base64url") }
     if (vapid_public) {
         generated.VAPID_PUBLIC_KEY = vapid_public
         generated.VAPID_PRIVATE_KEY = vapid_private!

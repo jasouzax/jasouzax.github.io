@@ -2,7 +2,7 @@ import { google_sign_in } from "./sign.ts"
 /* Optional passkey settings and explicit verification; credentials never enter local/session storage. */
 import { startRegistration, startAuthentication } from "@simplewebauthn/browser"
 import { get_auth } from "./sign.ts"
-type Key_Status = { keys: { id: string, name: string, created_at: number }[], recent: boolean, owner_locked: boolean }
+type Key_Status = { keys: { id: string, name: string, created_at: number }[], recent: boolean, owner_locked: boolean, minimum?: number }
 async function call(path: string, body?: unknown): Promise<any> {
     const auth = await get_auth()
     const response = await fetch(`/api/_/auth/passkeys${path}`, { method: body === undefined ? "GET" : "POST", credentials: "same-origin", cache: "no-store", headers: { "content-type": "application/json", "x-jazu-work": "1", "x-jazu-csrf": auth.csrf }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(15000) })
@@ -69,7 +69,21 @@ export function open_passkeys(force_open = false): void {
             row.append(icon, label, remove); keys.append(row)
         }
         if (!value.keys.length) { const note = document.createElement("li"); note.className = "list_drop_status"; note.textContent = text("passkey_empty"); keys.append(note) }
-        if (value.owner_locked) status.textContent = text("passkey_locked")
+        if (value.owner_locked) status.textContent = text(value.keys.length < 2 ? "owner_two_passkeys" : "passkey_locked")
+        if (auth.owner_claim) {
+            const form = document.createElement("form"), input = document.createElement("input"), submit = document.createElement("button")
+            input.type = "password"; input.autocomplete = "off"; input.maxLength = 43; input.required = true; input.setAttribute("aria-label", text("owner_code"))
+            submit.type = "submit"; submit.textContent = text("owner_claim")
+            form.append(input, submit); content.append(form)
+            form.addEventListener("submit", event => {
+                event.preventDefault(); submit.disabled = true
+                const code = input.value; input.value = ""
+                void fetch("/api/_/auth/owner/claim", { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "x-jazu-work": "1", "x-jazu-csrf": auth.csrf, "x-jazu-owner-code": code }, signal: AbortSignal.timeout(15000) }).then(async response => {
+                    if (!response.ok) throw new Error(text("owner_code_invalid"))
+                    await get_auth(true); await refresh()
+                }).catch(error => { if (active()) status.textContent = error.message }).finally(() => { submit.disabled = false })
+            })
+        }
         verify.hidden = !value.keys.length
         sign_in.hidden = value.recent || !!value.keys.length
     }

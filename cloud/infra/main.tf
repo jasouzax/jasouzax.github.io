@@ -10,10 +10,13 @@ locals {
       { name = "PROJECT_CLONE_ORIGINS", type = "plain_text", text = var.project_clone_origins },
     ],
     var.personal_origin == null ? [] : [{ name = "PERSONAL_ORIGIN", type = "plain_text", text = var.personal_origin }],
-    var.server_owner_emails == null ? [] : [{ name = "SERVER_OWNER_EMAILS", type = "plain_text", text = var.server_owner_emails }],
   )
 
   secret_bindings = concat(
+    var.google_client_id == null ? [] : [{ name = "GOOGLE_CLIENT_ID", type = "secret_text", text = var.google_client_id }],
+    var.google_client_secret == null ? [] : [{ name = "GOOGLE_CLIENT_SECRET", type = "secret_text", text = var.google_client_secret }],
+    var.google_admin_sub == null ? [] : [{ name = "GOOGLE_ADMIN_SUB", type = "secret_text", text = var.google_admin_sub }],
+    var.owner_claim_hash == null ? [] : [{ name = "OWNER_CLAIM_HASH", type = "secret_text", text = var.owner_claim_hash }],
     var.auth_jwt_secret == null ? [] : [{ name = "AUTH_JWT_SECRET", type = "secret_text", text = var.auth_jwt_secret }],
     var.origin_hmac_secret == null ? [] : [{ name = "ORIGIN_HMAC_SECRET", type = "secret_text", text = var.origin_hmac_secret }],
     var.server_agent_secret == null ? [] : [{ name = "SERVER_AGENT_SECRET", type = "secret_text", text = var.server_agent_secret }],
