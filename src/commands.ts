@@ -1,7 +1,7 @@
 import { publish_command } from "./tools/publish.ts"
 import { cloud_command } from "./step/cloud.ts"
 import { make_command } from "./action/make.ts"
-import { check_command } from "./step/test.ts"
+import { check_command } from "./action/test.ts"
 import { serve_command } from "./step/serve.ts"
 import { watch_command } from "./step/watch.ts"
 import { clean_command } from "./tools/clean.ts"
