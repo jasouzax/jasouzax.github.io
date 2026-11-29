@@ -162,14 +162,15 @@ test("Terraform account/zone aliases participate in discovery and matching", asy
     assert(!existsSync(join(root, ".env")))
 })
 
-test("generated configuration validation and failed atomic writes cannot partially update the environment", t => {
+test("generated configuration validates before appending and never copies existing secrets into a temporary file", t => {
     const { root } = fixture(t)
     const source = 'AUTH_JWT_SECRET="original"\n'
     writeFileSync(join(root, ".env"), source)
     const env: NodeJS.ProcessEnv = {}
     assert.throws(() => persist_generated(root, { AUTH_JWT_SECRET: "ignored", INVALID: "line\nbreak" }, env), /Invalid generated/)
     assert.deepEqual(env, {})
-    writeFileSync(join(root, ".env.generated.tmp"), "another writer")
+    assert(!existsSync(join(root, ".env.generated.tmp")))
+    writeFileSync(join(root, ".env.generated.lock"), "another writer")
     assert.throws(() => persist_generated(root, { AUTH_JWT_SECRET: "ignored", NEW_VALUE: "new" }, env), /EEXIST/)
     assert.deepEqual(env, {})
     assert.equal(readFileSync(join(root, ".env"), "utf8"), source)

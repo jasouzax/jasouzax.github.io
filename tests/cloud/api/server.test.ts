@@ -8,12 +8,12 @@ import { agent_client_id } from "../../../shared/protocol/wire.ts"
 
 const token = "A".repeat(43)
 const cookie = `__Host-jazu_session=${token}`
-const db = (email: string) => ({ prepare: () => ({ bind: () => ({ first: async () => ({ subject: "s1", email, name: "N", picture: null, last_seen: Date.now(), owner_subject: "s1" }), run: async () => ({}), all: async () => ({ results: [] }) }) }) }) as any
+const db = (email: string) => ({ prepare: () => ({ bind: () => ({ first: async () => ({ subject: email === "jason@jasouza.com" ? "s1" : "stranger", email, name: "N", picture: null, last_seen: Date.now(), owner_subject: "s1", passkey_count: 2, stepup_verified: Date.now() }), run: async () => ({}), all: async () => ({ results: [] }) }) }) }) as any
 type Seen = { path: string, role: string | null, body: string, headers: Headers }
 function hub_env(extra: Partial<Server_Env> = {}, reply: (path: string) => Response = path => path === "/status" ? Response.json({ online: true, snapshot: { text: "OS", taken_at: 1 }, stale: false }) : new Response("ok", { status: 200 })) {
     const seen: Seen[] = []
     const env: Server_Env = {
-        GOOGLE_ADMIN_EMAIL: "jason@jasouza.com", DB: db("jason@jasouza.com"), SERVER_AGENT_SECRET: "k".repeat(40),
+        GOOGLE_ADMIN_SUB: "s1", DB: db("jason@jasouza.com"), SERVER_AGENT_SECRET: "k".repeat(40),
         SERVER_HUB: { idFromName: () => "main", get: () => ({ fetch: async (request: Request) => { const path = new URL(request.url).pathname; seen.push({ path, role: request.headers.get("x-jazu-role"), body: await request.clone().text(), headers: request.headers }); return reply(path) } }) },
         ...extra,
     }
@@ -46,7 +46,7 @@ test("public status is cached for a minute and is never owner-flavoured; the own
     assert.equal((await (await server_route(new Request(`${site}/api/_/server`, { headers: { cookie } }), stranger.env, memory_cache().cache)).json() as any).owner, false)
 })
 
-test("the owner socket needs an upgrade, the site's own origin and an allowed e-mail", async () => {
+test("the owner socket needs an upgrade, the site's own origin and a passkey-verified owner subject", async () => {
     const { env, seen } = hub_env()
     const ws = (headers: Record<string, string>) => server_route(new Request(`${site}/api/_/server/ws`, { headers: { upgrade: "websocket", ...headers } }), env)
     assert.equal((await server_route(new Request(`${site}/api/_/server/ws`), env)).status, 426)
@@ -56,8 +56,8 @@ test("the owner socket needs an upgrade, the site's own origin and an allowed e-
     assert.equal(seen.at(-1)!.path, "/connect-owner"); assert.equal(seen.at(-1)!.role, "owner")
     const other = hub_env({ DB: db("someone@else.com") })
     assert.equal((await server_route(new Request(`${site}/api/_/server/ws`, { headers: { upgrade: "websocket", cookie, origin: site } }), other.env)).status, 403)
-    const list = hub_env({ SERVER_OWNER_EMAILS: "a@x.com, Jason@JASOUZA.com" })
-    assert.equal((await server_route(new Request(`${site}/api/_/server/ws`, { headers: { upgrade: "websocket", cookie, origin: site } }), list.env)).status, 200)
+    const list = hub_env({ GOOGLE_ADMIN_SUB: "stranger" })
+    assert.equal((await server_route(new Request(`${site}/api/_/server/ws`, { headers: { upgrade: "websocket", cookie, origin: site } }), list.env)).status, 403)
 })
 
 test("the agent socket needs the HMAC of the shared secret, once", async () => {

@@ -23,8 +23,8 @@ async function token(claims: Record<string, unknown> = {}): Promise<string> {
 
 function fixture() {
     const db = new DatabaseSync(":memory:")
-    for (const file of ["0002_work_chat.sql", "0003_google_auth.sql", "0004_guest_messaging.sql", "0005_profile_images.sql", "0006_unstored_keys.sql", "0007_realtime.sql", "0008_push.sql", "0009_passkeys.sql"]) db.exec(readFileSync(`cloud/db/migrations/${file}`, "utf8"))
-    const env: Work_Env = { GOOGLE_CLIENT_ID: client_id, GOOGLE_CLIENT_SECRET: "secret-never-shown-to-browser", GOOGLE_ADMIN_EMAIL: "jason@jasouza.com", DB: { prepare(sql) {
+    for (const file of ["0002_work_chat.sql", "0003_google_auth.sql", "0004_guest_messaging.sql", "0005_profile_images.sql", "0006_unstored_keys.sql", "0007_realtime.sql", "0008_push.sql", "0009_passkeys.sql", "0010_owner_subject.sql"]) db.exec(readFileSync(`cloud/db/migrations/${file}`, "utf8"))
+    const env: Work_Env = { GOOGLE_CLIENT_ID: client_id, GOOGLE_CLIENT_SECRET: "secret-never-shown-to-browser", GOOGLE_ADMIN_SUB: "google-owner", DB: { prepare(sql) {
         let values: any[] = []
         const statement: Work_Statement = {
             bind(...args) { values = args; return statement },
@@ -111,7 +111,7 @@ test("admin identity is pinned; OAuth project ownership alone gives no admin rol
     const f = fixture()
     try {
         const admin = await f.login("jason@jasouza.com", "google-owner")
-        assert.equal(admin.session.user.role, "owner")
+        assert.equal(admin.session.user.role, "client"); assert.equal(admin.session.user.step_up, true)
         assert.match(await (await auth_route(admin.callback, f.env)).text(), /"error":"invalid_state"/)
         const project_owner = await f.login("jasouzax@gmail.com", "google-project-owner")
         assert.equal(project_owner.session.user.role, "client")
@@ -176,7 +176,10 @@ test("profile images use verified claims or matching Google userinfo and never a
 test("account deletion requires CSRF and explicit intent, revokes all devices and anonymizes only its linked rooms", async () => {
     const f = fixture()
     try {
+        f.env.GOOGLE_ADMIN_SUB = "owner"
         const admin = await f.login("jason@jasouza.com", "owner")
+        f.db.exec("INSERT INTO auth_passkeys VALUES ('primary','owner','public',0,'[]','Primary',1), ('backup','owner','public',0,'[]','Backup',1)")
+        f.db.prepare("INSERT INTO auth_stepups (session_hash, verified_at) SELECT token_hash, ? FROM auth_sessions WHERE subject = 'owner'").run(Date.now())
         const client = await f.login("client@example.com", "client")
         const second_device = await f.login("client@example.com", "client")
         const other = await f.login("other@example.com", "other")
