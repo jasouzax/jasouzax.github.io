@@ -8,18 +8,19 @@ import { once } from "node:events"
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { serve_command } from "../../../src/step/serve.ts"
+import { static_serve_command } from "../../../src/action/serve/static.ts"
 import { build_gui } from "../../../src/gui/build.ts"
 import { parse_cli } from "../../../src/cli/parse.ts"
 import { load_cli_config } from "../../../src/cli/config.ts"
 import { process_graph } from "../../../src/cli/schedule.ts"
 import { process_launcher } from "../../../src/cli/schedule/process.ts"
+import { serve_command } from "../../../src/action/serve.ts"
 
 test("Electron opens the desk with isolated native IPC and rejects external navigation", async () => {
     const root = process.cwd(), require = createRequire(resolve(root, "package.json"))
     const native_root = await mkdtemp(join(tmpdir(), "jazu-desktop-"))
     await writeFile(join(native_root, "native.txt"), "Native filesystem fixture")
-    const server = await serve_command(root, { host: "127.0.0.1", port: "0" })
+    const server = await static_serve_command(root, { host: "127.0.0.1", port: "0" })
     if (!server.listening) await once(server, "listening")
     const directory = await build_gui(root)
     const env: NodeJS.ProcessEnv = { ...process.env, JAZU_GUI_PROCESS: "1", JAZU_GUI_RUNTIME: directory, JAZU_GUI_PROFILE: join(native_root, "profile"), JAZU_APP_ROOT: native_root, JAZU_APP_URL: `http://localhost:${(server.address() as { port: number }).port}/desk` }
@@ -114,4 +115,23 @@ test("the public GUI action launches the same source entry and reports scheduler
         await child.ready
         await child.stop(); await child.done
     } finally { await child?.stop(); await rm(root, { recursive: true, force: true }) }
+})
+
+test("Electron pins the local TLS certificate and displays its public fingerprint", { timeout: 30000 }, async () => {
+    const root = await mkdtemp(join(tmpdir(), "jazu-gui-tls-")), require = createRequire(import.meta.url)
+    let server: Awaited<ReturnType<typeof serve_command>> | undefined, app: Awaited<ReturnType<typeof _electron.launch>> | undefined
+    try {
+        await mkdir(join(root, "dist/desk"), { recursive: true })
+        await writeFile(join(root, "config.json"), '{"base_url":"https://example.com"}')
+        await writeFile(join(root, "dist/.jazu_output.json"), "{}")
+        await writeFile(join(root, "dist/desk/index.html"), '<div id="desk">TLS fixture</div>')
+        server = await serve_command(root, { static: true, https: true, host: "127.0.0.1", port: "0" })
+        const directory = await build_gui(root)
+        const env: NodeJS.ProcessEnv = { ...process.env, JAZU_GUI_PROCESS: "1", JAZU_GUI_RUNTIME: directory, JAZU_GUI_PROFILE: join(root, "profile"), JAZU_APP_URL: `${server.url.origin}/desk`, JAZU_TLS_FINGERPRINT: server.fingerprint }
+        delete env.ELECTRON_RUN_AS_NODE; delete env.JAZU_PROCESS_WORKER
+        app = await _electron.launch({ executablePath: require("electron"), args: [resolve("src/main.ts"), "--disable-gpu"], env: Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined)) })
+        const page = await app.firstWindow(); await page.waitForSelector("#desk")
+        assert.equal(await page.locator("#jazu-lan-certificate code").textContent(), server.fingerprint)
+        assert.equal(await page.evaluate(() => window.isSecureContext), true)
+    } finally { await app?.close(); await server?.close(); await rm(root, { recursive: true, force: true }) }
 })

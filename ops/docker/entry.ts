@@ -3,7 +3,7 @@ import { spawn, spawnSync } from "node:child_process"
 import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { serve } from "../../src/step/serve_http.ts"
+import { serve } from "../../src/action/serve/http.ts"
 import { inside } from "../../shared/paths.ts"
 
 const application = resolve(dirname(fileURLToPath(import.meta.url)), "../..")
