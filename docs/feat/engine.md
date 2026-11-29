@@ -8,6 +8,8 @@
 
 ## Status
 
+- [?] `make` generates a standalone authored site using installed runtime/WASM/PWA inputs.
+
 - [?] Dependency bootstrap and self-contained extension packaging (`node src/main.ts inst`, `ext`).
 
 `[x]` implemented and verified, `[ ]` still to do, `~~struck~~` cancelled or superseded. A checked parent needs all its children checked.

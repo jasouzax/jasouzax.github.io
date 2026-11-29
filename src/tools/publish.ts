@@ -4,7 +4,7 @@ import { load_config } from "../../shared/config.ts"
 import { output_directory } from "../../shared/paths.ts"
 import { deploy, load_env } from "../step/cloud_deploy.ts"
 import { publish_pages } from "../step/cloud_publish.ts"
-import { show, run_build } from "../step/make.ts"
+import { show, run_build } from "../action/make.ts"
 import type { flags } from "../config.ts"
 
 export async function publish_command(root: string, flags: flags): Promise<void> {

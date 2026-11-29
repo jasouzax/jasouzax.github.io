@@ -1,6 +1,6 @@
 /* Existing CLI graph behavior, owned by its step. */
 import { dependency_graph } from "../../engine/build/graph.ts"
-import { run_build } from "../step/make.ts"
+import { run_build } from "../action/make.ts"
 import type { flags } from "../config.ts"
 
 export async function graph_command(root: string, flags: flags): Promise<void> {

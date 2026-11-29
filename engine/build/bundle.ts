@@ -6,6 +6,7 @@ import { build as esbuild_build } from "esbuild"
 import type { page } from "../load/model.ts"
 import type { output_files } from "../style/theme.ts"
 import { sha256 } from "../../shared/util.ts"
+import { source_root } from "./source.ts"
 const runtime_entries: Record<string, string> = {
     "boot": "desk/site/boot.ts",
     "connect_folder": "desk/fs/personal.ts",
@@ -99,7 +100,8 @@ async function bundle_script(root: string, entry: string, files: output_files, m
     return "/" + rel
 }
 
-export async function bundle_runtime(root: string, files: output_files, mode: string): Promise<{ page: string, theme_switch: string, desk_shell: string, boot: string }> {
+export async function bundle_runtime(files: output_files, mode: string): Promise<{ page: string, theme_switch: string, desk_shell: string, boot: string }> {
+    const root = source_root
     const build_dir = join(root, "build")
     const bb_dir = join(build_dir, "busybox")
     const worker = await bundle_script(root, "wasm_worker", files, mode)
