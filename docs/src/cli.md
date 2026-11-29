@@ -13,3 +13,7 @@ Global options are `--plan`/`-p`, `--config`/`-fc`, `--env`/`-fe`, `--cli`, `--d
 Repository-only operators use `node src/tools/main.ts COMMAND`, including publish, pack, icon authoring and server diagnostics. Generate shell completion with `node src/tools/main.ts completion bash` (also zsh or fish).
 
 `src/cli/parse.ts` produces an invocation without side effects. `src/cli/run.ts` dispatches actions through lazy imports. `src/tools/main.ts` keeps repository operator tools outside the public action vocabulary. Tests in `tests/src/cli/` cover normalization, validation, suggestions, completion and real bootstrap execution from an empty working directory.
+
+Configuration discovery is independent per file: an explicit `-fc`/`--config` or `-fe`/`--env` file wins, then the working directory, then `~/.config/jazu`. Selecting a file does not relocate authored content. Dotted public overrides are parsed as JSON values when possible and otherwise remain strings; neither public nor private override values are written back. Help/version do not require site files. GUI-only runs do not read private files.
+
+`src/cli/config.ts` filters each action’s environment using its registry declarations, with override values taking precedence over shell values, then file values. System process variables are preserved; unrelated provider/SSH credentials and inherited `NODE_OPTIONS` are excluded. Engine builds receive only the public config file and public override map. Repository-tool argument parsing lives in `src/tools/args.ts`.
