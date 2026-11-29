@@ -12,7 +12,7 @@ import { start_runner, start_site_watcher } from "./pipeline/runner.ts"
 import { Api_Manager } from "./api/manager.ts"
 import { join } from "node:path"
 
-export function start_listener(root: string, flags: Record<string, string | boolean>): void {
+export function start_listener(root: string, flags: Record<string, string | boolean>): ReturnType<typeof personal_server> {
     const legacy: Record<string, string> = JSON.parse(process.env.JAZU_REPOSITORIES_JSON ?? "{}")
     const file = resolve(root, String(flags.config ?? process.env.JAZU_SERVER_CONFIG ?? "server.json"))
     const config = existsSync(file) ? load_server_config(file, legacy) : undefined
@@ -23,9 +23,9 @@ export function start_listener(root: string, flags: Record<string, string | bool
     const server = personal_server({ secret: process.env.ORIGIN_HMAC_SECRET ?? "", repositories, port: Number(flags.port ?? 8788), host: String(flags.host ?? process.env.JAZU_LISTEN_HOST ?? "127.0.0.1"), config, apis })
     server.on("close", () => apis.close())
     for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => apis.close())
-    if (!config) return console.log(`no ${file}: push and CI/CD are disabled (read-only Git API only)`)
+    if (!config) { console.log(`no ${file}: push and CI/CD are disabled (read-only Git API only)`); return server }
     console.log(`hooks synced for: ${sync_repositories(config).join(", ") || "(no repositories yet)"}`)
-    if (process.env.JAZU_DISABLE_RUNNER === "1") return console.log("transport-only mode: repository polling and CI/CD disabled")
+    if (process.env.JAZU_DISABLE_RUNNER === "1") { console.log("transport-only mode: repository polling and CI/CD disabled"); return server }
     const runner = start_runner(config, { on_restart: () => {
         watcher.close()
         server.close(() => process.exit(75))
@@ -35,6 +35,7 @@ export function start_listener(root: string, flags: Record<string, string | bool
     } })
     const watcher = start_site_watcher(config, runner.busy)
     for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => { watcher.close(); runner.stop(); process.exit(0) })
+    return server
 }
 
 export function listener_command(): void {

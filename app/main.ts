@@ -16,5 +16,6 @@ else app.whenReady().then(async () => {
     window.webContents.session.setPermissionRequestHandler((contents, permission, callback, details) => callback(contents === window.webContents && details.isMainFrame && new URL(details.requestingUrl).origin === url.origin && ["media", "clipboard-sanitized-write"].includes(permission)))
     app.on("second-instance", () => { if (window.isMinimized()) window.restore(); window.focus() })
     await window.loadURL(url.href)
+    process.send?.({ type: "ready" })
 })
 app.on("window-all-closed", () => app.quit())

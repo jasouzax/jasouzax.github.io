@@ -6,7 +6,7 @@ import type { flags } from "../cli/config.ts"
 import { source_root } from "../../engine/build/source.ts"
 
 export async function watch_command(root: string, flags: flags): Promise<void> {
-    await run_build(root, { ...flags, dev: true }, false)
+    if (!flags.skip_make) await run_build(root, { ...flags, dev: true }, false)
     let timer: NodeJS.Timeout | undefined
     let running = false
     let again = false
