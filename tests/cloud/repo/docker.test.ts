@@ -43,7 +43,7 @@ import { createHash } from "node:crypto"
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
-import { registry_indexes } from "../../../ops/docker/publish_registry.ts"
+import { registry_indexes } from "../../../src/tools/container/publish_registry.ts"
 
 test("release indexes retain platform manifests and reject references to absent blobs", () => {
     const storage = mkdtempSync(join(tmpdir(), "jazu_registry_"))

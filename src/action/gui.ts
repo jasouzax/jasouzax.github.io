@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url"
 import { build_gui } from "../gui/build.ts"
 import { static_serve_command } from "./serve/static.ts"
 import type { flags } from "../cli/config.ts"
+import { electron_command } from "../cli/electron.ts"
 
 export async function gui_command(root: string, flags: flags, args: string[], ready: () => void = () => {}): Promise<void> {
     const directory = await build_gui(root)
@@ -17,7 +18,8 @@ export async function gui_command(root: string, flags: flags, args: string[], re
     if (flags.tls_fingerprint) env.JAZU_TLS_FINGERPRINT = String(flags.tls_fingerprint)
     delete env.ELECTRON_RUN_AS_NODE; delete env.JAZU_PROCESS_WORKER
     const executable = process.versions.electron ? process.execPath : createRequire(import.meta.url)("electron") as string
-    const child = spawn(executable, [fileURLToPath(new URL("../main.ts", import.meta.url)), ...args], { cwd: root, env, stdio: ["ignore", "inherit", "inherit", "ipc"], windowsHide: true })
+    const command = electron_command(executable, [fileURLToPath(new URL("../main.ts", import.meta.url)), ...args], env)
+    const child = spawn(command.executable, command.args, { cwd: root, env, stdio: ["ignore", "inherit", "inherit", "ipc"], windowsHide: true })
     child.on("message", (message: any) => { if (message?.type === "ready") ready() })
     try {
         const [code] = await once(child, "exit")

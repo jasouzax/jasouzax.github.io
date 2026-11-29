@@ -21,7 +21,7 @@ function copy_tree(source: string, destination: string, boundary: string, module
         for (const entry of readdirSync(target)) copy_tree(join(target, entry), join(destination, entry), boundary, modules, next)
     } else if (stat.isFile()) { mkdirSync(dirname(destination), { recursive: true }); copyFileSync(target, destination) }
 }
-export function stage_application(source: string, stage: string, revision: number): void {
+export function stage_application(source: string, stage: string, revision: number, options: { dependencies?: boolean } = {}): void {
     source = realpathSync(source); stage = resolve(stage)
     if (inside(source, stage) && !relative(source, stage).startsWith(`.cache${sep}`)) throw new Error("Native staging must be outside source or inside its ignored .cache")
     mkdirSync(stage, { recursive: true })
@@ -33,8 +33,10 @@ export function stage_application(source: string, stage: string, revision: numbe
             mkdirSync(join(stage, "build", entry.name), { recursive: true }); copyFileSync(join(source, "build", entry.name, file.name), join(stage, "build", entry.name, file.name))
         }
     }
-    if (!existsSync(join(source, "node_modules"))) throw new Error("Run npm ci in the codebase before building the executable")
-    copy_tree(join(source, "node_modules"), join(stage, "node_modules"), realpathSync(join(source, "node_modules")), true)
+    if (options.dependencies !== false) {
+        if (!existsSync(join(source, "node_modules"))) throw new Error("Run npm ci in the codebase before building the executable")
+        copy_tree(join(source, "node_modules"), join(stage, "node_modules"), realpathSync(join(source, "node_modules")), true)
+    }
     copyFileSync(join(source, "tsconfig.json"), join(stage, "tsconfig.json"))
     for (const name of ["package-lock.json", "Dockerfile", ".dockerignore"]) if (existsSync(join(source, name))) copyFileSync(join(source, name), join(stage, name))
     const manifest = JSON.parse(readFileSync(join(source, "package.json"), "utf8"))

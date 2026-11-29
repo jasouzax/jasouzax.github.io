@@ -108,7 +108,8 @@ resource "terraform_data" "d1_migrations" {
   }
 
   provisioner "local-exec" {
-    command     = "node cloud/db/migrate.ts"
+    interpreter = var.migration_runner
+    command     = abspath("${path.module}/../db/migrate.ts")
     working_dir = "${path.module}/../.."
     environment = {
       CLOUDFLARE_ACCOUNT_ID = var.account_id
