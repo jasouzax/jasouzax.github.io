@@ -8493,6 +8493,11 @@ body:has(#motion_pause:checked) {
 .desk_wbox_body_media:fullscreen { background: var(--panel, black); padding: 1em; }
 
 #head_account .list_drop_li[hidden] { display: none !important; }
+#head_account .account_identity { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; text-align: start; }
+#head_account .account_identity > span { overflow: hidden; text-overflow: ellipsis; }
+#head_account .account_identity small { opacity: .6; font-size: .7em; }
+#head_account .account_avatar img { width: 1.5em; height: 1.5em; object-fit: cover; border-radius: 50%; }
+#head_account [hidden] { display: none !important; }
 
 // Split resources retain their own viewport; comparison annotations sit underneath the editing surface.
 .desk_mirror_body { display: contents; }

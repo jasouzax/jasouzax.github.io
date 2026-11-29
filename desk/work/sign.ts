@@ -25,6 +25,19 @@ export function get_auth(refresh = false): Promise<Auth_State> {
 function paint(): void {
     const signed_in = Boolean(current?.user)
     for (const item of document.querySelectorAll<HTMLElement>("[data-auth]")) item.hidden = (item.dataset.auth === "user") !== signed_in
+    for (const name of document.querySelectorAll<HTMLElement>("[data-account-name]")) name.textContent = current?.user?.email ?? ""
+    for (const image of document.querySelectorAll<HTMLImageElement>("[data-account-picture]")) {
+        const fallback = image.parentElement?.querySelector<HTMLElement>("[data-account-fallback]")
+        const picture = current?.user?.picture
+        image.hidden = true
+        if (fallback) fallback.hidden = false
+        if (!picture) { image.removeAttribute("src"); continue }
+        try { if (!["http:", "https:"].includes(new URL(picture, location.href).protocol)) continue } catch { continue }
+        image.onload = () => { image.hidden = false; if (fallback) fallback.hidden = true }
+        image.onerror = () => { image.hidden = true; if (fallback) fallback.hidden = false }
+        if (image.getAttribute("src") !== picture) image.src = picture
+        else if (image.complete && image.naturalWidth) image.onload(new Event("load"))
+    }
 }
 
 function clear_identity(google_enabled: boolean): void {
@@ -100,7 +113,7 @@ export function init_sign(): void {
         if (auth.user && !auth.user.picture) void fetch("/api/_/auth/profile", { method: "POST", credentials: "same-origin", headers: { "x-jazu-work": "1", "x-jazu-csrf": auth.csrf }, signal: AbortSignal.timeout(7000) }).then(async response => {
             if (!response.ok) return
             const profile = await response.json() as { picture?: string }
-            if (current?.user && current.csrf === auth.csrf && profile.picture) { current.user.picture = profile.picture; document.dispatchEvent(new Event("jazu:profile")) }
+            if (current?.user && current.csrf === auth.csrf && profile.picture) { current.user.picture = profile.picture; paint(); document.dispatchEvent(new Event("jazu:profile")) }
         }).catch(() => {})
     }).catch(() => {})
     document.addEventListener("click", event => {

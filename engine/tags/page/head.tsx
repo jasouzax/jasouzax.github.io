@@ -230,8 +230,8 @@ export function render_head(ctx: render_ctx, tabs: tab[], has_desk: boolean): ch
         </li>
         <li class="list_drop_li" data-auth="user" hidden="true">
             <button type="button" data-sign="out" title={t(ctx, "sign_out_google_title")}>
-                {glyph(ctx, "[google]", "list_drop_icon")}
-                <span class="sign_text">{t(ctx, "sign_out_google")}</span>
+                <span class="list_drop_icon account_avatar"><img data-account-picture="" alt="" hidden="true"/><span data-account-fallback="">{glyph(ctx, "[account]")}</span></span>
+                <span class="account_identity"><span data-account-name=""/><small>{t(ctx, "sign_out")}</small></span>
             </button>
         </li>
         <li class="list_drop_li" data-auth="user" hidden="true">
