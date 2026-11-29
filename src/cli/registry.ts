@@ -1,0 +1,21 @@
+/* The command vocabulary owns action words, letters, operand bounds, dependencies and secret declarations. */
+export type Modifier_Def = { word: string, letter: string, value?: boolean }
+export type Action_Def = { word: string, letter: string, help: string, kind: "task" | "service", modifiers: Modifier_Def[], operands: [number, number], needs: string[], env: string[] }
+const modifier = (word: string, letter: string, value = false): Modifier_Def => ({ word, letter, value })
+const providers = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_ZONE_ID", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_ADMIN_SUB", "ORIGIN_HMAC_SECRET", "AUTH_JWT_SECRET", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET", "JAZU_ASSETS_BUCKET"]
+export const actions: Action_Def[] = [
+    { word: "help", letter: "h", help: "Show help, optionally for an action", kind: "task", modifiers: [], operands: [0, 1], needs: [], env: [] },
+    { word: "version", letter: "v", help: "Print the executable version", kind: "task", modifiers: [], operands: [0, 0], needs: [], env: [] },
+    { word: "test", letter: "t", help: "Test this codebase (ts, engine, content, icon, components)", kind: "task", modifiers: [modifier("ts", "y"), modifier("engine", "e"), modifier("content", "c"), modifier("icon", "i"), modifier("components", "p")], operands: [0, 1], needs: [], env: [] },
+    { word: "make", letter: "m", help: "Generate content/ and config.json into dist/", kind: "task", modifiers: [modifier("watch", "w")], operands: [0, 0], needs: ["test"], env: [] },
+    { word: "serve", letter: "s", help: "Serve the site and local cloud; optional host:port", kind: "service", modifiers: [modifier("static", "s"), modifier("tor", "t", true), modifier("cert", "c", true), modifier("key", "k", true)], operands: [0, 1], needs: ["make"], env: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_ADMIN_SUB", "ORIGIN_HMAC_SECRET", "AUTH_JWT_SECRET", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"] },
+    { word: "cloud", letter: "c", help: "Plan and apply Cloudflare infrastructure and publish the site", kind: "task", modifiers: [modifier("plan", "p"), modifier("force", "f")], operands: [0, 0], needs: [], env: providers },
+    { word: "node", letter: "n", help: "Run or manage node roles", kind: "service", modifiers: [modifier("repo", "r"), modifier("people", "e"), modifier("api", "a"), modifier("pipeline", "p"), modifier("browser", "b"), modifier("services", "s"), modifier("new", "n"), modifier("go", "g"), modifier("disable", "d"), modifier("update", "u")], operands: [0, 3], needs: ["cloud"], env: ["ORIGIN_HMAC_SECRET", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET", "JAZU_SERVER_CONFIG", "JAZU_REPOSITORIES_JSON", "SERVER_SSH", "SERVER_SSH_*"] },
+    { word: "build", letter: "b", help: "Build the native executable, extension or container", kind: "task", modifiers: [modifier("extension", "e"), modifier("container", "c")], operands: [0, 0], needs: ["test"], env: [] },
+    { word: "all", letter: "a", help: "Prepare this machine as a complete host", kind: "service", modifiers: [], operands: [0, 0], needs: [], env: [] },
+    { word: "gui", letter: "g", help: "Open the desktop; remaining arguments go to Electron", kind: "service", modifiers: [], operands: [0, 0], needs: ["make", "serve", "cloud", "node", "build", "test"], env: [] },
+]
+actions[0].modifiers = actions.map(action => modifier(action.word, action.letter))
+export const global_options = ["plan", "config", "env", "cli", "detach", "yes"] as const
+export function action_def(word: string): Action_Def { const found = actions.find(action => action.word === word); if (!found) throw new Error(`Unknown action ${word}`); return found }
+export function completion_words(): string[] { return [...actions.flatMap(action => [`--${action.word}`, ...action.modifiers.map(modifier => `--${action.word}-${modifier.word}`)]), ...global_options.map(word => `--${word}`)] }

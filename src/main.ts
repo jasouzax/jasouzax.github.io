@@ -1,18 +1,11 @@
 #!/usr/bin/env node
+/* Source bootstrap registers TSX before loading the action grammar. */
 import { fileURLToPath } from "node:url"
-const bootstrap_only = process.argv[2] === "inst" && process.argv.length === 3
-// Bootstrap must precede loading any installed dependencies.
-if (process.argv[2] === "inst") {
-    await (await import("./step/inst.ts")).inst_command(process.cwd())
-    process.argv.splice(2, 1)
-    if (process.argv.length === 2) process.exit(0)
-}
-if (!bootstrap_only) {
+try {
     const { register } = await import("tsx/esm/api")
     register({ tsconfig: fileURLToPath(new URL("../tsconfig.json", import.meta.url)) })
-    if (process.argv[2] === "node") (await import("../server/main.ts")).listener_command()
-    else {
-        try { await (await import("./pipeline.ts")).run_pipeline(process.argv.slice(2)) }
-        catch (error) { console.error(error instanceof Error ? error.message : error); process.exitCode = 1 }
-    }
+    await (await import("./cli/run.ts")).run_cli(process.argv.slice(2))
+} catch (error) {
+    console.error(error instanceof Error ? error.message : error)
+    process.exitCode = error && typeof error === "object" && "code" in error && typeof error.code === "number" ? error.code : 1
 }
