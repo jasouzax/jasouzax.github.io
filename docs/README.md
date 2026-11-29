@@ -57,7 +57,7 @@ These are public-content or operator inputs, not implemented product features. S
 | `content/privacy*.md` | Inherited privacy wording | Update to match the enabled deployment, storage, sign-in and retention behaviour |
 | SEO `info` descriptions in page/object XML | 37 inherited length warnings | Shorten long descriptions or write fuller short ones; review Japanese copy separately |
 | `content/work.xml` | Static workspace shell with API placeholders | Keep client data out of XML; complete the authenticated backend tasks before use with clients |
-| `config.json.personal_server` | `https://personal-server.jasouza.com` | Keep the origin behind Tunnel/Access service authentication; adjust it when moving the server |
+| `config.json.servers` | Node `personal` with repo, pipeline, api and browser roles | Tunnel/Access hostname derives from the id as `personal-server.jasouza.com` |
 | `src/desk/*/artifacts/*.wasm` + source archives | Not in `codebase.zip` (ignored by `.gitignore`, so `npm run pack` drops them); the build needs them | Restore from the repository/backup or rebuild ([src/desk.md](src/desk.md#artifacts)) |
 
 The inherited sample birth date, phone numbers, postal code, family/commute fields and application text were removed. They are not valid owner facts and must never be silently restored. Photo fields remain empty until a public hero profile is intentionally supplied. Repository locations are private operator settings and must never be embedded in public page payloads.

@@ -179,7 +179,7 @@ Set up the **personal server**: your own machine running an instance of this rep
    1. *Networks → Tunnels:* create a tunnel, install the connector on the server, and add a **public hostname** (e.g. `node.example.net`) whose service is `http://127.0.0.1:8788`. Use a hostname that the Worker's wildcard route (`*.your-domain/*`) does not capture: a different domain, or a route exception for that hostname set to "no Worker".
    2. *Access → Applications:* protect that hostname with a **Service Auth** policy.
    3. *Access → Service Auth:* create a **service token**; keep its Client ID and Secret.
-5. **Tell the Worker.** In `.env` set `ACCESS_CLIENT_ID` and `ACCESS_CLIENT_SECRET` (same `ORIGIN_HMAC_SECRET` as the node); in `config.json` set `"personal_server": "https://node.example.net"`. Then `npm run deploy -- --target worker`.
+5. **Tell the Worker.** In `.env` set `ACCESS_CLIENT_ID` and `ACCESS_CLIENT_SECRET` (same `ORIGIN_HMAC_SECRET` as the node); in `config.json` add `"servers": [{"id":"home","roles":["repo","pipeline","api","browser"]}]` (its tunnel hostname is `home-server.{domain}`). Then `npm run deploy -- --target worker`.
 6. **Verify:** `https://<your-domain>/api/_/git/<public_project_id>/refs` returns refs. With the node stopped it returns `503` — the rest of the site keeps working. Browser cookies/tokens are never forwarded to the node.
 
    Query parameters: `?ref=HEAD&path=readme.md`. Limits: 100 log entries; blobs ≤ 16 MiB; refs/paths cannot run arbitrary Git commands.
