@@ -38,10 +38,10 @@ export function process_launcher(invocation: Invocation, loaded: Loaded_Config):
         child.stdout?.on("end", output.end); child.stderr?.on("end", error.end)
         let became_ready = false, mark_ready!: (info: Ready_Info) => void
         const ready_promise = new Promise<Ready_Info>(resolve => { mark_ready = resolve })
-        child.on("message", (message: any) => { if (message?.type === "ready" && !became_ready) { became_ready = true; mark_ready({ url: typeof message.url === "string" ? message.url : undefined }) } })
+        child.on("message", (message: any) => { if (message?.type === "ready" && !became_ready) { became_ready = true; mark_ready({ url: typeof message.url === "string" ? message.url : undefined, fingerprint: typeof message.fingerprint === "string" ? message.fingerprint : undefined }) } })
         const done = new Promise<number>(resolve => { child.once("error", error => { process.stderr.write(`[${node.label}] ${error.message}\n`); resolve(1) }); child.once("exit", code => resolve(code ?? 1)) })
         const serve = node.needs.map(edge => ready.get(edge.id)).find(info => info?.url)
-        child.send({ node, invocation: { ...invocation, env: {} }, loaded: { ...loaded, private_values: {} }, serve_url: serve?.url }, error => { if (error) void stop_tree(child.pid!) })
+        child.send({ node, invocation: { ...invocation, env: {} }, loaded: { ...loaded, private_values: {} }, serve_url: serve?.url, fingerprint: serve?.fingerprint }, error => { if (error) void stop_tree(child.pid!) })
         return { ready: ready_promise, done, stop: () => child.pid ? stop_tree(child.pid) : Promise.resolve(), detach() { if (child.connected) child.disconnect(); child.unref() } }
     }
 }

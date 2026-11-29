@@ -1,0 +1,43 @@
+/* Serve the authored site with static-only or persistent local cloud modes, sharing one public listener. */
+import { existsSync } from "node:fs"
+import { join } from "node:path"
+import { once } from "node:events"
+import { output_directory } from "../../shared/paths.ts"
+import { load_config } from "../../shared/config.ts"
+import { run_build, show } from "./make.ts"
+import { serve } from "./serve/http.ts"
+import { cloud_serve } from "./serve/cloud.ts"
+import type { flags } from "../cli/config.ts"
+import { randomBytes } from "node:crypto"
+import { serve_tls } from "./serve/tls.ts"
+import { tls_proxy } from "./serve/proxy.ts"
+import { serve_tor } from "./serve/tor.ts"
+
+export type Serve_Handle = { url: URL, close(): Promise<void>, fingerprint?: string }
+export async function serve_command(root: string, flags: flags): Promise<Serve_Handle> {
+    const config = await load_config(root, { file: flags.config_file ? String(flags.config_file) : undefined, overrides: flags.config_overrides ? JSON.parse(String(flags.config_overrides)) : undefined })
+    const host = String(flags.host ?? config.serve.host), port = Number(flags.port ?? config.serve.port), static_only = flags.static ?? config.serve.static
+    if (!Number.isInteger(port) || port < 0 || port > 65535 || !/^[a-zA-Z\d.:-]+$/.test(host)) throw new Error("Invalid serve host or port")
+    const out = output_directory(root, String(flags.out ?? "dist"))
+    if (!existsSync(join(out, ".jazu_output.json"))) show(await run_build(root, flags, false))
+    const certificate = flags.cert ?? config.serve.cert, key = flags.key ?? config.serve.key
+    const onion = typeof flags.tor === "string" ? flags.tor : config.serve.onion
+    const tls = certificate || key || flags.https ? await serve_tls(root, host, certificate ? String(certificate) : undefined, key ? String(key) : undefined, onion) : undefined
+    const proxy_token = tls ? randomBytes(32).toString("hex") : undefined
+    const backend_host = tls ? "127.0.0.1" : host, backend_port = tls ? 0 : port
+    let backend: Serve_Handle
+    if (!static_only) backend = await cloud_serve(root, out, config, backend_host, backend_port, { proxy_token, onion })
+    else {
+        const server = serve(out, backend_port, backend_host)
+        if (!server.listening) await once(server, "listening")
+        backend = { url: new URL(`http://${backend_host === "0.0.0.0" ? "127.0.0.1" : backend_host === "::" ? "[::1]" : backend_host.includes(":") ? `[${backend_host}]` : backend_host}:${(server.address() as { port: number }).port}`), close: () => new Promise(resolve => { server.close(() => resolve()); server.closeAllConnections() }) }
+    }
+    let proxy: Awaited<ReturnType<typeof tls_proxy>> | undefined, tor: Awaited<ReturnType<typeof serve_tor>> | undefined
+    try {
+        if (tls) { proxy = await tls_proxy(backend.url, host, port, tls, proxy_token!); console.log(`LAN certificate SHA-256: ${tls.fingerprint}`) }
+        if (onion) tor = await serve_tor(root, onion, backend.url)
+        const url = proxy?.url ?? backend.url
+        console.log(`Website ready at ${url.origin}`)
+        return { url, ...(tls ? { fingerprint: tls.fingerprint } : {}), async close() { await tor?.close(); await proxy?.close(); await backend.close() } }
+    } catch (error) { await tor?.close(); await proxy?.close(); await backend.close(); throw error }
+}

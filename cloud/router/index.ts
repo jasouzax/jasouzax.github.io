@@ -8,6 +8,7 @@ import { repository_route } from "../repo/front.ts"
 import { type Work_Env } from "../api/work.ts"
 import { type Server_Env } from "../api/server.ts"
 import { render_server_page, server_page_path } from "../render/page.ts"
+import { local_request } from "./local.ts"
 export { Realtime_Hub } from "../room/room.ts"
 export { Server_Hub } from "../hub/hub.ts"
 
@@ -28,6 +29,8 @@ export type worker_env = Work_Env & Server_Env & {
     ORIGIN_HMAC_SECRET?: string
     ACCESS_CLIENT_ID?: string
     ACCESS_CLIENT_SECRET?: string
+    LOCAL_HOSTS?: string
+    LOCAL_PROXY_TOKEN?: string
     ASSETS?: { get(key: string, options?: { range: Headers, onlyIf: Headers }): Promise<object_result | null> }
     REGISTRY?: { get(key: string): Promise<string | null> }
 }
@@ -36,6 +39,7 @@ export type worker_context = { waitUntil(promise: Promise<unknown>): void }
 // Oversized website assets and Git packs share the static R2 transport, including ranges and conditional reads.
 
 export async function route(request: Request, env: worker_env, upstream: fetcher = fetch, context?: worker_context): Promise<Response> {
+    request = local_request(request, env.LOCAL_PROXY_TOKEN)
     const url = new URL(request.url)
     let path: string
     try { path = decodeURIComponent(url.pathname) } catch { return api_error("bad_path", "Invalid URL encoding", 400) }

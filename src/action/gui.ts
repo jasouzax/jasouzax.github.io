@@ -4,15 +4,17 @@ import { createRequire } from "node:module"
 import { once } from "node:events"
 import { fileURLToPath } from "node:url"
 import { build_gui } from "../gui/build.ts"
-import { serve_command } from "../step/serve.ts"
+import { static_serve_command } from "./serve/static.ts"
 import type { flags } from "../cli/config.ts"
 
 export async function gui_command(root: string, flags: flags, args: string[], ready: () => void = () => {}): Promise<void> {
     const directory = await build_gui(root)
-    const server = flags.serve_url ? undefined : await serve_command(root, { ...flags, host: "127.0.0.1", port: "0" })
+    const server = flags.serve_url ? undefined : await static_serve_command(root, { ...flags, host: "127.0.0.1", port: "0" })
     if (server && !server.listening) await once(server, "listening")
     const origin = flags.serve_url ? String(flags.serve_url) : `http://127.0.0.1:${(server!.address() as { port: number }).port}`
     const env: NodeJS.ProcessEnv = { ...process.env, JAZU_GUI_PROCESS: "1", JAZU_GUI_RUNTIME: directory, JAZU_APP_URL: `${origin}/desk` }
+    delete env.JAZU_TLS_FINGERPRINT
+    if (flags.tls_fingerprint) env.JAZU_TLS_FINGERPRINT = String(flags.tls_fingerprint)
     delete env.ELECTRON_RUN_AS_NODE; delete env.JAZU_PROCESS_WORKER
     const executable = process.versions.electron ? process.execPath : createRequire(import.meta.url)("electron") as string
     const child = spawn(executable, [fileURLToPath(new URL("../main.ts", import.meta.url)), ...args], { cwd: root, env, stdio: ["ignore", "inherit", "inherit", "ipc"], windowsHide: true })
