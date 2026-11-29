@@ -3,7 +3,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { build } from "esbuild"
 import { Miniflare, convertV4MiniflareOptions } from "miniflare"
-import { public_status_route } from "../../../server/render/status.ts"
+import { public_status_route } from "../../../src/server/render/status.ts"
 import { verify_origin } from "../../../shared/sign.ts"
 
 test("workerd serves fresh and cached public HTML through the real Durable Object", async () => {

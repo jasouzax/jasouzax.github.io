@@ -41,10 +41,7 @@ export async function run_action(request: Action_Request, invocation: Invocation
     }
     if (request.action === "cloud") { await (await import("../action/cloud.ts")).cloud_command(root, flags); return }
     if (request.action === "node") {
-        if (request.modifiers.some(word => ["new", "go", "disable", "update"].includes(word))) throw new Error("Node management is awaiting its component implementation")
-        const server = (await import("../../server/main.ts")).start_listener(root, flags)
-        if (!server.listening) await once(server, "listening")
-        ready(); return
+        await (await import("../action/node.ts")).node_command(root, flags, request.modifiers, ready); return
     }
     if (request.action === "gui") { await (await import("../action/gui.ts")).gui_command(root, flags, invocation.electron_args, ready); return }
     if (request.action === "build" && flags.extension) { (await import("../step/ext.ts")).ext_command(root); return }

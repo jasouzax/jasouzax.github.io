@@ -1,4 +1,4 @@
-import { personal } from "../../server/container.ts"
+import { personal } from "../../src/server/container.ts"
 import { spawn, spawnSync } from "node:child_process"
 import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"

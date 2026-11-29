@@ -5,6 +5,7 @@ try {
     const { register } = await import("tsx/esm/api")
     register({ tsconfig: fileURLToPath(new URL("../tsconfig.json", import.meta.url)) })
     if (process.env.JAZU_GUI_PROCESS === "1" && process.versions.electron && process.type === "browser") (await import("./gui/main.ts")).launch_gui(process.env.JAZU_APP_URL!, process.env.JAZU_GUI_RUNTIME!)
+    else if (process.env.JAZU_NODE_PROCESS === "1" && process.versions.electron && process.type === "browser") (await import("./server/browser/main.ts")).launch_browser()
     else if (process.env.JAZU_PROCESS_WORKER === "1" && process.channel) await import("./cli/worker.ts")
     else await (await import("./cli/run.ts")).run_cli(process.argv.slice(2))
 } catch (error) {

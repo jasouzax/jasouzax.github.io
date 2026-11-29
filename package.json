@@ -36,7 +36,7 @@
     "push:keys": "node --import tsx src/tools/push_keys.ts",
     "test:pwa:browser": "playwright test --config tests/pwa_browser.config.ts",
     "node": "node --env-file=.env src/main.ts node",
-    "server": "npm --prefix server start",
+    "server": "node src/main.ts node browser",
     "extension:install": "node extension/host/install.ts",
     "extension:uninstall": "node extension/host/install.ts --uninstall",
     "test:engine": "node --import tsx --test tests/engine/**/*.test.ts",
@@ -72,13 +72,15 @@
     "saxes": "^6.0.0",
     "selfsigned": "5.5.0",
     "svgpath": "^2.6.0",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "ws": "8.23.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
     "@types/fontkit": "^2.0.9",
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^26.6.5",
+    "@types/ws": "8.18.2",
     "fontkit": "^2.0.4",
     "linkedom": "^0.18.15",
     "prettier": "^3.9.10",

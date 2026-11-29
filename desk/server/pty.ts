@@ -1,5 +1,5 @@
 /*
- * One real shell of the Pi over the owner's link: the page side of the agent's terminal channel (server/terminal/pty_channel.ts).
+ * One real shell of the Pi over the owner's link: the page side of the agent's terminal channel (src/server/terminal/pty_channel.ts).
  *
  * Entities
  *   open_pty_session   sends pty_open, turns pty_out bytes (base64) into text, reports pty_exit / pty_err / a lost link through `exit`
