@@ -41,6 +41,7 @@ test("config language dictionaries and XML language variants follow the migratio
     assert(!Array.isArray(config.languages))
     assert(!existsSync("tools"))
     const model = load_site(process.cwd(), config, new_diagnostics(), new Date("2026-11-05"))
+    assert.deepEqual(model.diag.errors, [], "authored repository content follows the tag vocabularies")
     assert.equal(ui_text(model, "en", "home"), config.languages.en.home)
     assert.equal(ui_text(model, "missing", "home"), config.languages.en.home)
     for (const page of model.pages) {
