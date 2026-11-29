@@ -114,9 +114,10 @@ variable "google_client_secret" {
   default   = ""
 }
 
-variable "google_admin_email" {
+variable "google_admin_sub" {
+  sensitive = true
   type    = string
-  default = "jason@jasouza.com"
+  default = ""
 }
 
 variable "work_migrations_enabled" {
@@ -127,7 +128,7 @@ variable "work_migrations_enabled" {
 
 variable "work_owner_email" {
   type    = string
-  default = "jason@jasouza.com"
+  default = ""
 }
 
 variable "compatibility_date" {
@@ -169,8 +170,9 @@ variable "server_agent_secret" {
   sensitive = true
 }
 
-variable "server_owner_emails" {
-  type        = string
-  default     = null
-  description = "Comma-separated e-mails allowed to open the real Pi desk; null means the Google admin e-mail only."
+
+variable "owner_claim_hash" {
+  type = string
+  sensitive = true
+  default = ""
 }

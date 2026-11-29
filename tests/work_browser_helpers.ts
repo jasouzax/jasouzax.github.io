@@ -13,14 +13,14 @@ export function sql(command: string): void {
 }
 export function reset(): void {
     testcase++
-    sql("DELETE FROM push_receipts; DELETE FROM push_subscriptions; DELETE FROM realtime_outbox; DELETE FROM realtime_limits; DELETE FROM last_signed_in; DELETE FROM unstored_keys; DELETE FROM work_key_promotions; DELETE FROM work_messages; DELETE FROM work_rooms; DELETE FROM work_owner_keys; DELETE FROM work_key_files; DELETE FROM auth_google_grants; DELETE FROM auth_sessions; DELETE FROM auth_owner; DELETE FROM auth_profiles; DELETE FROM auth_users; DELETE FROM work_guests;")
+    sql("DELETE FROM push_receipts; DELETE FROM push_subscriptions; DELETE FROM realtime_outbox; DELETE FROM realtime_limits; DELETE FROM last_signed_in; DELETE FROM unstored_keys; DELETE FROM work_key_promotions; DELETE FROM work_messages; DELETE FROM work_rooms; DELETE FROM work_owner_keys; DELETE FROM work_key_files; DELETE FROM auth_google_grants; DELETE FROM auth_sessions; DELETE FROM auth_owner; DELETE FROM auth_owner_claims; DELETE FROM auth_profiles; DELETE FROM auth_users; DELETE FROM work_guests;")
     drive_files.clear()
     denied_drive.clear(); failed_uploads.clear()
 }
-export async function account(context: BrowserContext, email: string, owner = false): Promise<void> {
+export async function account(context: BrowserContext, email: string, owner = false, verified = true): Promise<void> {
     const token = randomBytes(32).toString("base64url"), subject = "browser-" + createHash("sha256").update(`${email}:${testcase}`).digest("hex").slice(0, 24)
     const hash = createHash("sha256").update(token).digest("hex"), now = Date.now()
-    sql(`INSERT OR IGNORE INTO auth_users VALUES ('${subject}', '${email}', 'Browser test', ${now}); INSERT INTO auth_sessions VALUES ('${hash}', '${subject}', ${now}, ${now}); INSERT OR REPLACE INTO auth_profiles VALUES ('${subject}', 'https://lh3.googleusercontent.com/browser-avatar-${owner ? 'owner' : 'client'}'); ${owner ? `INSERT OR IGNORE INTO auth_owner VALUES (1, '${subject}');` : ""}`)
+    sql(`INSERT OR IGNORE INTO auth_users VALUES ('${subject}', '${email}', 'Browser test', ${now}); INSERT INTO auth_sessions VALUES ('${hash}', '${subject}', ${now}, ${now}); INSERT OR REPLACE INTO auth_profiles VALUES ('${subject}', 'https://lh3.googleusercontent.com/browser-avatar-${owner ? 'owner' : 'client'}'); ${owner ? `INSERT OR IGNORE INTO auth_owner_claims VALUES (1, '${subject}', 'synthetic-browser-claim'); ${verified ? `INSERT OR IGNORE INTO auth_passkeys VALUES ('${subject}-primary', '${subject}', 'public', 0, '[]', 'Primary', ${now}), ('${subject}-backup', '${subject}', 'public', 0, '[]', 'Backup', ${now}); INSERT INTO auth_stepups VALUES ('${hash}', ${now});` : ''}` : ""}`)
     await context.addCookies([{ name: "__Host-jazu_session", value: token, url: "https://localhost:8787/", secure: true, httpOnly: true, sameSite: "Lax" }])
     accounts.set(context, email)
     if (!drive_files.has(email)) drive_files.set(email, new Map())

@@ -28,6 +28,7 @@ export async function read_access(request: Request, env: Work_Env): Promise<Auth
     try {
         const { payload } = await jwtVerify(token, secret, { algorithms: ["HS256"], typ: "JWT", issuer: new URL(request.url).origin, audience: "jazu-session", maxTokenAge: access_lifetime, requiredClaims: ["exp", "iat", "sub", "sid", "email", "name", "role"] })
         if (payload.sid !== await auth_hash(refresh) || typeof payload.sub !== "string" || !payload.sub || typeof payload.email !== "string" || typeof payload.name !== "string" || !["owner", "client"].includes(String(payload.role))) return null
+        if (payload.role === "owner" || payload.step_up === true) return null // Owner authority always consults current D1 proof and the subject override.
         return { subject: payload.sub, email: payload.email, name: payload.name, picture: google_picture(payload.picture), role: payload.role as "owner" | "client", csrf: await auth_hash(`csrf\n${refresh}`), ...(payload.step_up === true ? { step_up: true } : {}) }
     } catch { return null }
 }

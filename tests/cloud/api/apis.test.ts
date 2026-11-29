@@ -6,7 +6,7 @@ import { verify_origin } from "../../../shared/sign.ts"
 import type { worker_env } from "../../../cloud/router/index.ts"
 
 function fixture(owner = true, locked = false): worker_env {
-    return { DOMAIN: "example.com", PAGES_ORIGIN: "https://pages.example.com", PERSONAL_ORIGIN: "https://personal-server.example.com", ORIGIN_HMAC_SECRET: "k".repeat(40), DB: { prepare() { return { bind() { return this }, async first<T>() { return { subject: "owner", email: "owner@example.com", name: "Owner", owner_subject: owner ? "owner" : null, last_seen: Date.now(), passkey_count: locked ? 1 : 0, stepup_verified: null } as T }, async all<T>() { return { results: [] as T[] } }, async run() {} } } } }
+    return { GOOGLE_ADMIN_SUB: owner ? "owner" : "another-subject", DOMAIN: "example.com", PAGES_ORIGIN: "https://pages.example.com", PERSONAL_ORIGIN: "https://personal-server.example.com", ORIGIN_HMAC_SECRET: "k".repeat(40), DB: { prepare() { return { bind() { return this }, async first<T>() { return { subject: "owner", email: "owner@example.com", name: "Owner", last_seen: Date.now(), passkey_count: 2, stepup_verified: locked ? null : Date.now() } as T }, async all<T>() { return { results: [] as T[] } }, async run() {} } } } }
 }
 test("API administration requires a current owner, CSRF on writes and bounded explicit commands", async () => {
     const env = fixture(), token = "r".repeat(43), cookie = `__Host-jazu_session=${token}`, csrf = await auth_hash(`csrf\n${token}`)

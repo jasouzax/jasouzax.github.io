@@ -53,8 +53,16 @@ export async function run_action(request: Action_Request, invocation: Invocation
     }
     throw new Error(`${request.action} is awaiting its component implementation`)
 }
-export async function run_cli(args: string[]): Promise<void> {
+export function resolve_invocation(args: string[]): Invocation {
     const invocation = parse_cli(args)
+    if (!invocation.actions.length && invocation.env.GOOGLE_ADMIN_SUB && Object.keys(invocation.env).length === 1) {
+        invocation.actions.push({ action: "cloud", modifiers: ["force"], operands: [], values: { reset_owner: "true" } })
+        invocation.options.cli = true
+    }
+    return invocation
+}
+export async function run_cli(args: string[]): Promise<void> {
+    const invocation = resolve_invocation(args)
     const graph = process_graph(invocation)
     if (invocation.options.plan) {
         console.log(JSON.stringify({ actions: invocation.actions.map(request => ({ action: request.action, modifiers: request.modifiers })), processes: graph.map(node => ({ id: node.id, label: node.label, action: node.request.action, kind: node.kind, needs: node.needs, target: node.target })) }, null, 2)); return

@@ -4,10 +4,10 @@
  * Entities
  *   server_route    /api/_/server (public status), /api/_/server/ws (owner's page), /api/_/server/agent (the Pi)
  *   gateway_route   /api/{name}/... for APIs that scripts on the Pi publish
- *   is_owner        the signed-in session belongs to an allowed owner e-mail
+ *   is_owner        the signed-in session has verified subject-based owner authority
  *
  * Responsibilities
- *   Owner = Jazu's own session (read_session) whose verified Google e-mail is in SERVER_OWNER_EMAILS (default GOOGLE_ADMIN_EMAIL). Decided here, never in the object.
+ *   Owner = Jazu's own subject-based session after mandatory passkey proof. Decided here, never in the object.
  *   The agent proves itself with the HMAC of cloud/security/headers.ts (SERVER_AGENT_SECRET); replays are refused.
  *   The public status is cached at the edge for a minute, so visitors cost the Durable Object nothing beyond one refresh a minute.
  *   Gateway requests never carry the session cookie to a script and a script's reply can never set a cookie or run as the site (CSP sandbox).
@@ -21,7 +21,7 @@ import { api_error, verify_origin } from "../security/headers.ts"
 import type { Work_Env } from "./work.ts"
 
 export type Hub_Namespace = { idFromName(name: string): unknown, get(id: unknown): { fetch(request: Request): Promise<Response> } }
-export type Server_Env = Work_Env & { SERVER_HUB?: Hub_Namespace, SERVER_AGENT_SECRET?: string, SERVER_OWNER_EMAILS?: string }
+export type Server_Env = Work_Env & { SERVER_HUB?: Hub_Namespace, SERVER_AGENT_SECRET?: string }
 export type Edge_Cache = { match(request: Request): Promise<Response | undefined>, put(request: Request, response: Response): Promise<void> }
 
 const seen_nonces = new Map<string, number>()
@@ -32,15 +32,11 @@ const forwarded_request_headers = ["accept", "accept-language", "content-type", 
 // Reply headers a script may set; `set-cookie` is deliberately absent
 const allowed_reply_headers = ["content-type", "content-disposition", "location", "cache-control", "etag", "last-modified", "allow", "content-language"]
 
-export function owner_emails(env: Server_Env): string[] {
-    return (env.SERVER_OWNER_EMAILS ?? env.GOOGLE_ADMIN_EMAIL ?? "").split(",").map(email => email.trim().toLowerCase()).filter(Boolean)
-}
-
 export async function is_owner(request: Request, env: Server_Env): Promise<boolean> {
     // No cookie, no D1 read: strangers never cost a query
     if (!request.headers.get("cookie")?.includes("jazu_session=")) return false
     const session = await read_session(request, env).catch(() => null)
-    return Boolean(session && !session.passkey_pending && owner_emails(env).includes(session.email.toLowerCase()))
+    return Boolean(session?.role === "owner" && !session.passkey_pending)
 }
 
 function hub_of(env: Server_Env) {

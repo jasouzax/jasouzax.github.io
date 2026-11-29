@@ -33,6 +33,10 @@ async function fixture() {
         const token = random(), now = Date.now()
         await db.prepare("INSERT OR IGNORE INTO auth_users VALUES (?, ?, 'Test', ?)").bind(subject, `${subject}@example.com`, now).run()
         await db.prepare("INSERT INTO auth_sessions VALUES (?, ?, ?, ?)").bind(await auth_hash(token), subject, now, now).run()
+        if (["owner", "passkey-owner"].includes(subject)) {
+            for (const id of ["primary", "backup"]) await db.prepare("INSERT OR IGNORE INTO auth_passkeys VALUES (?,?,'public',0,'[]','Test',?)").bind(`${subject}-${id}`, subject, now).run()
+            await db.prepare("INSERT INTO auth_stepups VALUES (?,?)").bind(await auth_hash(token), now).run()
+        }
         return { cookie: `__Host-jazu_session=${token}`, token, csrf: await auth_hash(`csrf\n${token}`) }
     }
     const connect = async (cookie: string, origin = "https://example.com") => runtime.dispatchFetch("https://example.com/api/_/realtime", { headers: { upgrade: "websocket", origin, cookie } })
@@ -69,7 +73,7 @@ test("WebSocket messages commit ciphertext before fanout, recover cursors, isola
     const f = await fixture()
     try {
         const owner = await f.session("owner"), client = await f.session("client"), stranger = await f.session("stranger")
-        await f.db.prepare("INSERT INTO auth_owner VALUES (1,'owner')").run()
+        await f.db.prepare("INSERT INTO auth_owner_claims VALUES (1,'owner','synthetic-digest')").run()
         const api = (path: string, who: typeof owner, body: unknown) => f.runtime.dispatchFetch(`https://example.com${path}`, { method: "POST", headers: { origin: "https://example.com", cookie: who.cookie, "content-type": "application/json", "x-jazu-work": "1", "x-jazu-csrf": who.csrf }, body: JSON.stringify(body) })
         const pair = await generate_owner_key(), published = await (await api("/api/_/work/owner-key", owner, { public_jwk: pair.public_jwk })).json() as any
         const conversation = crypto.randomUUID(), key = random()
@@ -123,14 +127,14 @@ test("realtime owner authority uses the same passkey proof as HTTP, including an
     const f = await fixture()
     try {
         const owner = await f.session("passkey-owner"), client = await f.session("passkey-client")
-        await f.db.prepare("INSERT INTO auth_owner VALUES (1,'passkey-owner')").run()
+        await f.db.prepare("INSERT INTO auth_owner_claims VALUES (1,'passkey-owner','synthetic-digest')").run()
         const api = (path: string, who: typeof owner, body: unknown) => f.runtime.dispatchFetch(`https://example.com${path}`, { method: "POST", headers: { origin: "https://example.com", cookie: who.cookie, "content-type": "application/json", "x-jazu-work": "1", "x-jazu-csrf": who.csrf }, body: JSON.stringify(body) })
         const pair = await generate_owner_key(), published = await (await api("/api/_/work/owner-key", owner, { public_jwk: pair.public_jwk })).json() as any
         const conversation = crypto.randomUUID(), key = random()
         assert.equal((await api("/api/_/work/rooms", client, { id: conversation, key_id: published.key_id, owner_wrap: await wrap_room_key(key, pair.public_jwk, conversation) })).status, 201)
         const ws = (await f.connect(owner.cookie)).webSocket!; ws.accept()
         const events = stream(ws); await events.wait(value => value.type === "ready")
-        await f.db.prepare("INSERT INTO auth_passkeys VALUES ('test-key','passkey-owner','public',0,'[]','Test',?)").bind(Date.now()).run()
+        await f.db.prepare("DELETE FROM auth_stepups WHERE session_hash = ?").bind(await auth_hash(owner.token)).run()
         assert.ok((await events.command({ type: "watch", conversation, after: 0 })).error)
         await f.db.prepare("INSERT INTO auth_stepups VALUES (?,?)").bind(await auth_hash(owner.token), Date.now()).run()
         assert.equal((await events.command({ type: "watch", conversation, after: 0 })).error, undefined)
@@ -142,7 +146,7 @@ test("concurrent conversations on one socket retain every subscription", async (
     const f = await fixture()
     try {
         const owner = await f.session("owner"), first = await f.session("first"), second = await f.session("second")
-        await f.db.prepare("INSERT INTO auth_owner VALUES (1,'owner')").run()
+        await f.db.prepare("INSERT INTO auth_owner_claims VALUES (1,'owner','synthetic-digest')").run()
         const api = (path: string, who: typeof owner, body: unknown) => f.runtime.dispatchFetch(`https://example.com${path}`, { method: "POST", headers: { origin: "https://example.com", cookie: who.cookie, "content-type": "application/json", "x-jazu-work": "1", "x-jazu-csrf": who.csrf }, body: JSON.stringify(body) })
         const pair = await generate_owner_key(), published = await (await api("/api/_/work/owner-key", owner, { public_jwk: pair.public_jwk })).json() as any
         const rooms = await Promise.all([first, second].map(async who => {

@@ -22,7 +22,8 @@ export type Work_Env = {
     WORK_OWNER_EMAIL?: string
     GOOGLE_CLIENT_ID?: string
     GOOGLE_CLIENT_SECRET?: string
-    GOOGLE_ADMIN_EMAIL?: string
+    GOOGLE_ADMIN_SUB?: string
+    OWNER_CLAIM_HASH?: string
     AUTH_JWT_SECRET?: string
     WORK_FALLBACK_KEY?: string
     VAPID_PUBLIC_KEY?: string

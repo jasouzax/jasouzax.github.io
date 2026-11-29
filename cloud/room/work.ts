@@ -3,19 +3,20 @@ import { work_route, type Work_Env, type Work_Message } from "../api/work.ts"
 import type { Auth_Session } from "../api/auth.ts"
 import { realtime_call } from "./bus.ts"
 import type { Realtime_Channel } from "./channels.ts"
+import { owner_subject } from "../api/auth/owner.ts"
 export type Realtime_Actor = { session: Auth_Session | null, guest_id: number | null, csrf: string }
 type Room = { id: string, google_subject: string | null, guest_id: number | null, email: string, revoked: number }
 export async function work_peers(env: Work_Env, conversation: string) {
     const room = await env.DB!.prepare("SELECT id, google_subject, guest_id, email, revoked FROM work_rooms WHERE id = ? AND owner_wrap IS NOT NULL").bind(conversation).first<Room>()
-    const owner = await env.DB!.prepare("SELECT subject FROM auth_owner WHERE id = 1").first<{ subject: string }>()
+    const owner = await owner_subject(env)
     if (!room || !owner) throw new Error("Conversation unavailable")
-    return { room, owner: `a:${owner.subject}`, client: room.google_subject ? `a:${room.google_subject}` : room.guest_id !== null ? `g:${room.guest_id}` : null }
+    return { room, owner: `a:${owner}`, client: room.google_subject ? `a:${room.google_subject}` : room.guest_id !== null ? `g:${room.guest_id}` : null }
 }
 export async function work_access(env: Work_Env, actor: Realtime_Actor, conversation: string, origin: string) {
     if (conversation === "owner" && actor.session?.role !== "owner") {
-        const owner = await env.DB!.prepare("SELECT subject FROM auth_owner WHERE id = 1").first<{ subject: string }>()
+        const owner = await owner_subject(env)
         if (!owner) throw new Error("The owner has not connected yet")
-        return { target: `a:${owner.subject}` }
+        return { target: `a:${owner}` }
     }
     if (!/^[a-f0-9-]{36}$/i.test(conversation)) throw new Error("Invalid conversation")
     const response = await work_route(new Request(`${origin}/api/_/work/rooms/${conversation}`), env, { actor })

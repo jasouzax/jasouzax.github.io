@@ -15,7 +15,7 @@ test("edge callback exchanges tokens, verifies identity, sets a session and refu
     let id_token = ""
     const runtime = new Miniflare(convertV4MiniflareOptions({
         modules: true, script: bundle.outputFiles[0].text, compatibilityDate: "2026-11-04",
-        bindings: { GOOGLE_CLIENT_ID: "test.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "synthetic-secret", GOOGLE_ADMIN_EMAIL: "jason@jasouza.com", AUTH_JWT_SECRET: "synthetic-runtime-key-that-is-at-least-32-characters" },
+        bindings: { GOOGLE_CLIENT_ID: "test.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "synthetic-secret", GOOGLE_ADMIN_SUB: "synthetic-owner", AUTH_JWT_SECRET: "synthetic-runtime-key-that-is-at-least-32-characters" },
         d1Databases: ["DB"],
         outboundService: async request => {
             if (request.url === "https://www.googleapis.com/oauth2/v3/certs") return Response.json({ keys: [jwk] })
@@ -28,7 +28,7 @@ test("edge callback exchanges tokens, verifies identity, sets a session and refu
     }))
     try {
         const db = await runtime.getD1Database("DB")
-        for (const file of ["0002_work_chat.sql", "0003_google_auth.sql", "0004_guest_messaging.sql", "0005_profile_images.sql", "0006_unstored_keys.sql", "0007_realtime.sql", "0008_push.sql", "0009_passkeys.sql"]) {
+        for (const file of ["0002_work_chat.sql", "0003_google_auth.sql", "0004_guest_messaging.sql", "0005_profile_images.sql", "0006_unstored_keys.sql", "0007_realtime.sql", "0008_push.sql", "0009_passkeys.sql", "0010_owner_subject.sql"]) {
             // D1 exec accepts one SQL statement per line.
             await db.exec(readFileSync(`cloud/db/migrations/${file}`, "utf8").replace(/--[^\n]*/g, "").split(";").map(sql => sql.trim().replace(/\s+/g, " ")).filter(Boolean).join(";\n"))
         }
@@ -50,11 +50,11 @@ test("edge callback exchanges tokens, verifies identity, sets a session and refu
         assert.equal(callback.headers.get("location"), null)
         const cookie = callback.headers.getSetCookie().find(value => value.startsWith("__Host-jazu_session="))!.split(";")[0]
         const session = await runtime.dispatchFetch("https://staging.example.com/api/_/session", { headers: { cookie } })
-        assert.deepEqual((await session.json() as any).user, { email: "jason@jasouza.com", name: "Owner", picture: "", role: "owner" })
+        assert.deepEqual((await session.json() as any).user, { email: "jason@jasouza.com", name: "Owner", picture: "", role: "client", step_up: true })
         const access = callback.headers.getSetCookie().find(value => value.startsWith("__Host-jazu_access="))!.split(";")[0]
         const cached = await runtime.dispatchFetch("https://staging.example.com/api/_/session", { headers: { cookie: `${cookie}; ${access}` } })
         const data = await cached.json() as any
-        assert.equal(data.user.role, "owner")
+        assert.equal(data.user.role, "client"); assert.equal(data.user.step_up, true)
         await db.prepare("DELETE FROM auth_sessions").run()
         const logout = await runtime.dispatchFetch("https://staging.example.com/api/_/auth/logout", { method: "POST", headers: { cookie: `${cookie}; ${access}`, origin: "https://staging.example.com", "x-jazu-csrf": data.csrf, "x-jazu-work": "1" } })
         assert.equal(logout.status, 403, "revoked refresh credentials cannot perform sensitive actions with a cached JWT")
