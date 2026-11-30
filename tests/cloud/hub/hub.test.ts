@@ -13,7 +13,7 @@ class Fake {
     closed: number | null = null
     send(data: string | Uint8Array) { this.sent.push(data) }
     close(code?: number) { this.readyState = 3; this.closed = code ?? 1000 }
-    serializeAttachment(value: unknown) { this.attachment = value }
+    serializeAttachment(value: unknown) { assert(Buffer.byteLength(JSON.stringify(value)) < 2048, "Cloudflare attachment limit"); this.attachment = value }
     deserializeAttachment() { return this.attachment as any }
     json(): any[] { return this.sent.filter(item => typeof item === "string").map(item => JSON.parse(item as string)) }
 }
@@ -284,7 +284,20 @@ test("an API id has one live publisher and conflicts identify its holder", async
     const publish = (socket: Fake) => hub.webSocketMessage(socket as any, JSON.stringify({ t: "api_set", apis: [{ name: "counter", public: true }] }))
     await publish(a.socket); await publish(b.socket)
     assert.match(b.socket.json().findLast(item => item.t === "registration_error").message, /counter.*alpha/)
-    assert.deepEqual((b.socket.deserializeAttachment() as any).apis, [])
+    assert.equal(b.socket.deserializeAttachment().apis, undefined)
     a.socket.close(); await hub.webSocketClose(a.socket as any); await publish(b.socket)
-    assert.equal((b.socket.deserializeAttachment() as any).apis[0].name, "counter")
+    assert.equal((await answered(hub, b, gateway(hub, call({ name: "counter" })))).status, 200)
+})
+
+
+test("large endpoint lists survive hibernation without exceeding socket attachment limits", async () => {
+    const { hub, connect, ctx, store } = setup(), agent = await connect("agent")
+    const apis = Array.from({ length: 200 }, (_, i) => ({ name: `endpoint-${i}-${"x".repeat(40)}`, public: true }))
+    await hub.webSocketMessage(agent.socket as any, JSON.stringify({ t: "api_set", apis }))
+    assert(Buffer.byteLength(JSON.stringify(agent.socket.deserializeAttachment())) < 512)
+    const resumed = new Server_Hub(ctx as any, {})
+    const response = await answered(resumed, agent, gateway(resumed, call({ name: apis[199].name })))
+    assert.equal(response.status, 200)
+    agent.socket.close(); await resumed.webSocketClose(agent.socket as any)
+    assert.equal([...store.keys()].some(key => key.startsWith("node-apis:")), false)
 })
