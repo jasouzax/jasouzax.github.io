@@ -14,6 +14,8 @@ import { serve_tls } from "../../../src/action/serve/tls.ts"
 import { tls_proxy } from "../../../src/action/serve/proxy.ts"
 import { tor_configuration, serve_tor } from "../../../src/action/serve/tor.ts"
 import { local_request, local_host } from "../../../cloud/router/local.ts"
+import { execFileSync } from "node:child_process"
+import { hash_token } from "../../../src/server/config/repositories.ts"
 
 function fixture() {
     const root = mkdtempSync(join(tmpdir(), "jazu-serve-")), out = join(root, "dist")
@@ -121,6 +123,37 @@ test("local cloud owns offline files and a durable child-process API supervisor"
         const restored = await (await dispatch("/api/local-test/v1/")).json() as any
         assert.equal(restored.data.count, 2)
     } finally { socket?.close(); await server?.close(); f.close() }
+})
+
+test("local repositories keep private history and smart HTTP behind local owner sessions or configured tokens", { timeout: 60000 }, async () => {
+    const f = fixture(), seed = join(f.root, "seed"), state = join(f.root, ".server/serve"), repository = join(state, "repos/private-test.git")
+    mkdirSync(seed); mkdirSync(join(state, "repos"), { recursive: true })
+    const git = (args: string[], cwd = seed) => execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] })
+    git(["init", "-b", "staging"]); writeFileSync(join(seed, "private.txt"), "Confidential local fixture")
+    git(["add", "."]); git(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "commit", "-m", "feat(fixture): add confidential content"])
+    git(["clone", "--bare", seed, repository])
+    const token = "synthetic-local-repository-token"
+    writeFileSync(join(state, "server.json"), JSON.stringify({ repos_dir: join(state, "repos"), state_dir: join(state, "pipeline"), site: { project: "private-test", dir: seed, branch: "staging" }, projects: { "private-test": { path: repository, visibility: "private", active: false } }, collaborators: { reader: { role: "read", token_hash: hash_token(token) } } }))
+    const identity = { subject: "host:1001", username: "local-owner", email: "local-owner@localhost", name: "Local owner" }
+    let server: Awaited<ReturnType<typeof cloud_serve>> | undefined
+    try {
+        server = await cloud_serve(f.root, f.out, resolve_config({ base_url: "https://example.com" }), "127.0.0.1", 0, { identity, verify_password: async () => true })
+        const dispatch = (path: string, init?: RequestInit) => server!.miniflare.dispatchFetch(`https://localhost${path}`, init as any)
+        const base = "/api/_/repo/private-test"
+        assert.equal((await dispatch(`${base}/_/log?ref=staging`)).status, 404)
+        assert.equal((await dispatch(`${base}/info/refs?service=git-upload-pack`)).status, 401)
+        assert.equal((await dispatch(`${base}/info/refs?service=git-upload-pack`, { headers: { authorization: `Basic ${Buffer.from(`reader:${token}`).toString("base64")}` } })).status, 200)
+        const login = await dispatch("/api/_/auth/host", { method: "POST", headers: { origin: "https://localhost", "content-type": "application/json", "x-jazu-work": "1" }, body: JSON.stringify({ username: identity.username, password: "synthetic" }) })
+        const cookie = login.headers.get("set-cookie")!.split(";")[0]
+        const history = await dispatch(`${base}/_/log?ref=staging`, { headers: { cookie } })
+        assert.equal(history.status, 200); assert.equal((await history.json() as any).commits.length, 1)
+        const blob = await dispatch(`${base}/_/blob?ref=staging&path=private.txt`, { headers: { cookie } })
+        assert.equal(await blob.text(), "Confidential local fixture")
+        const discovery = await dispatch(`${base}/info/refs?service=git-upload-pack`, { headers: { cookie } })
+        assert.equal(discovery.status, 200); assert.match(discovery.headers.get("content-type")!, /git-upload-pack-advertisement/)
+        assert.equal((await dispatch(`${base}/git-receive-pack`, { method: "POST", headers: { cookie }, body: "synthetic" })).status, 403)
+        assert(!readFileSync(join(state, "server.json"), "utf8").includes("jazu-local-owner"), "ephemeral owner access must not alter configured tokens")
+    } finally { await server?.close(); f.close() }
 })
 
 test("TLS reuses a matched certificate, proxies bodies and reconstructs only authenticated local HTTPS origins", { timeout: 10000 }, async () => {

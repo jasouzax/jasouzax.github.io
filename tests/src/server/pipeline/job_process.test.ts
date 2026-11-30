@@ -8,10 +8,32 @@ import { load_server_config, repository_path } from "../../../../src/server/conf
 import { sync_repositories } from "../../../../src/server/repo/git/hooks.ts"
 import { enqueue, pending } from "../../../../src/server/pipeline/queue.ts"
 import { list_runs, start_runner } from "../../../../src/server/pipeline/runner.ts"
-import { listener_fingerprint, listener_updated } from "../../../../src/server/pipeline/job_process.ts"
+import { listener_fingerprint, listener_updated, run_job_process } from "../../../../src/server/pipeline/job_process.ts"
 import { parse_xml } from "../../../../shared/content/xml.ts"
 import { validate_roots } from "../../../../shared/content/schema.ts"
 import { new_diagnostics } from "../../../../shared/diag.ts"
+import { tmpdir } from "node:os"
+
+test("an installed local pipeline worker cancels without requiring a source checkout in the authored site", { timeout: 15000 }, async () => {
+    const root = mkdtempSync(join(tmpdir(), "jazu-local-pipeline-")), runtime = join(root, "runtime"), site = join(root, "site")
+    mkdirSync(join(runtime, "src/server/pipeline"), { recursive: true }); mkdirSync(site)
+    writeFileSync(join(runtime, "src/server/pipeline/job_main.ts"), "for await (const part of process.stdin) {} console.log('local-worker-ready'); setInterval(() => {}, 1000)")
+    const file = join(root, "server.json")
+    writeFileSync(file, JSON.stringify({ site: { project: "local", dir: site, branch: "staging" } }))
+    const config = load_server_config(file), controller = new AbortController()
+    let ready!: () => void
+    const started = new Promise<void>(resolve => { ready = resolve })
+    let output = ""
+    const job = { id: "local-job", queued_at: Date.now(), kind: "push" as const, project: "local", ref: "refs/heads/staging", commit: "a".repeat(40) }
+    const record = { ...job, state: "running" as const, steps: [] }
+    const task = run_job_process(config, job, record, text => { output += text; if (output.includes("local-worker-ready")) ready() }, {}, { directory: runtime, signal: controller.signal })
+    try {
+        await started
+        controller.abort()
+        await assert.rejects(task, /Engine worker exited/)
+        assert(!existsSync(join(site, "src")))
+    } finally { controller.abort(); await task.catch(() => {}); rmSync(root, { recursive: true, force: true, maxRetries: 3 }) }
+})
 
 function git(dir: string, ...args: string[]): string {
     return execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim()

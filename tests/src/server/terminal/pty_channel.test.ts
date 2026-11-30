@@ -1,4 +1,7 @@
 import { join } from "node:path"
+import { tmpdir } from "node:os"
+import { fileURLToPath } from "node:url"
+import { terminal_helper } from "../../../../src/action/serve/terminal.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { Pty_Channel, max_sessions } from "../../../../src/server/terminal/pty_channel.ts"
@@ -65,9 +68,10 @@ test("at most eight shells, and duplicate ids are refused", () => {
 
 test("a real shell on a real pty echoes input and reports its exit", { skip: (() => { try { pick_backend(); return false } catch { return "no pty backend" } })() }, async () => {
     let output = ""
+    const windows = process.platform === "win32", helper = await terminal_helper(process.cwd())
     const done = new Promise<number>(resolve => {
-        const session = open_pty({ cols: 80, rows: 24, cwd: "/tmp", shell: "/bin/sh", env: { ...process.env, TERM: "dumb" }, backend: pick_backend(), shim: new URL("../assets/pty_shim.py", import.meta.url).pathname }, { on_data: chunk => { output += chunk.toString() }, on_exit: resolve })
-        session.write(Buffer.from("echo jazu-$((20+22))\nexit 3\n"))
+        const session = open_pty({ cols: 80, rows: 24, cwd: tmpdir(), shell: windows ? process.env.COMSPEC! : "/bin/sh", env: { ...process.env, TERM: "dumb", JAZU_TEST_NUMBER: "42" }, backend: pick_backend(), helper, shim: fileURLToPath(new URL("../../../../src/server/assets/pty_shim.py", import.meta.url)) }, { on_data: chunk => { output += chunk.toString() }, on_exit: resolve })
+        session.write(Buffer.from(windows ? "echo jazu-%JAZU_TEST_NUMBER%\rexit /b 3\r" : "echo jazu-$((20+22))\nexit 3\n"))
     })
     assert.equal(await done, 3)
     assert.match(output, /jazu-42/)

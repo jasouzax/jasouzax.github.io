@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url"
 
 export type Pty_Backend = "python" | "script" | "conpty"
 
-export type Pty_Options = { cols: number, rows: number, cwd: string, shell: string, env: NodeJS.ProcessEnv, backend: Pty_Backend, helper?: string }
+export type Pty_Options = { cols: number, rows: number, cwd: string, shell: string, shell_args?: string[], env: NodeJS.ProcessEnv, backend: Pty_Backend, helper?: string, shim?: string }
 
 export type Pty_Events = { on_data: (chunk: Buffer) => void, on_exit: (code: number) => void }
 
@@ -52,9 +52,9 @@ function quote(word: string): string {
 function launch(options: Pty_Options): ChildProcess {
     if (options.backend === "conpty") return spawn(options.helper ?? join(dirname(shim), "pty_win.exe"), [String(options.cols), String(options.rows), options.shell], {cwd:options.cwd,env:options.env,stdio:["pipe","pipe","pipe"],windowsHide:true})
     const spawn_options = { cwd: options.cwd, env: options.env, stdio: ["pipe", "pipe", "pipe", "pipe"] as ["pipe", "pipe", "pipe", "pipe"] }
-    if (options.backend === "python") return spawn("python3", [shim, String(options.cols), String(options.rows), options.shell], spawn_options)
+    if (options.backend === "python") return spawn("python3", [options.shim ?? shim, String(options.cols), String(options.rows), options.shell, ...(options.shell_args ?? ["-i"])], spawn_options)
     // script cannot be resized later; the size is applied once, before the shell takes over
-    const command = `stty cols ${options.cols} rows ${options.rows} 2>/dev/null; exec ${quote(options.shell)} -i`
+    const command = `stty cols ${options.cols} rows ${options.rows} 2>/dev/null; exec ${[options.shell, ...(options.shell_args ?? ["-i"])].map(quote).join(" ")}`
     return spawn("script", ["-qefc", command, "/dev/null"], spawn_options)
 }
 

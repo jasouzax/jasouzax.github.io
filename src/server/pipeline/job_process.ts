@@ -66,8 +66,9 @@ async function stage_engine(config: Server_Config, commit: string, log: Log): Pr
     return dir
 }
 
-function worker(dir: string, mode: string, payload: unknown, env: NodeJS.ProcessEnv, log: Log): Promise<string> {
+function worker(dir: string, mode: string, payload: unknown, env: NodeJS.ProcessEnv, log: Log, signal?: AbortSignal): Promise<string> {
     return new Promise((resolve, reject) => {
+        if (signal?.aborted) { reject(new Error("Engine worker cancelled")); return }
         if (process.versions.electron) env.ELECTRON_RUN_AS_NODE = "1"
         const child = spawn(process.execPath, [join(dir, "src/server/pipeline/job_main.ts"), mode], { cwd: dir, env, windowsHide: true, detached: process.platform !== "win32", stdio: ["pipe", "pipe", "pipe"] })
         child.stdout.setEncoding("utf8")
@@ -78,21 +79,23 @@ function worker(dir: string, mode: string, payload: unknown, env: NodeJS.Process
         const kill_tree = () => {
             try {
                 if (process.platform !== "win32" && child.pid) process.kill(-child.pid, "SIGKILL")
-                else child.kill("SIGKILL")
+                else if (child.pid && child.exitCode === null) { const killer = spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" }); killer.on("error", () => child.kill("SIGKILL")) }
             } catch { /* The process group has already exited. */ }
         }
         const timer = setTimeout(kill_tree, mode === "run" ? 6 * 60 * 60 * 1000 : 30000)
+        signal?.addEventListener("abort", kill_tree, { once: true })
         child.stdout.on("data", chunk => {
             if (mode !== "run") output = (output + chunk).slice(-4 * 1024 * 1024)
             else log(chunk.toString())
         })
         child.stderr.on("data", chunk => { error_tail = (error_tail + chunk).slice(-4000); log(chunk.toString()) })
         child.stdin.on("error", () => {})
-        child.on("error", error => { clearTimeout(timer); reject(error) })
+        child.on("error", error => { clearTimeout(timer); signal?.removeEventListener("abort", kill_tree); reject(error) })
         // Descendants can keep stdout open after a worker crashes; terminate them on exit, before close.
         child.on("exit", kill_tree)
         child.on("close", code => {
             clearTimeout(timer)
+            signal?.removeEventListener("abort", kill_tree)
             kill_tree()
             if (code === 0) resolve(output)
             else reject(new Error(`Engine worker exited ${code}: ${error_tail}`))
@@ -101,18 +104,18 @@ function worker(dir: string, mode: string, payload: unknown, env: NodeJS.Process
     })
 }
 
-export async function fresh_catalog(config: Server_Config): Promise<Server_Config> {
-    const output = await worker(config.site.dir, "catalog", { file: config.file, legacy: JSON.parse(process.env.JAZU_REPOSITORIES_JSON ?? "{}") }, child_environment(config), () => {})
+export async function fresh_catalog(config: Server_Config, runtime?: { directory: string, signal?: AbortSignal }): Promise<Server_Config> {
+    const output = await worker(runtime?.directory ?? config.site.dir, "catalog", { file: config.file, legacy: JSON.parse(process.env.JAZU_REPOSITORIES_JSON ?? "{}") }, child_environment(config), () => {}, runtime?.signal)
     return JSON.parse(output)
 }
 
-export async function run_job_process(config: Server_Config, job: Job, record: Run_Record, log: Log, server_env: NodeJS.ProcessEnv): Promise<void> {
-    const dir = job.project === config.site.project && job.commit ? await stage_engine(config, job.commit, log) : config.site.dir
+export async function run_job_process(config: Server_Config, job: Job, record: Run_Record, log: Log, server_env: NodeJS.ProcessEnv, runtime?: { directory: string, signal?: AbortSignal }): Promise<void> {
+    const dir = runtime?.directory ?? (job.project === config.site.project && job.commit ? await stage_engine(config, job.commit, log) : config.site.dir)
     const env = { ...child_environment(config), HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK, JAZU_REPOSITORIES_JSON: process.env.JAZU_REPOSITORIES_JSON, ...server_env }
     if (project_branches(config, job.project).length > 1) {
-        const capabilities = JSON.parse(await worker(dir, "capabilities", {}, child_environment(config), log))
+        const capabilities = JSON.parse(await worker(dir, "capabilities", {}, child_environment(config), log, runtime?.signal))
         if (capabilities.branch_pipelines !== true) throw new Error("Engine worker lacks branch pipeline support; merge the staging feature into this branch before deploying it")
     }
-    await worker(dir, "run", { config, job, record, catalog_dir: dir }, env, log)
+    await worker(dir, "run", { config, job, record, catalog_dir: runtime ? config.site.dir : dir }, env, log, runtime?.signal)
     Object.assign(record, JSON.parse(readFileSync(join(config.state_dir, "runs", `${job.id}.json`), "utf8")))
 }

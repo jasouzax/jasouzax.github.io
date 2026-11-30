@@ -12,7 +12,7 @@
  *   Opens only the account's own shell, in a folder that exists; the page never supplies a command.
  */
 import { existsSync, statSync } from "fs"
-import { basename, dirname, join } from "path"
+import { basename, dirname, join, delimiter, isAbsolute } from "path"
 import { userInfo } from "os"
 import type { Agent_Message, Client_Message, Relayed, Routed } from "../../../shared/protocol/wire.ts"
 import { from_base64, to_base64 } from "../../../shared/protocol/codec.ts"
@@ -33,6 +33,7 @@ export type Pty_Channel_Options = {
     backend?: Pty_Backend
     shell?: string
     home?: string
+    helper?: string
 }
 
 type Pty_Message = Relayed<Extract<Client_Message, { t: "pty_open" | "pty_input" | "pty_resize" | "pty_close" }>>
@@ -40,6 +41,7 @@ type Pty_Message = Relayed<Extract<Client_Message, { t: "pty_open" | "pty_input"
 const clamp = (value: unknown, low: number, high: number, fallback: number) => Number.isInteger(value) ? Math.max(low, Math.min(value as number, high)) : fallback
 
 function pick_shell(): string {
+    if (process.platform === "win32") return [...(process.env.PATH ?? "").split(delimiter).map(directory => join(directory, "pwsh.exe")), join(process.env.SYSTEMROOT ?? "C:\\Windows", "System32/WindowsPowerShell/v1.0/powershell.exe"), process.env.COMSPEC].find((shell): shell is string => Boolean(shell) && existsSync(shell!)) ?? "C:\\Windows\\System32\\cmd.exe"
     return [process.env.SHELL, userInfo().shell, "/bin/bash", "/bin/sh"].find(shell => shell && existsSync(shell)) ?? "/bin/sh"
 }
 
@@ -84,8 +86,9 @@ export class Pty_Channel {
         if (this.#sessions.size >= max_sessions) return fail(`at most ${max_sessions} terminals at once`)
         const shell = this.#options.shell ?? pick_shell()
         const home = this.#options.home ?? userInfo().homedir
-        const cwd = typeof message.cwd === "string" && message.cwd.startsWith("/") && existsSync(message.cwd) && statSync(message.cwd).isDirectory() ? message.cwd : home
+        const cwd = typeof message.cwd === "string" && isAbsolute(message.cwd) && existsSync(message.cwd) && statSync(message.cwd).isDirectory() ? message.cwd : home
         const env = { ...process.env, HOME: home, USER: userInfo().username, LOGNAME: userInfo().username, SHELL: shell, TERM: "xterm-256color", COLORTERM: "truecolor" }
+        for (const name of ["ELECTRON_RUN_AS_NODE", "JAZU_PROCESS_WORKER", "JAZU_GUI_PROCESS", "JAZU_NODE_PROCESS", "JAZU_GUI_RUNTIME", "JAZU_NODE_ROOT", "JAZU_BROWSER_STATE", "JAZU_APP_URL", "JAZU_TLS_FINGERPRINT"]) delete env[name as keyof typeof env]
         const open = this.#options.open ?? open_pty
         const events: Pty_Events = {
             on_data: chunk => this.#output(key, chunk),
@@ -96,7 +99,7 @@ export class Pty_Channel {
         }
         try {
             const shell_args = basename(shell) === "bash" ? ["--rcfile", join(dirname(this.#options.shim), "terminal.bashrc"), "-i"] : undefined
-            const session = open({ shell_args, cols: clamp(message.cols, 1, 500, 80), rows: clamp(message.rows, 1, 300, 24), cwd, shell, env, backend: this.#options.backend ?? pick_backend(), shim: this.#options.shim }, events)
+            const session = open({ shell_args, cols: clamp(message.cols, 1, 500, 80), rows: clamp(message.rows, 1, 300, 24), cwd, shell, env, backend: this.#options.backend ?? pick_backend(), shim: this.#options.shim, helper: this.#options.helper }, events)
             this.#sessions.set(key, { session, peer, id, paused: false })
         } catch (error) {
             fail(error instanceof Error ? error.message : "could not start a shell")

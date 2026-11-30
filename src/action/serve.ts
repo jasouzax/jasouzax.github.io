@@ -26,7 +26,7 @@ export async function serve_command(root: string, flags: flags): Promise<Serve_H
     const proxy_token = tls ? randomBytes(32).toString("hex") : undefined
     const backend_host = tls ? "127.0.0.1" : host, backend_port = tls ? 0 : port
     let backend: Serve_Handle
-    if (!static_only) backend = await cloud_serve(root, out, config, backend_host, backend_port, { proxy_token, onion })
+    if (!static_only) backend = await cloud_serve(root, out, config, backend_host, backend_port, { proxy_token, onion, browser: true })
     else {
         const server = serve(out, backend_port, backend_host)
         if (!server.listening) await once(server, "listening")
