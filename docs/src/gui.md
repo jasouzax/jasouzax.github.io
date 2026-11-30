@@ -15,3 +15,5 @@ Remote web pages have no desktop preload or host bridge. Their web contents are 
 Use the desktop terminal to run the same `jazu node go NAME` / `jazu node update NAME` commands as in a normal terminal, from your authored workspace. Each controlling device needs its own private SSH configuration; it is not part of the executable or the browser profile.
 
 Validation: `npm run test:app` runs the graphical checks sequentially because they use desktop focus/clipboard state. `tests/src/gui/browser.test.ts` checks address rules and English/Japanese labels without Electron. The graphical browser check uses local HTTP fixtures, verifies navigation/profile persistence and confirms that web pages cannot obtain the native host bridge.
+
+See [native platform integration](gui/native.md) for filesystem confinement, PTY prerequisites, window-manager/audio adapters, kiosk options and the remaining platform limitations.
