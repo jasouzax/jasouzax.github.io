@@ -41,6 +41,8 @@ Staging runs `repo`, `pipeline`, `api` and `browser`, with Xvfb for its Electron
 
 Only declared node/local-cloud credentials enter the container. Publishing credentials are passed only when the pipeline role is enabled; SSH entries never enter it. Use the staging cloud credential profile so experimental publishing does not use production's agent identity. The staging pipeline builds/publishes Pages/R2 inside the container. Worker/Terraform infrastructure updates remain separate.
 
+A fresh container renders its LAN site before its browser role reports readiness. Updates allow approximately ten minutes for this cold startup on small hosts, retaining the previous container until the signed identity and readiness checks pass. Script service startup has an approximately two-minute readiness budget after its build completes.
+
 ## First installation / migration
 
 Routine updates do not clone an absent installation or silently replace an unrelated service. After the owner promotes the implementation to `master`, provision the two separate checkouts on the Pi:
