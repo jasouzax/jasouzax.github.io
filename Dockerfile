@@ -29,6 +29,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 1000 jazu && useradd --uid 1000 --gid 1000 --create-home jazu
 COPY --from=terraform /bin/terraform /usr/local/bin/terraform
+COPY --from=executable /usr/local/bin/node /usr/local/bin/node
 WORKDIR /opt/jazu
 COPY --from=executable /layers/00/ ./
 COPY --from=executable /layers/01/ ./
@@ -52,7 +53,6 @@ COPY --from=executable /layers/18/ ./
 COPY --from=executable /layers/19/ ./
 COPY --chmod=0755 src/tools/container/xvfb-run.sh /usr/local/bin/xvfb-run
 RUN ln -s /opt/jazu/jazu /usr/local/bin/jazu \
-    && ln -sf /opt/jazu/runtime/jazu-runtime /usr/local/bin/node \
     && chown root:root runtime/chrome-sandbox && chmod 4755 runtime/chrome-sandbox \
     && mkdir -p /site/code/.server && chown -R jazu:jazu /site
 USER jazu
