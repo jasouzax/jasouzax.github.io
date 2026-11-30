@@ -10,6 +10,8 @@ WorkingDirectory=/home/jason/jazu-master
 Environment=PATH=/home/jason/.local/bin:/usr/local/bin:/usr/bin:/bin
 Environment=JAZU_NODE_ID=personal
 Environment=SERVER_ROOT=/
+Environment=JAZU_ENGINE_BRANCH=master
+Environment=JAZU_SERVER_CONFIG=/home/jason/jazu-master/.server/server.json
 EnvironmentFile=/home/jason/.config/jazu/production-cloud.env
 EnvironmentFile=/home/jason/.config/jazu/production-agent.env
 ExecStart=/home/jason/.local/bin/node src/main.ts node --config /home/jason/jazu-master/.server/node-site.json
