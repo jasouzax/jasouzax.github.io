@@ -1,131 +1,53 @@
 # Staging on the personal server
 
-The implementation is project-independent: each `<project>` can declare multiple `<pipeline branch="...">` entries. The first is primary. Jazu declares `master` for `jasouza.com` and `staging` for `staging.jasouza.com`. Both use the same Pi deployment checkout; CI and runtime staging retain their existing reusable isolated workspaces, with no Git worktrees per branch.
+Jazu uses separate node installations on the Pi. Production is the `master` script checkout at `/home/jason/jazu-master`, supervised by `jazu-node.service`. Staging's host checkout at `/home/jason/jazu-staging` builds the `jazu-node-staging` Docker container. Its runtime checkout, pipeline, browser profile and state are in Docker named volumes. See [managed node updates](src/action/node.md) for installation, isolation and rollback details.
 
-This guide applies **after reviewing and merging `feature/listener-isolation` with `git merge --no-ff`**. These instructions provision a separate Pages project, Worker and R2 bucket. No production infrastructure needs replacement. New resources have not been provisioned by the feature branch itself.
+| Environment | Website | Node tunnel origin | Pi listener |
+|---|---|---|---|
+| Production | `jasouza.com` | `personal-server.jasouza.com` | `127.0.0.1:8788` |
+| Staging | `staging.jasouza.com` | `staging-server.jasouza.com` | `127.0.0.1:8789` |
 
-## 1. Merge and push master on your laptop
+Production also serves the independent static website to the LAN at `http://192.168.1.22:8080`. Cloudflare databases and cloud authentication remain separate. Staging's local website is available only on Pi loopback port 8081.
 
-```sh
-git switch master
-git merge --no-ff feature/listener-isolation
-git push origin master
-```
+## Routine node updates
 
-Do not publish the staging branch yet. Configure its hosting before enabling its first deployment. If staging already exists, stop the node before pushing this merge so it cannot start a staging deployment during setup.
-
-## 2. Install the merged code on the Pi
+From a controlling checkout with its existing private SSH configuration:
 
 ```sh
-ssh jason@192.168.1.22
-sudo systemctl stop jazu-node
-export PATH="$HOME/.local/bin:$PATH"
-cd ~/jasouzax.github.io
-git status --short
+node src/main.ts node go personal
+node src/main.ts node update personal
+node src/main.ts node go staging
+node src/main.ts node update staging
 ```
 
-Resolve any tracked edits before continuing. Keep `.env`, `server.json`, ignored `build/` and `content/media/`, and `/home/jason/.local/state/jazu` in place. Then:
+The owner promotes production releases to `master`; the updater fetches and fast-forwards the selected branch. Production refuses staging engine jobs. Do not switch the production checkout to staging. Staging's experimental commands run inside its container without host directory or Docker socket mounts.
+
+On the Pi, inspect the deployments with:
 
 ```sh
-git switch master
-git pull --ff-only origin master
-npm ci --no-audit --no-fund
-node --version
+systemctl status jazu-node
+journalctl -u jazu-node -n 50 --no-pager
+docker ps --filter name=jazu-node-staging
+docker logs --tail 50 jazu-node-staging
 ```
 
-Use Node 22.18+ (the service already uses the Node under `~/.local/bin`). `server.json` should retain `site.project: "jazu"`, `site.dir: "/home/jason/jasouzax.github.io"` and `site.branch: "master"`. No second project/path entry is needed. The XML pipelines select and switch the checked-out branch; an old `site.checkout_branch: "master"` override does not pin a project with multiple pipelines to master.
+Production's public runtime sidecar is `.server/node-site.json`; its private repository/API configuration is `.server/server.json`, with persistent repositories and state under `.server/`. Existing host environment profiles are under `/home/jason/.config/jazu/`, mode 0600. The source service has full Pi filesystem access as user `jason`; root operations still require sudo. Its node updater has permission only for the configured service's start/stop/restart operations.
 
-## 3. Provision staging hosting with Terraform
+Unique data from retired browser containers is retained under `/home/jason/.local/share/jazu/legacy/`. These are recovery data, not active deployments. Never remove the active production `.server/`, staging Docker volumes, private profiles or Terraform state when cleaning build caches.
 
-Install Terraform 1.7+ on the machine that will own staging state (normally the Pi). After `npm ci`, run from the repository root:
+## Staging cloud infrastructure
+
+The standalone Terraform root `cloud/infra/staging` owns staging Pages, Worker, R2, D1, custom domain and route. Its default `personal_origin` is `https://staging-server.jasouza.com`. Keep any existing `PERSONAL_ORIGIN` or `TF_VAR_personal_origin` override consistent with that address. Production retains its own origin and credentials.
+
+Run from the machine owning the existing staging Terraform state, using its private staging environment:
 
 ```sh
 npm run tf:staging -- plan
 npm run tf:staging -- apply
 ```
 
-The setup command bundles `cloud/router/index.ts` into `.cache/staging-infra/worker.js`, initializes the standalone root at `cloud/infra/staging/`, and runs Terraform. Review the plan and approve the apply. It provisions:
+Preserve/import existing resources before applying. Do not initialize a second independent state for resources already owned elsewhere. The state contains secrets and must remain private. `TF_VAR_*` inputs take precedence over the existing environment aliases; see [the infrastructure root guide](../cloud/infra/staging/README.md) for bindings, imports and migrations.
 
-- Pages project `jazu-staging`, with production branch `staging`.
-- R2 bucket `jazu-staging-assets`.
-- The `staging.jasouza.com` Pages custom-domain association and a proxied DNS CNAME.
-- Worker `jazu_staging_router`, its staging route and R2 binding, with workers.dev disabled.
-- `DOMAIN`, the actual allocated Pages origin, public Git discovery and the personal origin bindings.
-- `PROJECT_CLONE_ORIGINS`, generated privately from public XML project `repo` declarations, for provider-first cloning with Pi fallback.
-- The existing `ORIGIN_HMAC_SECRET`, `ACCESS_CLIENT_ID` and `ACCESS_CLIENT_SECRET` as Worker secrets.
+Worker infrastructure updates are separate from static Pages/R2 publishing. A node update does not apply Terraform or database migrations. Existing deployments must preserve Durable Objects, D1 data, signing keys and secret bindings when adjusting the node origin.
 
-No dashboard domain registration or separate Wrangler secret upload is needed. Terraform reads the allocated Pages hostname directly, including any Cloudflare-added suffix. TLS/domain activation can take time; the site receives its first static content when staging CI runs.
-
-The command loads the existing private `.env`. `TF_VAR_*` inputs take precedence over aliases:
-
-| Terraform input | Existing .env alias |
-|---|---|
-| `account_id` | `CLOUDFLARE_ACCOUNT_ID` |
-| `zone_id` | `CLOUDFLARE_ZONE_ID` |
-| `origin_hmac_secret` | `ORIGIN_HMAC_SECRET`, then `HMAC_SECRET` |
-| `access_client_id` | `ACCESS_CLIENT_ID` |
-| `access_client_secret` | `ACCESS_CLIENT_SECRET` |
-| `personal_origin` | `PERSONAL_ORIGIN` (optional) |
-
-`CLOUDFLARE_API_TOKEN` authenticates the provider. It needs account Pages/R2/Workers Scripts edit access and zone DNS/Workers Routes edit access. The account/zone ids and all three origin secrets are required; Terraform reports missing fields instead of generating mismatched credentials. The secrets must match the existing Pi and Access service token. R2 S3 access keys are unnecessary for this root: CI continues to upload objects with Wrangler and the existing API token.
-
-Staging has its own local state at `cloud/infra/staging/terraform.tfstate`; production's Terraform state is never loaded. Keep this state private and backed up on one provisioning machine; it contains Worker secrets. Secrets are passed through the child environment, not command arguments or generated var-files. State, local tfvars and saved plans are git-ignored. Commit the provider lock file. Optional resource overrides belong in `cloud/infra/staging/terraform.tfvars` (see its example); update the XML publish targets too if changing project/bucket/branch names.
-
-For details, local validation, existing-resource imports and state ownership, see [cloud/infra/staging/README.md](../cloud/infra/staging/README.md). If the earlier manual commands already created staging resources, import them before applying. The standalone root has no production imports and no production resource dependencies.
-
-Terraform owns the staging Worker after setup. To publish routing code/binding/secret changes, run the same plan/apply commands again. `cloud/infra/wrangler/staging.jsonc` remains a dry-run/reference configuration; avoid deploying over the Terraform-managed Worker with Wrangler. The XML pipeline still publishes static Pages/R2 output independently of infrastructure.
-
-## 4. Start the listener
-
-```sh
-node --env-file=.env src/main.ts server sync
-sudo systemctl start jazu-node
-systemctl is-active jazu-node cloudflared
-journalctl -u jazu-node -n 40 --no-pager
-```
-
-Keep the service's `Restart=on-failure` setting. The initial install needs this restart; later accepted engine runtime changes request a restart automatically after their job completes. A nonexistent upstream staging branch stays idle without a sync error.
-
-## 5. Create or update staging from the merged master
-
-On your laptop, for a new branch:
-
-```sh
-git switch -c staging master
-git push -u origin staging
-```
-
-For an existing staging branch, merge the new master into it and resolve conflicts before pushing:
-
-```sh
-git switch staging
-git merge --no-ff master
-git push origin staging
-```
-
-This merge is required: an older engine worker without branch pipeline support is rejected before deployment. Keep both pipeline declarations in the same order on both branches. Later experimental commits can be pushed either to GitHub's staging branch or with your existing owner token to `https://jasouza.com/projects/jazu` using `git push personal staging`. No new Git credential is required; write-role collaborator tokens cannot deploy staging directly.
-
-## 6. Verify and operate
-
-After the next poll (normally within 60 seconds) and CI/build:
-
-```sh
-cd ~/jasouzax.github.io
-export PATH="$HOME/.local/bin:$PATH"
-node --env-file=.env src/main.ts server status --project jazu --branch staging
-git branch --show-current
-curl -I https://staging.jasouza.com
-curl 'https://jasouza.com/api/_/ci/jazu/runs?branch=staging'
-```
-
-The successful job lists `refs/heads/staging`; the checkout remains on `staging`. The pipeline builds canonical URLs for `https://staging.jasouza.com`, publishes to Pages project `jazu-staging` with branch `staging`, and uploads large assets to bucket `jazu-staging-assets`. It does not publish the primary clone mirror or deploy the production Pages project. The staging site is public; protect the hostname with Cloudflare Access if experiments must be private.
-
-An update to master runs master's pipeline and switches the same checkout back to master. Polling an unchanged master does not switch branches or deploy again. Jobs for different branches are serialized and never supersede one another. CI failure leaves the approved checkout unchanged; dirty files and divergent target branches are refused, never force-reset.
-
-To retry a failed branch job or explicitly select a branch:
-
-```sh
-node --env-file=.env src/main.ts server run --project jazu --branch staging
-```
-
-Logs remain under `/home/jason/.local/state/jazu/runs/`. Primary sync/approval/publication files keep their existing paths; staging state is under `/home/jason/.local/state/jazu/branches/staging/`. One CI workspace and one runtime workspace are reused. Clone requests on the public project URL continue to receive the approved primary branch. When the engine checkout is staging, automatic CD-only production mirror publications are deferred until master next updates (or an explicit master run).
+The Pi tunnel routes the two node hostnames to their respective loopback listeners. A new staging origin also needs its proxied DNS record pointing to that tunnel. `PERSONAL_ORIGIN` on the staging Worker must select the staging hostname; sharing production's origin would route staging API/Git requests to the host service.

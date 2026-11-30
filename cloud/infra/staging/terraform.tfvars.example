@@ -7,5 +7,5 @@
 # staging_assets_bucket_name = "jazu-staging-assets"
 # staging_worker_name = "jazu_staging_router"
 # staging_branch = "staging"
-# personal_origin = "https://personal-server.jasouza.com"
+# personal_origin = "https://staging-server.jasouza.com"
 # Secrets: prefer the existing private .env rather than adding them here.
