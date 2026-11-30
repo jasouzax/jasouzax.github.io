@@ -101,3 +101,19 @@ test("fetch_public_status normalises the answer and rejects an error status", as
     assert.deepEqual(good, { online: true, owner: false, snapshot: { text: "x", taken_at: 5 }, stale: false })
     await assert.rejects(fetch_public_status((async () => new Response("no", { status: 503 })) as typeof fetch))
 })
+
+
+test("switching nodes closes old requests and reconnects with an explicit node query", async () => {
+    const { link, sockets } = harness()
+    link.open(); sockets[0].open(); sockets[0].say({ t: "welcome", node: "home", peer: "old", online: true })
+    sockets[0].say({ t: "servers", selected: "home", servers: [{ id: "home", roles: ["repo"], online: true }, { id: "office", roles: ["browser"], online: true }] })
+    assert.equal(link.servers.length, 2)
+    const pending = link.fs({ op: "stat", path: "/" })
+    link.select_node("office")
+    await assert.rejects(pending, (error: Fs_Error) => error.code === "OFFLINE")
+    assert.equal(sockets[0].readyState, 3); assert.equal(link.online, false)
+    sockets[1].open(); sockets[1].say({ t: "welcome", node: "office", peer: "new", online: true })
+    assert.equal(link.node, "office"); assert.equal(link.peer, "new")
+    assert.throws(() => link.select_node("../../host"), /Invalid/)
+    link.close()
+})

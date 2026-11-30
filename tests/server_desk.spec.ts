@@ -2,7 +2,7 @@ import type { WebSocketRoute } from "@playwright/test"
 import { test, expect, type Page } from "./desk_fixture.ts"
 import type { Window_Info } from "../shared/protocol/wire.ts"
 
-async function owner(page: Page, stale_plugins = false) {
+async function owner(page: Page, stale_plugins = false, multiple_nodes = false) {
     const messages: any[] = []
     let socket: WebSocketRoute
     let script_present = true, script_running = true
@@ -35,9 +35,11 @@ async function owner(page: Page, stale_plugins = false) {
         await route.fulfill({ json: plugins })
     })
     await page.route("**/api/_/server", route => route.fulfill({ json: { online: true, owner: true, stale: false, snapshot: { text: "Test Pi", taken_at: Date.now() } } }))
-    await page.routeWebSocket("**/api/_/server/ws", route => {
+    await page.routeWebSocket("**/api/_/server/ws*", route => {
         socket = route
-        route.send(JSON.stringify({ t: "welcome", peer: "test", online: true }))
+        const node = new URL(route.url()).searchParams.get("node") || "personal"
+        route.send(JSON.stringify({ t: "welcome", peer: "test", node, online: true }))
+        if (multiple_nodes) route.send(JSON.stringify({ t: "servers", selected: node, servers: [{ id: "personal", roles: ["repo", "browser"], online: true }, { id: "office", roles: ["api", "browser"], online: true }] }))
         route.onMessage(raw => {
             if (raw === "ping") return route.send("pong")
             const message = JSON.parse(String(raw)); messages.push(message)
@@ -458,4 +460,18 @@ test("an offline server terminal reports unavailable instead of falling back to 
     await expect(pane.locator('.xterm-rows')).toContainText('The server is offline.')
     expect(wasm).toEqual([])
     await expect(pane.locator('.xterm-rows')).not.toContainText('user@jasouza')
+})
+
+
+test("owner selects another registered server and API controls follow the selected node", async ({ page }) => {
+    const requests: string[] = []
+    await page.route("**/api/_/apis*", route => { requests.push(route.request().url()); return route.fulfill({ json: { data: [] } }) })
+    await owner(page, false, true)
+    await sessions(page)
+    const choice = page.getByRole("combobox", { name: "Server", exact: true })
+    await expect(choice).toBeVisible()
+    await expect(choice).toHaveValue("personal")
+    await choice.selectOption("office")
+    await expect(choice).toHaveValue("office")
+    await expect.poll(() => requests.some(url => new URL(url).searchParams.get("node") === "office")).toBe(true)
 })

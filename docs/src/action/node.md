@@ -63,3 +63,10 @@ The configured `~/.config/jazu/{production,staging}-{cloud,agent}.env` paths can
 Stop the old containers that own the production listener/browser connection only at cutover, after preparing its source checkout, data paths and service. Then run `node update home`, verify the LAN and production link, and run `node update staging`. Retain the old containers for manual recovery. Switch staging's Tunnel origin only after the new staging node is ready. Check both sites and their node/CI pages before retiring old containers.
 
 An update does not merge or push branches. The owner manages `master`. `node update home` uses the current remote `master`; `node update staging` uses remote `staging`. Cloudflare Worker changes use the reviewed infrastructure workflow and its existing Terraform state.
+
+
+## Live node selection
+
+Each node signs its ID and selected roles in its Worker upgrade URL. The Hub keeps that registration in its hibernating socket attachment. Duplicate node IDs, exclusive role conflicts and duplicate published API IDs are refused with the holder's name. Nodes never replace one another silently.
+
+The owner's Sessions panel lists connected nodes. Selecting one reconnects the tab with an explicit node ID, rejects pending filesystem calls and ends its old terminal sessions. File operations, automation state, targeted answers and binary feeds stay with that node; an offline selection never falls through to another machine. API supervisor controls use the deployment-authored `NODE_ORIGINS` map and refuse unknown selections. Terraform generates that public map for configured nodes; the staging root maps `staging` to its isolated origin. These controls do not yet provide logical role-owned union mounts or the Network terminal commands.

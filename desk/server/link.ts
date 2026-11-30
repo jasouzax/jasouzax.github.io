@@ -1,3 +1,4 @@
+import { node_id } from "../../shared/protocol/nodes.ts"
 /*
  * The page's connection to the Pi through the Server_Hub Durable Object (wire contract: shared/protocol/wire.ts).
  *
@@ -53,6 +54,8 @@ export function default_socket_url(location_like: { protocol: string, host: stri
 }
 
 export class Server_Link {
+    node = ""
+    servers: { id: string, roles: string[], online: boolean }[] = []
     peer = ""
     // whether the Pi's agent is connected to the hub (not whether this socket is open)
     online = false
@@ -101,6 +104,15 @@ export class Server_Link {
         this.#socket = null
         socket?.close()
         this.#lose("The connection was closed")
+    }
+
+    select_node(id: string): void {
+        if (!node_id(id)) throw new Error("Invalid server selection")
+        if (id === this.node) return
+        this.close()
+        const url = new URL(this.#options.url); url.searchParams.set("node", id)
+        this.#options.url = url.href; this.node = id
+        this.open()
     }
 
     send(message: Client_Message): boolean {
@@ -177,7 +189,8 @@ export class Server_Link {
 
     #dispatch(message: { t: string, [key: string]: unknown }): void {
         switch (message.t) {
-            case "welcome": this.peer = String(message.peer ?? ""); this.#set_state(true, Boolean(message.online)); break
+            case "servers": this.servers = Array.isArray(message.servers) ? message.servers.filter((item: any) => item && typeof item.id === "string" && node_id(item.id) && Array.isArray(item.roles)) as typeof this.servers : []; this.node = typeof message.selected === "string" ? message.selected : this.node; break
+            case "welcome": this.node = typeof message.node === "string" ? message.node : this.node || "personal"; this.peer = String(message.peer ?? ""); this.#set_state(true, Boolean(message.online)); break
             case "status": this.#set_state(this.connected, Boolean(message.online)); break
             case "fs_ok": case "fs_err": {
                 const id = Number(message.id)
@@ -195,6 +208,6 @@ export class Server_Link {
 }
 
 const hub_and_agent_types: ReadonlySet<string> = new Set([
-    "welcome", "status", "fs_ok", "fs_err", "pty_out", "pty_exit", "pty_err", "auto_state", "auto_logs", "auto_log", "auto_status", "auto_deleted", "auto_logs_cleared", "auto_error",
+    "welcome", "status", "servers", "fs_ok", "fs_err", "pty_out", "pty_exit", "pty_err", "auto_state", "auto_logs", "auto_log", "auto_status", "auto_deleted", "auto_logs_cleared", "auto_error",
     "fastfetch", "windows", "window_added", "window_updated", "window_removed", "window_hover", "clipboard",
 ])

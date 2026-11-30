@@ -25,6 +25,7 @@ export type worker_env = Work_Env & Server_Env & {
     PUBLIC_PROJECTS?: string
     PUBLIC_PROJECTS_MANIFEST?: string
     PROJECT_CLONE_ORIGINS?: string
+    NODE_ORIGINS?: string
     PERSONAL_ORIGIN?: string
     ORIGIN_HMAC_SECRET?: string
     ACCESS_CLIENT_ID?: string

@@ -46,7 +46,7 @@ export interface Link_Options {
     log?: (line: string) => void;
 }
 
-const incoming_types = new Set<string>([...client_message_types, 'viewers', 'peer_gone', 'api_req', 'fastfetch_req']);
+const incoming_types = new Set<string>([...client_message_types, 'viewers', 'peer_gone', 'api_req', 'fastfetch_req', 'registration_error']);
 
 export class Hub_Link {
     readonly #options: Required<Link_Options>;
@@ -163,7 +163,9 @@ export class Hub_Link {
         if (socket !== this.#socket) return;
         this.#last_seen = Date.now();
         if (is_binary || typeof data !== 'string' || data === heartbeat_pong) return;
-        const message = parse_message(data, incoming_types) as Incoming | null;
+        const parsed = parse_message(data, incoming_types);
+        if (parsed?.t === 'registration_error') { this.#options.log(String(parsed.message ?? 'Node registration refused')); return; }
+        const message = parsed as Incoming | null;
         if (!message) return;
         if (message.t === 'viewers') this.#viewers = Math.max(0, Math.floor(Number(message.count)) || 0);
         this.on_message(message);

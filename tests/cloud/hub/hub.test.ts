@@ -275,3 +275,16 @@ test("duplicate identities and exclusive roles are refused without replacing the
     a.socket.close(); await hub.webSocketClose(a.socket as any)
     assert.equal((await connect("agent", { "x-jazu-node": "office", "x-jazu-roles": "people" })).response.status, 200)
 })
+
+
+test("an API id has one live publisher and conflicts identify its holder", async () => {
+    const { hub, connect } = setup()
+    const a = await connect("agent", { "x-jazu-node": "alpha", "x-jazu-roles": "api" })
+    const b = await connect("agent", { "x-jazu-node": "beta", "x-jazu-roles": "api" })
+    const publish = (socket: Fake) => hub.webSocketMessage(socket as any, JSON.stringify({ t: "api_set", apis: [{ name: "counter", public: true }] }))
+    await publish(a.socket); await publish(b.socket)
+    assert.match(b.socket.json().findLast(item => item.t === "registration_error").message, /counter.*alpha/)
+    assert.deepEqual((b.socket.deserializeAttachment() as any).apis, [])
+    a.socket.close(); await hub.webSocketClose(a.socket as any); await publish(b.socket)
+    assert.equal((b.socket.deserializeAttachment() as any).apis[0].name, "counter")
+})

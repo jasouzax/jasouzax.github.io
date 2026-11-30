@@ -242,6 +242,10 @@ export class Server_Hub {
             if (typeof name !== "string" || !api_name_pattern.test(name) || reserved.has(name.toLowerCase()) || apis.some(known => known.name === name)) continue
             apis.push({ name, public: (item as Api_Info).public === true })
         }
+        for (const api of apis) {
+            const holder = this.#agents().find(other => other !== ws && other.deserializeAttachment()?.apis?.some(known => known.name === api.name))
+            if (holder) { send(ws, JSON.stringify({ t: "registration_error", message: `API ${api.name} is held by node ${this.#identity(holder)}` })); return }
+        }
         ws.serializeAttachment({ ...ws.deserializeAttachment(), apis })
         this.#registry_changed()
         await this.#aggregate_apis()
