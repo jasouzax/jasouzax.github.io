@@ -41,8 +41,11 @@ export async function reusable_runtime(root: string, container: string, run: Com
         const result = JSON.parse(await run("docker", ["exec", container, "node", "-e", runtime_check_program(inputs)], root))
         if (result.compatible !== true) return
         const image = (await run("docker", ["inspect", "--format", "{{.Image}}", container], root)).trim()
-        if (!/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]*$/.test(image)) return
-        return image
+        if (!/^sha256:[a-f0-9]{64}$/.test(image)) return
+        // Dockerfile FROM treats a raw sha256 ID as a registry repository. Pin a local tag to that ID.
+        const base = `jazu-runtime-cache:${image.slice(7)}`
+        await run("docker", ["tag", image, base], root)
+        return base
     } catch { return }
 }
 
