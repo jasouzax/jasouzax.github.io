@@ -47,6 +47,40 @@ test("local cloud serves assets and API, applies actual migrations and persists 
         assert.equal(await (await (await server.miniflare.getR2Bucket("ASSETS") as unknown as { put(k: string, v: string): Promise<unknown>, get(k: string): Promise<{ text(): Promise<string> } | null> }).get("fixture"))!.text(), "r2")
     } finally { await server?.close(); f.close() }
 })
+test("local host login requires HTTPS and same-origin intent, persists identity and revokes owner authority", { timeout: 60000 }, async () => {
+    const f = fixture(), config = resolve_config({ base_url: "https://example.com" })
+    const identity = { subject: "host:1001", username: "local-owner", email: "local-owner@localhost", name: "Local owner" }
+    let calls = 0
+    const server = await cloud_serve(f.root, f.out, config, "127.0.0.1", 0, { identity, verify_password: async (username, password) => { calls++; return username === identity.username && password === "synthetic-password" } })
+    const dispatch = (path: string, init?: RequestInit) => server.miniflare.dispatchFetch(`https://localhost${path}`, init as any)
+    const headers = { origin: "https://localhost", "content-type": "application/json", "x-jazu-work": "1" }
+    const body = JSON.stringify({ username: identity.username, password: "synthetic-password", remember: false })
+    try {
+        const discovery = await (await dispatch("/api/_/session")).json() as any
+        assert.equal(discovery.host_login, true); assert.equal(discovery.google_enabled, false); assert.equal(discovery.user, null)
+        assert.equal((await dispatch("/api/_/auth/google/start")).status, 404)
+        assert.equal((await dispatch("/api/_/auth/host", { method: "POST", headers: { ...headers, origin: "https://attacker.example" }, body })).status, 403)
+        assert.equal((await server.miniflare.dispatchFetch("http://localhost/api/_/auth/host", { method: "POST", headers, body })).status, 403)
+        assert.equal(calls, 0)
+        const login = await dispatch("/api/_/auth/host", { method: "POST", headers, body })
+        assert.equal(login.status, 200, await login.clone().text())
+        const raw_cookie = login.headers.get("set-cookie")!
+        assert.match(raw_cookie, /HttpOnly; Secure; SameSite=Lax/); assert(!raw_cookie.includes("Max-Age"))
+        const cookie = raw_cookie.split(";")[0]
+        const session_response = await dispatch("/api/_/session", { headers: { cookie } })
+        const session = await session_response.json() as any
+        assert.deepEqual(session.user, { email: identity.email, name: identity.name, role: "owner" })
+        assert(!session_response.headers.get("set-cookie"), "discovery must retain the chosen session cookie lifetime")
+        assert.equal((await dispatch("/api/_/auth/account/delete", { method: "POST", headers: { ...headers, cookie }, body: "{}" })).status, 404)
+        const logout = await dispatch("/api/_/auth/logout", { method: "POST", headers: { ...headers, cookie, "x-jazu-csrf": session.csrf } })
+        assert.equal(logout.status, 200)
+        assert.equal((await (await dispatch("/api/_/session", { headers: { cookie } })).json() as any).user, null)
+        const remembered = await dispatch("/api/_/auth/host", { method: "POST", headers, body: JSON.stringify({ username: identity.username, password: "synthetic-password", remember: true }) })
+        assert.match(remembered.headers.get("set-cookie")!, /Max-Age=2592000/)
+        assert.equal(calls, 2)
+    } finally { await server.close(); f.close() }
+})
+
 test("TLS reuses a matched certificate, proxies bodies and reconstructs only authenticated local HTTPS origins", { timeout: 10000 }, async () => {
     const f = fixture(), tls = await serve_tls(f.root, "127.0.0.1")
     const backend = createServer(async (incoming, response) => {

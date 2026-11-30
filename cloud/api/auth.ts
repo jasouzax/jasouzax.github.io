@@ -17,6 +17,7 @@ import { session_cookie, session_lifetime as month, cookie, read_cookie } from "
 import { access_cookie, issue_access } from "./auth/jwt.ts"
 import { passkey_route, recent_auth } from "./auth/passkey.ts"
 import { owner_subject, owner_claim } from "./auth/owner.ts"
+import { host_user, host_login } from "./auth/host.ts"
 const flow_cookie = "__Host-jazu_oauth"
 const callback_path = "/api/_/auth/google/callback"
 const google_keys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"))
@@ -43,6 +44,8 @@ export async function read_session_hash(hash: string, env: Work_Env, csrf: strin
     if (!env.DB) return null
     const row = await env.DB.prepare("SELECT u.subject, u.email, u.name, p.picture, s.last_seen, o.subject AS owner_subject, (SELECT count(*) FROM auth_passkeys k WHERE k.subject = u.subject) AS passkey_count, (SELECT verified_at FROM auth_stepups a WHERE a.session_hash = s.token_hash) AS stepup_verified FROM auth_sessions s JOIN auth_users u ON u.subject = s.subject LEFT JOIN auth_profiles p ON p.subject = u.subject LEFT JOIN auth_owner o ON o.subject = u.subject WHERE s.token_hash = ? AND s.last_seen > ?").bind(hash, Date.now() - month).first<Identity & { last_seen: number, owner_subject: string | null, passkey_count: number, stepup_verified: number | null }>()
     if (!row) return null
+    const host = host_user(env)
+    if (host) return row.subject === host.subject ? { subject: host.subject, email: host.email, name: host.name, role: "owner", csrf } : null
     if (row.last_seen < Date.now() - 300000) await env.DB.prepare("UPDATE auth_sessions SET last_seen = ? WHERE token_hash = ?").bind(Date.now(), hash).run()
     const owner = row.subject === await owner_subject(env)
     const pending = (row.passkey_count > 0 || owner) && !row.stepup_verified, locked = owner && (row.passkey_count < 2 || pending)
@@ -71,6 +74,8 @@ export async function verify_google_token(token: string, client: string, nonce: 
 export async function auth_route(request: Request, env: Work_Env, dependencies: Auth_Dependencies = {}): Promise<Response> {
     const url = new URL(request.url)
     if (!env.DB) return api_error("auth_unconfigured", "Sign-in is not configured", 503)
+    if (url.pathname === "/api/_/auth/host") return host_login(request, env)
+    if (host_user(env) && url.pathname !== "/api/_/auth/logout" && url.pathname !== "/api/_/session") return api_error("not_found", "Use the host account login", 404)
     if (url.pathname === "/api/_/auth/owner/claim") return owner_claim(request, env)
     if (url.pathname === "/api/_/auth/passkeys" || url.pathname.startsWith("/api/_/auth/passkeys/")) return passkey_route(request, env)
     if (url.pathname === "/api/_/session") return session_route(request, env)
