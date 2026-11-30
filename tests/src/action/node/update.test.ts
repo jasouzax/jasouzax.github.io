@@ -6,6 +6,7 @@ import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, rmSync, existsSync
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { execFileSync } from "node:child_process"
+import { pathToFileURL } from "node:url"
 import { manage_node, container_args, bootstrap_program, command, type Command } from "../../../../src/action/node/update.ts"
 import type { Node_Config } from "../../../../shared/nodes.ts"
 
@@ -75,12 +76,18 @@ test("staging container has bounded resources, isolated volumes and scoped envir
 test("container bootstrap creates a real Git checkout, preserves state and keeps runtime config out of tracked files",()=>{
     const f=fixture()
     try{
-        writeFileSync(join(f.origin,"config.json"),JSON.stringify({base_url:"https://production.example",servers:[]}));f.git(f.origin,"add",".");f.git(f.origin,"commit","-m","feat: public config")
+        writeFileSync(join(f.origin,"config.json"),JSON.stringify({base_url:"https://production.example",servers:[]}))
+        writeFileSync(join(f.origin,"engine.mjs"),'import {value} from "node-bootstrap-fixture";export default value;')
+        f.git(f.origin,"add",".");f.git(f.origin,"commit","-m","feat: public config")
         const bundle=join(f.root,"source.bundle");f.git(f.origin,"bundle","create",bundle,"refs/heads/master")
-        const site=join(f.root,"site"),programs=join(f.root,"programs");mkdirSync(join(site,".server"),{recursive:true});mkdirSync(programs)
+        const site=join(f.root,"site"),programs=join(f.root,"programs"),modules=join(f.root,"installed-modules");mkdirSync(join(site,".server"),{recursive:true});mkdirSync(programs)
+        mkdirSync(join(modules,"node-bootstrap-fixture"),{recursive:true})
+        writeFileSync(join(modules,"node-bootstrap-fixture/package.json"),JSON.stringify({name:"node-bootstrap-fixture",type:"module",exports:"./index.js"}))
+        writeFileSync(join(modules,"node-bootstrap-fixture/index.js"),'export const value="runtime-linked";')
         writeFileSync(join(site,".server/keep"),"persistent");writeFileSync(join(programs,"public.wasm"),"fixture")
         const node:Node_Config={id:"staging",roles:["repo","pipeline"],serve:{static:true},deployment:{method:"container",directory:"/managed/staging",branch:"master",container:"jazu-staging",origin:"https://staging.example"}}
-        execFileSync(process.execPath,["--input-type=module","-e",bootstrap_program(node,"https://example.com/public.git",{root:site,bundle,checkout:join(f.root,"clone"),programs})],{stdio:"pipe"})
+        execFileSync(process.execPath,["--input-type=module","-e",bootstrap_program(node,"https://example.com/public.git",{root:site,bundle,checkout:join(f.root,"clone"),programs,modules})],{stdio:"pipe"})
+        assert.equal(execFileSync(process.execPath,["--input-type=module","-e",`import value from ${JSON.stringify(pathToFileURL(join(site,"engine.mjs")).href)};console.log(value)`],{encoding:"utf8"}).trim(),"runtime-linked")
         assert.equal(f.git(site,"status","--porcelain","--untracked-files=no"),"")
         assert.equal(JSON.parse(readFileSync(join(site,"config.json"),"utf8")).base_url,"https://production.example")
         assert.equal(JSON.parse(readFileSync(join(site,".server/node-site.json"),"utf8")).base_url,"https://staging.example")
