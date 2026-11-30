@@ -29,11 +29,11 @@ function setup() {
         storage: { get: async (key: string) => store.get(key) as any, put: async (key: string, value: unknown) => { store.set(key, value) }, delete: async (key: string) => store.delete(key) },
     }
     const hub = new Server_Hub(ctx as any, {}, { make_pair: () => { const server = new Fake(); pairs.push(server); return [new Fake() as any, server as any] }, upgrade: () => new Response(null, { status: 200 }), now: () => clock })
-    const connect = async (role: "agent" | "owner") => {
-        const response = await hub.fetch(new Request(`https://hub.internal/connect-${role}`, { headers: { "x-jazu-role": role } }))
+    const connect = async (role: "agent" | "owner", extra: Record<string, string> = {}) => {
+        const response = await hub.fetch(new Request(`https://hub.internal/connect-${role}`, { headers: { "x-jazu-role": role, ...extra } }))
         return { response, socket: pairs.at(-1)! }
     }
-    return { hub, connect, store, tags, advance: (ms: number) => { clock += ms } }
+    return { hub, connect, store, tags, ctx, advance: (ms: number) => { clock += ms } }
 }
 const flush = async () => { for (let i = 0; i < 10; i++) await new Promise(resolve => setImmediate(resolve)) }
 const call = (overrides: object = {}) => ({ name: "sample", method: "GET", path: "x", query: {}, headers: {}, body: "", ip: "1.1.1.1", owner: false, ...overrides })
@@ -97,7 +97,7 @@ test("offline: requests that wait for an answer get an error at once, others are
     const owner = await connect("owner")
     await hub.webSocketMessage(owner.socket as any, JSON.stringify({ t: "fs", id: 9, op: "stat", path: "/" }))
     await hub.webSocketMessage(owner.socket as any, JSON.stringify({ t: "pty_open", id: 2, cols: 80, rows: 24 }))
-    const replies = owner.socket.json().slice(1)
+    const replies = owner.socket.json().filter(item => !["welcome", "servers"].includes(item.t))
     assert.equal(replies[0].t, "fs_err"); assert.equal(replies[0].id, 9)
     assert.equal(replies[1].t, "pty_err")
     for (let i = 0; i < 3; i++) await connect("owner")
@@ -226,4 +226,52 @@ test("public automation script answers through the website router and agent hub"
         await runner.stop("/test.auto.js"); await publish()
         assert.equal((await request("/api/test")).status, 404)
     } finally { await runner.stop("/test.auto.js") }
+})
+
+
+test("multiple nodes retain ownership through hibernation and isolate filesystem, pictures and gateway answers", async () => {
+    const { hub, connect, ctx } = setup()
+    const a = await connect("agent", { "x-jazu-node": "alpha", "x-jazu-roles": "repo,browser,api" })
+    const b = await connect("agent", { "x-jazu-node": "beta", "x-jazu-roles": "api,browser" })
+    assert.equal(a.socket.closed, null)
+    const pageA = await connect("owner", { "x-jazu-node": "alpha" }), pageB = await connect("owner", { "x-jazu-node": "beta" })
+    const resumed = new Server_Hub(ctx as any, {})
+    await resumed.webSocketMessage(pageB.socket as any, JSON.stringify({ t: "fs", id: 72, op: "stat", path: "/", peer: "forged" }))
+    assert.equal(b.socket.json().at(-1).id, 72)
+    assert.equal(a.socket.json().some(item => item.id === 72), false)
+    await resumed.webSocketMessage(pageB.socket as any, JSON.stringify({ t: "feed_watch", id: 4, max_width: 800 }))
+    const packet = Uint8Array.of(1, 0, 0, 0, 4, 8).buffer
+    await resumed.webSocketMessage(a.socket as any, packet)
+    assert.equal(pageB.socket.sent.some(item => typeof item !== "string"), false)
+    await resumed.webSocketMessage(b.socket as any, packet)
+    assert.equal(pageB.socket.sent.filter(item => typeof item !== "string").length, 1)
+    await resumed.webSocketMessage(a.socket as any, JSON.stringify({ t: "fs_ok", id: 72, to: pageB.socket.json()[0].peer, result: { op: "mkdir" } }))
+    assert.equal(pageB.socket.json().some(item => item.t === "fs_ok"), false)
+    await resumed.webSocketMessage(b.socket as any, JSON.stringify({ t: "api_set", apis: [{ name: "beta-api", public: true }] }))
+    const pending = gateway(resumed, call({ name: "beta-api" }))
+    await flush()
+    const request = b.socket.json().findLast(item => item.t === "api_req")
+    let settled = false; void pending.then(() => { settled = true })
+    await resumed.webSocketMessage(a.socket as any, JSON.stringify({ t: "api_res", id: request.id, status: 201, headers: {}, body: "" }))
+    await flush(); assert.equal(settled, false)
+    await resumed.webSocketMessage(b.socket as any, JSON.stringify({ t: "api_res", id: request.id, status: 202, headers: {}, body: "" }))
+    assert.equal((await (await pending).json()).status, 202)
+    b.socket.close(); await resumed.webSocketClose(b.socket as any)
+    assert.equal(pageB.socket.json().findLast(item => item.t === "status").online, false)
+    assert.equal(pageA.socket.json().findLast(item => item.t === "welcome").online, true)
+    const before = a.socket.json().length
+    await resumed.webSocketMessage(pageB.socket as any, JSON.stringify({ t: "fs", id: 73, op: "stat", path: "/" }))
+    assert.equal(a.socket.json().length, before, "an offline selected node must never fall through to another machine")
+})
+
+test("duplicate identities and exclusive roles are refused without replacing their holder", async () => {
+    const { hub, connect } = setup()
+    const a = await connect("agent", { "x-jazu-node": "home", "x-jazu-roles": "people" })
+    assert.equal((await connect("agent", { "x-jazu-node": "home", "x-jazu-roles": "api" })).response.status, 409)
+    const conflict = await connect("agent", { "x-jazu-node": "office", "x-jazu-roles": "people" })
+    assert.equal(conflict.response.status, 409)
+    assert.match(await conflict.response.text(), /home/)
+    assert.equal(a.socket.closed, null)
+    a.socket.close(); await hub.webSocketClose(a.socket as any)
+    assert.equal((await connect("agent", { "x-jazu-node": "office", "x-jazu-roles": "people" })).response.status, 200)
 })

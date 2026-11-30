@@ -1,3 +1,4 @@
+import { registration, node_id } from "../../shared/protocol/nodes.ts"
 /*
  * Server_Hub: the one Durable Object ("main") between the Pi agent and the owner's pages.
  *
@@ -11,7 +12,7 @@
  *   a page's text frame gets `peer` added; the endpoint map and snapshot are written only when they change.
  *   Pages learn nothing about endpoints: an unknown name and a private name asked by a stranger answer the same 404.
  * Limits
- *   One agent (a newer one replaces the older) and at most `max_owners` pages. Imports no `cloudflare:workers` code, so Node tests can load it.
+ *   At most 32 registered nodes, rejecting duplicate identities and exclusive-role conflicts and at most `max_owners` pages. Imports no `cloudflare:workers` code, so Node tests can load it.
  */
 import { agent_direct_types, agent_message_types, api_body_limit, api_name_pattern, client_message_types, parse_message, reserved_api_names } from "../../shared/protocol/wire.ts"
 import type { Api_Answer, Api_Info, Public_Status } from "../../shared/protocol/wire.ts"
@@ -19,7 +20,8 @@ import { api_error } from "../security/headers.ts"
 import { Rate_Limit } from "./limits.ts"
 import { Public_Renderer, type Render_Env } from "../render/status.ts"
 
-type Socket = WebSocket & { serializeAttachment(value: unknown): void, deserializeAttachment(): { peer: string, watching: boolean, subject?: string, session?: string } | null }
+type Attachment = { peer?: string, watching?: boolean, subject?: string, session?: string, node?: string, roles?: string[], apis?: Api_Info[] }
+type Socket = WebSocket & { serializeAttachment(value: unknown): void, deserializeAttachment(): Attachment | null }
 type State = {
     acceptWebSocket(ws: WebSocket, tags?: string[]): void
     getWebSockets(tag?: string): Socket[]
@@ -28,7 +30,7 @@ type State = {
 }
 export type Hub_Deps = { make_pair?: () => [WebSocket, WebSocket], upgrade?: (client: WebSocket) => Response, now?: () => number }
 type Snapshot = { text: string, taken_at: number }
-type Waiting<Value> = { resolve: (value: Value) => void, timer: ReturnType<typeof setTimeout> }
+type Waiting<Value> = { resolve: (value: Value) => void, timer: ReturnType<typeof setTimeout>, agent?: Socket }
 export type Gateway_Call = { name: string, method: string, path: string, query: Record<string, string | string[]>, headers: Record<string, string>, body: string, ip: string, owner: boolean }
 
 export const snapshot_max_age = 60_000
@@ -67,7 +69,7 @@ export class Server_Hub {
             const rendered = await this.#renderer.render()
             return rendered ? Response.json(rendered) : api_error("origin_unavailable", "Public server snapshot unavailable", 503)
         }
-        if (path === "/connect-agent" && role === "agent") return this.#connect_agent()
+        if (path === "/connect-agent" && role === "agent") return this.#connect_agent(request)
         if (path === "/connect-owner" && role === "owner") return this.#connect_owner(request)
         if (path === "/revoke-owner" && role === "worker" && request.method === "POST") return this.#revoke_owner(request)
         if (path === "/status" && request.method === "GET") return Response.json(await this.#status(), { headers: { "cache-control": "no-store" } })
@@ -84,26 +86,48 @@ export class Server_Hub {
         return this.deps.upgrade?.(client) ?? new Response(null, { status: 101, webSocket: client } as ResponseInit)
     }
 
-    #agent(): Socket | undefined { return this.ctx.getWebSockets("agent").find(ws => ws.readyState === 1) }
+    #agents(): Socket[] { return this.ctx.getWebSockets("agent").filter(ws => ws.readyState === 1).sort((a, b) => this.#identity(a).localeCompare(this.#identity(b))) }
+    #identity(ws: Socket): string { return ws.deserializeAttachment()?.node ?? "personal" }
+    #agent(id?: string): Socket | undefined { return this.#agents().find(ws => !id || this.#identity(ws) === id) }
+    #selected(ws: Socket): string | undefined { return ws.deserializeAttachment()?.node ?? this.#agents().map(ws => this.#identity(ws))[0] }
+    #registry(): object[] { return this.#agents().map(ws => ({ id: this.#identity(ws), roles: ws.deserializeAttachment()?.roles ?? [], apis: ws.deserializeAttachment()?.apis ?? [], online: true })) }
+    #registry_changed(): void {
+        const first = this.#agents()[0]
+        if (first) for (const owner of this.#owners()) if (!owner.deserializeAttachment()?.node) owner.serializeAttachment({ ...owner.deserializeAttachment(), node: this.#identity(first) })
+        for (const owner of this.#owners()) send(owner, JSON.stringify({ t: "servers", servers: this.#registry(), selected: this.#selected(owner) }))
+    }
+
     #owners(): Socket[] { return this.ctx.getWebSockets("owner").filter(ws => ws.readyState === 1) }
     #now(): number { return this.deps.now?.() ?? Date.now() }
 
-    #connect_agent(): Response {
-        for (const old of this.ctx.getWebSockets("agent")) try { old.close(4000, "Replaced by a newer agent") } catch { /* already closed */ }
+    #connect_agent(request: Request): Response {
+        const node = registration(request.headers.get("x-jazu-node") || "personal", (request.headers.get("x-jazu-roles") || "repo,api,pipeline,browser").split(","))
+        if (!node) return api_error("invalid_node", "Invalid node registration", 400)
+        if (this.#agents().length >= 32) return api_error("too_many", "Too many registered nodes", 429)
+        const duplicate = this.#agent(node.id)
+        if (duplicate) return api_error("node_conflict", `Node ${node.id} is already connected`, 409)
+        const holder = node.roles.includes("people") && this.#agents().find(ws => ws.deserializeAttachment()?.roles?.includes("people"))
+        if (holder) return api_error("role_conflict", `Exclusive role people is held by node ${this.#identity(holder)}`, 409)
         const { client, server } = this.#upgrade()
+        ;(server as Socket).serializeAttachment({ node: node.id, roles: node.roles, apis: [] })
         this.ctx.acceptWebSocket(server, ["agent"])
-        send(server, JSON.stringify({ t: "viewers", count: this.#owners().length }))
-        this.#broadcast(JSON.stringify({ t: "status", online: true }))
+        // Preserve the initial viewer notice before sending registry updates.
+        this.#registry_changed()
+        this.#viewers()
+        this.#broadcast(JSON.stringify({ t: "status", online: true }), false, server as Socket)
         return this.#respond(client)
     }
 
     #connect_owner(request: Request): Response {
         if (this.#owners().length >= max_owners) return api_error("too_many", "Too many open pages", 429)
+        const node = request.headers.get("x-jazu-node") || (this.#agent() ? this.#identity(this.#agent()!) : undefined)
+        if (node && !node_id(node)) return api_error("invalid_node", "Invalid node selection", 400)
         const { client, server } = this.#upgrade()
         const peer = crypto.randomUUID().replaceAll("-", "").slice(0, 12)
-        ;(server as Socket).serializeAttachment({ peer, watching: false, subject: request.headers.get("x-jazu-subject") ?? undefined, session: request.headers.get("x-jazu-session") ?? undefined })
+        ;(server as Socket).serializeAttachment({ peer, watching: false, ...(node ? { node } : {}), subject: request.headers.get("x-jazu-subject") ?? undefined, session: request.headers.get("x-jazu-session") ?? undefined })
         this.ctx.acceptWebSocket(server, ["owner"])
-        send(server, JSON.stringify({ t: "welcome", peer, online: Boolean(this.#agent()) }))
+        send(server, JSON.stringify({ t: "welcome", peer, node, online: Boolean(this.#agent(node)) }))
+        send(server, JSON.stringify({ t: "servers", servers: this.#registry(), selected: node }))
         this.#viewers()
         return this.#respond(client)
     }
@@ -118,41 +142,41 @@ export class Server_Hub {
         return Response.json({ revoked: true })
     }
 
-    #broadcast(frame: string | Uint8Array, only_watching = false): void {
-        for (const ws of this.#owners()) if (!only_watching || ws.deserializeAttachment()?.watching) send(ws, frame)
+    #broadcast(frame: string | Uint8Array, only_watching = false, agent?: Socket): void {
+        for (const ws of this.#owners()) if ((!agent || this.#selected(ws) === this.#identity(agent)) && (!only_watching || ws.deserializeAttachment()?.watching)) send(ws, frame)
     }
 
     #viewers(exclude?: WebSocket): void {
-        const agent = this.#agent()
-        if (agent) send(agent, JSON.stringify({ t: "viewers", count: this.#owners().filter(ws => ws !== exclude).length }))
+        for (const agent of this.#agents()) send(agent, JSON.stringify({ t: "viewers", count: this.#owners().filter(ws => ws !== exclude && this.#selected(ws) === this.#identity(agent)).length }))
     }
 
     // ---- sockets ----------------------------------------------------------------------------------------------------------------------
 
     async webSocketMessage(ws: Socket, message: string | ArrayBuffer): Promise<void> {
+        if (ws.readyState !== 1) return
         const is_agent = this.ctx.getWebSockets("agent").includes(ws)
         if (typeof message !== "string") {
             // Only the agent sends pictures and sound, and only to the pages that watch a window
-            if (is_agent) this.#broadcast(new Uint8Array(message), true)
+            if (is_agent) this.#broadcast(new Uint8Array(message), true, ws)
             return
         }
-        if (is_agent) await this.#from_agent(message)
+        if (is_agent) await this.#from_agent(ws, message)
         else this.#from_owner(ws, message)
     }
 
-    async #from_agent(frame: string): Promise<void> {
+    async #from_agent(ws: Socket, frame: string): Promise<void> {
         const message = parse_message(frame, new Set([...agent_message_types, ...agent_direct_types]))
         if (!message) return
         switch (message.t) {
             case "agent_hello": return
-            case "api_set": return this.#set_apis(message.apis)
-            case "api_res": return this.#settle(this.#calls, Number(message.id), message as unknown as Api_Answer)
-            case "fastfetch_res": return this.#got_snapshot(Number(message.id), message)
+            case "api_set": return this.#set_apis(ws, message.apis)
+            case "api_res": if (this.#calls.get(Number(message.id))?.agent !== ws) return; return this.#settle(this.#calls, Number(message.id), message as unknown as Api_Answer)
+            case "fastfetch_res": if (this.#snapshots.get(Number(message.id))?.agent !== ws) return; return this.#got_snapshot(Number(message.id), message)
         }
         const to = typeof message.to === "string" ? message.to : undefined
-        if (to === undefined) return this.#broadcast(frame)
+        if (to === undefined) return this.#broadcast(frame, false, ws)
         const target = this.#owners().find(ws => ws.deserializeAttachment()?.peer === to)
-        if (target) send(target, frame)
+        if (target && this.#selected(target) === this.#identity(ws)) send(target, frame)
     }
 
     #from_owner(ws: Socket, frame: string): void {
@@ -160,7 +184,7 @@ export class Server_Hub {
         const message = parse_message(frame, client_message_types)
         if (!attachment || !message) return
         if (message.t === "feed_watch") ws.serializeAttachment({ ...attachment, watching: message.id !== null })
-        const agent = this.#agent()
+        const agent = this.#agent(this.#selected(ws))
         // `peer` comes last so a page cannot name another page
         if (agent) { send(agent, JSON.stringify({ ...message, peer: attachment.peer })); return }
         const id = Number(message.id)
@@ -170,13 +194,17 @@ export class Server_Hub {
 
     async webSocketClose(ws: Socket): Promise<void> {
         const attachment = ws.deserializeAttachment()
-        if (attachment) {
-            const agent = this.#agent()
+        if (attachment?.peer) {
+            const agent = this.#agent(this.#selected(ws))
             if (agent) send(agent, JSON.stringify({ t: "peer_gone", peer: attachment.peer }))
             this.#viewers(ws)
             return
         }
-        if (this.#agent()) return
+        for (const map of [this.#calls, this.#snapshots] as Map<number, Waiting<null>>[]) for (const [id, pending] of map) if (pending.agent === ws) this.#settle(map, id, null)
+        this.#broadcast(JSON.stringify({ t: "status", online: false }), false, ws)
+        this.#registry_changed()
+        this.#viewers()
+        if (this.#agent()) { await this.#aggregate_apis(); return }
         this.#broadcast(JSON.stringify({ t: "status", online: false }))
         for (const map of [this.#calls, this.#snapshots] as Map<number, Waiting<null>>[]) for (const id of [...map.keys()]) this.#settle(map, id, null)
         this.#apis = []
@@ -196,8 +224,8 @@ export class Server_Hub {
         waiting.resolve(value)
     }
 
-    #wait<Value>(map: Map<number, Waiting<Value | null>>, id: number, ms: number): Promise<Value | null> {
-        return new Promise(resolve => map.set(id, { resolve, timer: setTimeout(() => this.#settle(map, id, null), ms) }))
+    #wait<Value>(map: Map<number, Waiting<Value | null>>, id: number, ms: number, agent: Socket): Promise<Value | null> {
+        return new Promise(resolve => map.set(id, { resolve, agent, timer: setTimeout(() => this.#settle(map, id, null), ms) }))
     }
 
     // ---- endpoint map -----------------------------------------------------------------------------------------------------------------
@@ -206,7 +234,7 @@ export class Server_Hub {
         return this.#apis ??= await this.ctx.storage.get<Api_Info[]>("apis") ?? []
     }
 
-    async #set_apis(value: unknown): Promise<void> {
+    async #set_apis(ws: Socket, value: unknown): Promise<void> {
         if (!Array.isArray(value) || value.length > 200) return
         const apis: Api_Info[] = []
         for (const item of value) {
@@ -214,6 +242,13 @@ export class Server_Hub {
             if (typeof name !== "string" || !api_name_pattern.test(name) || reserved.has(name.toLowerCase()) || apis.some(known => known.name === name)) continue
             apis.push({ name, public: (item as Api_Info).public === true })
         }
+        ws.serializeAttachment({ ...ws.deserializeAttachment(), apis })
+        this.#registry_changed()
+        await this.#aggregate_apis()
+    }
+
+    async #aggregate_apis(): Promise<void> {
+        const apis = this.#agents().flatMap(ws => ws.deserializeAttachment()?.apis ?? []).filter((api, index, all) => all.findIndex(other => other.name === api.name) === index)
         if (JSON.stringify(apis) === JSON.stringify(await this.#load_apis())) return
         this.#apis = apis
         await this.ctx.storage.put("apis", apis)
@@ -223,7 +258,7 @@ export class Server_Hub {
         const known = (await this.#load_apis()).find(api => api.name === call.name)
         // Unknown and private-for-strangers are the same answer, so visitors cannot list the endpoints
         if (!known || (!known.public && !call.owner)) return api_error("not_found", "Not found", 404)
-        const agent = this.#agent()
+        const agent = this.#agents().find(ws => ws.deserializeAttachment()?.apis?.some(api => api.name === call.name && (api.public || call.owner)))
         if (!agent) return api_error("origin_offline", "The server is offline", 503)
         if (!call.owner) {
             const verdict = this.#limit.take(call.ip || "unknown", this.#now())
@@ -231,7 +266,7 @@ export class Server_Hub {
         }
         if (typeof call.body !== "string" || call.body.length > api_body_limit * 4 / 3 + 4) return api_error("too_large", "The request body is too large", 413)
         const id = this.#next_id++
-        const waiting = this.#wait(this.#calls, id, call_timeout)
+        const waiting = this.#wait(this.#calls, id, call_timeout, agent)
         if (!send(agent, JSON.stringify({ t: "api_req", id, name: call.name, method: call.method, path: call.path, query: call.query, headers: call.headers, body: call.body, ip: call.ip }))) {
             this.#settle(this.#calls, id, null)
             return api_error("origin_offline", "The server is offline", 503)
@@ -257,7 +292,7 @@ export class Server_Hub {
             const agent = this.#agent()
             if (!agent) return null
             const id = this.#next_id++
-            const waiting = this.#wait(this.#snapshots, id, snapshot_timeout)
+            const waiting = this.#wait(this.#snapshots, id, snapshot_timeout, agent)
             send(agent, JSON.stringify({ t: "fastfetch_req", id }))
             return waiting
         })().finally(() => { this.#refreshing = null })
