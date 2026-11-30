@@ -107,7 +107,8 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         if (d.method === "script") {
             const site = JSON.parse(readFileSync(join(root, "config.json"), "utf8"))
             const nodes: Node_Config[] = site.servers ?? []
-            site.servers = nodes.some(item => item.id === node.id) ? nodes.map(item => item.id === node.id ? node : item) : [...nodes, node]
+            const same_installation = (item: Node_Config) => item.id === node.id || item.deployment?.directory === d.directory
+            site.servers = nodes.some(same_installation) ? nodes.map(item => same_installation(item) ? node : item) : [...nodes, node]
             if (d.origin) site.base_url = d.origin
             mkdirSync(join(root, ".server"), { recursive: true }); writeFileSync(sidecar, JSON.stringify(site)); sidecar_changed = true
             await run("npm", ["ci", "--no-audit", "--no-fund"], root)

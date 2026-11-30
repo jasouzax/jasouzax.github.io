@@ -920,7 +920,7 @@
   },
   "servers": [
     {
-      "id": "personal",
+      "id": "home",
       "roles": ["repo", "pipeline", "api"],
       "serve": { "host": "0.0.0.0", "port": 8080, "static": true },
       "deployment": {

@@ -5,12 +5,12 @@ Production and staging have separate node installations. See [managed node updat
 From the codebase (or use the same arguments with the compiled `jazu`):
 
 ```sh
-node src/main.ts node go personal
-node src/main.ts node update personal
+node src/main.ts node go home
+node src/main.ts node update home
 node src/main.ts node update staging
 ```
 
-`personal` fast-forwards `master`, installs dependencies, rebuilds the website and restarts the Pi's script service. Its real filesystem and LAN website belong to the Pi. `staging` fast-forwards its separate `staging` checkout, builds its image and replaces its isolated Docker node; its checkout, pipelines and state live in named volumes. The production engine runner refuses staging jobs. Publishing is performed by each branch's pipeline in its own environment.
+`home` fast-forwards `master`, installs dependencies, rebuilds the website and restarts the Pi's script service. Its real filesystem and LAN website belong to the Pi. `staging` fast-forwards its separate `staging` checkout, builds its image and replaces its isolated Docker node; its checkout, pipelines and state live in named volumes. The production engine runner refuses staging jobs. Publishing is performed by each branch's pipeline in its own environment.
 
 On this host, `node src/main.ts build` produces a native application. From an authored workspace run `jazu gui` to open the Electron desktop with its local native filesystem/terminal bridge; it does not need a personal server. Use the entire application directory, including its adjacent runtime, when moving it. The CLI retains the same node management commands.
 

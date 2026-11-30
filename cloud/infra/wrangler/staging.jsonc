@@ -11,7 +11,7 @@
         "PUBLIC_PROJECTS": "[\"jazu\"]",
         "PUBLIC_PROJECTS_MANIFEST": "/projects/git.json",
         "PROJECT_CLONE_ORIGINS": "{}",
-        "PERSONAL_ORIGIN": "https://personal-server.jasouza.com"
+        "PERSONAL_ORIGIN": "https://staging-server.jasouza.com"
     },
     "r2_buckets": [{ "binding": "ASSETS", "bucket_name": "jazu-staging-assets" }],
     "durable_objects": { "bindings": [{ "name": "REALTIME", "class_name": "Realtime_Hub" }, { "name": "SERVER_HUB", "class_name": "Server_Hub" }] },

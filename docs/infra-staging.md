@@ -1,10 +1,10 @@
-# Staging on the personal server
+# Staging on home
 
 Jazu uses separate node installations on the Pi. Production is the `master` script checkout at `/home/jason/jazu-master`, supervised by `jazu-node.service`. Staging's host checkout at `/home/jason/jazu-staging` builds the `jazu-node-staging` Docker container. Its runtime checkout, pipeline, browser profile and state are in Docker named volumes. See [managed node updates](src/action/node.md) for installation, isolation and rollback details.
 
 | Environment | Website | Node tunnel origin | Pi listener |
 |---|---|---|---|
-| Production | `jasouza.com` | `personal-server.jasouza.com` | `127.0.0.1:8788` |
+| Production | `jasouza.com` | `home-server.jasouza.com` | `127.0.0.1:8788` |
 | Staging | `staging.jasouza.com` | `staging-server.jasouza.com` | `127.0.0.1:8789` |
 
 Production also serves the independent static website to the LAN at `http://192.168.1.22:8080`. Cloudflare databases and cloud authentication remain separate. Staging's local website is available only on Pi loopback port 8081.
@@ -14,8 +14,8 @@ Production also serves the independent static website to the LAN at `http://192.
 From a controlling checkout with its existing private SSH configuration:
 
 ```sh
-node src/main.ts node go personal
-node src/main.ts node update personal
+node src/main.ts node go home
+node src/main.ts node update home
 node src/main.ts node go staging
 node src/main.ts node update staging
 ```

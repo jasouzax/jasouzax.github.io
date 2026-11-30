@@ -142,7 +142,7 @@ The codebase has these directories (each is a component; the generated ones `{co
     - [?] `resources` - Tracked site artwork (signature, icon, favicon).
     - [?] `pwa` - Enabled, excluded prefixes, notifications.
     - [?] `deploy` - Pages project and Worker names.
-    - [?] `servers` - The nodes (personal servers): a list of `{id, roles, serve}` (id as a DNS label, default the hostname; roles from `{codebase}/src/server/role`; `serve` the node's static serving and its optional Tor address) with each node's per-node settings; a node's tunnel hostname is `{id}-server.{domain}`.
+    - [?] `servers` - The nodes: a list of `{id, roles, serve}` (id as a DNS label, default the hostname; roles from `{codebase}/src/server/role`; `serve` the node's static serving and its optional Tor address) with each node's per-node settings; a node's tunnel hostname is `{id}-server.{domain}`. The Raspberry Pi production node is named `home` and uses the script installation; staging uses its separate container.
     - [?] `serve` - Defaults of the `serve` action: `host` (`0.0.0.0`), `port` (`8080`), `static`, and `onion` (the public Tor address that `make` puts in the `Onion-Location` header).
     - [?] `pack` - Excludes for `codebase.zip`.
 - [/] **Private configuration** `{codebase}/.env` - Never in git. Goal: the smallest set of variables a human must find by hand; the `cloud` action runs a preflight before any Terraform and refuses to continue, listing every problem at once. After setup the generated values are written back in a marked block and existing values are never overwritten.
