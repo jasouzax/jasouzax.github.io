@@ -140,7 +140,10 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             await run("docker", container_args(node, image, environment), root, environment); created = true
             await run("docker", ["start", d.container!], root)
         }
-        for (let attempt = 0; attempt < 15; attempt++) {
+        // A fresh container renders its LAN site before publishing browser readiness.
+        // Allow that cold start on small hosts while retaining the previous container.
+        const readiness_attempts = d.method === "container" ? 150 : 30
+        for (let attempt = 0; attempt < readiness_attempts; attempt++) {
             await (options.wait ?? (() => new Promise<void>(resolve => setTimeout(resolve, 2000))))()
             if (await active()) {
                 // A second observation catches immediate restart loops.
