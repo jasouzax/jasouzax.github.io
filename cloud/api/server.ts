@@ -1,3 +1,4 @@
+import { registration, node_id } from "../../shared/protocol/nodes.ts"
 /*
  * Worker routes of the /server feature: who may do what, then a hand-off to the Server_Hub Durable Object.
  *
@@ -83,14 +84,19 @@ async function owner_socket(request: Request, env: Server_Env, hub: { fetch(requ
     if (request.headers.get("origin") !== new URL(request.url).origin) return api_error("forbidden", "Use this site's page", 403)
     const session = await read_session(request, env).catch(() => null)
     if (session?.role !== "owner" || session.passkey_pending) return api_error("forbidden", "Only the owner can open the server", 403)
-    return hub.fetch(internal("/connect-owner", "owner", { upgrade: "websocket", "x-jazu-subject": session.subject, "x-jazu-session": await auth_hash(session_token(request)) }))
+    const node = new URL(request.url).searchParams.get("node")
+    if (node && !node_id(node)) return api_error("invalid_node", "Invalid node selection", 400)
+    return hub.fetch(internal("/connect-owner", "owner", { ...(node ? { "x-jazu-node": node } : {}), upgrade: "websocket", "x-jazu-subject": session.subject, "x-jazu-session": await auth_hash(session_token(request)) }))
 }
 
 async function agent_socket(request: Request, env: Server_Env, hub: { fetch(request: Request): Promise<Response> }): Promise<Response> {
     if (request.method !== "GET" || request.headers.get("upgrade")?.toLowerCase() !== "websocket") return api_error("upgrade_required", "Use a WebSocket", 426)
     if (!env.SERVER_AGENT_SECRET) return api_error("server_unconfigured", "The agent secret is not set", 503)
     if (request.headers.get("x-jazu-client") !== agent_client_id || !await verify_origin(request, env.SERVER_AGENT_SECRET, seen_nonces)) return api_error("unauthorized", "Invalid agent signature", 401)
-    return hub.fetch(internal("/connect-agent", "agent", { upgrade: "websocket" }))
+    const url = new URL(request.url), id = url.searchParams.get("node") || "personal", roles = (url.searchParams.get("roles") || "repo,api,pipeline,browser").split(",")
+    const node = registration(id, roles)
+    if (!node) return api_error("invalid_node", "Invalid signed node registration", 400)
+    return hub.fetch(internal("/connect-agent", "agent", { upgrade: "websocket", "x-jazu-node": node.id, "x-jazu-roles": node.roles.join(",") }))
 }
 
 function decode_path(rest: string): string | null {

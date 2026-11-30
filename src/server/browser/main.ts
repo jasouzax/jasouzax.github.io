@@ -1,3 +1,4 @@
+import { agent_url } from "../../../shared/protocol/nodes.ts"
 /*
  * Electron entry of the Pi agent: builds the collaborators once and connects them to the Worker.
  *
@@ -40,7 +41,7 @@ export async function start_browser(root = process.cwd()): Promise<void> {
     runner.on("web", (script_path: string, web: Web) => windows.track(script_path, web))
     const sites = new Site_Registry({ make_web: url => new Web(url), windows })
     const link = new Hub_Link({
-        url: `${config.origin.replace(/^http/, "ws")}/api/_/server/agent`,
+        url: agent_url(config.origin, process.env),
         sign: url => sign_upgrade(config.secret, url),
         open: open_ws,
         app: "jazu-server",

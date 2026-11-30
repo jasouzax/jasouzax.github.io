@@ -24,9 +24,23 @@ export function mount_sessions(link: Server_Link, windows: Window_Store): () => 
     const api_panel = document.createElement("section")
     const options = document.createElement("div"), notice = document.createElement("p"), row_tools = document.createElement("div"), api_tools = document.createElement("div")
     row_tools.className = "desk_files_buttons"; api_tools.className = "server_api_controls"
-    notice.setAttribute("role", "status"); options.append(row_tools, notice, api_tools)
+    const server_choice = document.createElement("select"); server_choice.setAttribute("aria-label", "Server")
+    const draw_servers = () => {
+        server_choice.replaceChildren(...link.servers.map(server => new Option(`${server.id} (${server.roles.join(", ")})`, server.id)))
+        if (link.node && !link.servers.some(server => server.id === link.node)) server_choice.append(new Option(`${link.node} (offline)`, link.node))
+        server_choice.value = link.node; server_choice.hidden = server_choice.options.length < 2
+    }
+    server_choice.addEventListener("change", () => { link.select_node(server_choice.value) }, { signal: control_abort.signal })
+    draw_servers()
+    notice.setAttribute("role", "status"); options.append(server_choice, row_tools, notice, api_tools)
     const release_options = mount_options(page, options)
-    const release_apis = mount_api_sessions(api_panel, api_tools)
+    let release_apis = () => {}, api_node = ""
+    const sync_api = () => {
+        const selected = link.connected ? link.node : ""
+        if (selected === api_node) return
+        release_apis(); api_tools.replaceChildren(); api_node = selected; release_apis = () => {}
+        if (selected) release_apis = mount_api_sessions(api_panel, api_tools, () => selected)
+    }
     let selected = ""
     const new_script = option_button("Script", "file_new", () => {
         const path = prompt("Server script path (.auto.js)")?.trim()
@@ -146,8 +160,8 @@ export function mount_sessions(link: Server_Link, windows: Window_Store): () => 
         sync_options()
     }
     const update = (message: { t: string, [key: string]: unknown }) => { scripts.apply(message); draw() }
-    const offs = [link.on("auto_state", update), link.on("auto_status", update), link.on("auto_deleted", update), windows.on_change(draw),
-        link.on("disconnected", () => { scripts.clear(); draw() })]
+    const offs = [link.on("servers", () => { draw_servers(); sync_api() }), link.on("welcome", sync_api), link.on("auto_state", update), link.on("auto_status", update), link.on("auto_deleted", update), windows.on_change(draw),
+        link.on("disconnected", () => { scripts.clear(); sync_api(); draw() })]
     page.style.display = "block"
     const ticker = window.setInterval(() => {
         for (const script of scripts.list(windows.all()).scripts) {

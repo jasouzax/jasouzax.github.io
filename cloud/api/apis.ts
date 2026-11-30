@@ -1,3 +1,4 @@
+import { node_origin } from "./node_origin.ts"
 /* Owner-only BFF for the Node API supervisor. Browser credentials never cross the origin transport. */
 import type { worker_env } from "../router/index.ts"
 import { read_session, valid_csrf } from "./auth.ts"
@@ -12,7 +13,9 @@ export async function apis_route(request: Request, env: worker_env, upstream: ty
     if (!["status", "deploy", "rollback", "stop"].includes(action)) return api_error("not_found", "Unknown API command", 404)
     if (request.method !== (action === "status" ? "GET" : "POST")) return api_error("method_not_allowed", action === "status" ? "Use GET" : "Use POST", 405)
     if (action !== "status" && !valid_csrf(request, session)) return api_error("forbidden", "Use the owner session and CSRF headers", 403)
-    if (!env.PERSONAL_ORIGIN || !env.ORIGIN_HMAC_SECRET) return api_error("api_offline", "API supervisor is not configured", 503)
+    let selected_origin: string | undefined
+    try { selected_origin = node_origin(env, new URL(request.url).searchParams.get("node")) } catch { return api_error("invalid_node", "Invalid node selection or configuration", 400) }
+    if (!selected_origin || !env.ORIGIN_HMAC_SECRET) return api_error("api_offline", "API supervisor is not configured", 503)
     let body: Record<string, unknown> = {}
     if (action !== "status") {
         if (!request.headers.get("content-type")?.startsWith("application/json")) return api_error("unsupported_media_type", "Use JSON", 415)
@@ -31,8 +34,8 @@ export async function apis_route(request: Request, env: worker_env, upstream: ty
         } else if (Object.keys(body).some(key => !["id", "version"].includes(key)) || !valid_subdomain_id(body.id) || !Number.isInteger(body.version) || Number(body.version) < 1 || Number(body.version) > 9999) return api_error("invalid_version", "Choose an API id and version", 400)
     }
     try {
-        const origin = new URL(env.PERSONAL_ORIGIN)
-        if (origin.origin !== env.PERSONAL_ORIGIN || origin.username || origin.password || origin.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(origin.hostname)) throw new Error("Invalid origin")
+        const origin = new URL(selected_origin)
+        if (origin.origin !== selected_origin || origin.username || origin.password || origin.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(origin.hostname)) throw new Error("Invalid origin")
         const target = new URL(`/custom-api/_/${action}`, origin), text = JSON.stringify(body)
         const headers = await sign_origin(new Request(target, { method: "POST", body: text }), env.ORIGIN_HMAC_SECRET, "api-admin")
         add_access_headers(headers, env); headers.set("content-type", "application/json")

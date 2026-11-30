@@ -27,7 +27,7 @@ export async function node_command(root: string, flags: flags, requested: string
     }
     const id = process.env.JAZU_NODE_ID ?? String(flags.node_target ?? hostname().toLowerCase()), selected = select_roles(config.servers, id, requested)
     if (selected.includes("people")) throw new Error("The people service is not implemented; select the available node roles explicitly")
-    const environment: NodeJS.ProcessEnv = { ...process.env, JAZU_ORIGIN: process.env.JAZU_ORIGIN ?? new URL(config.base_url).origin }
+    const environment: NodeJS.ProcessEnv = { ...process.env, JAZU_NODE_ID: id, JAZU_NODE_ROLES: selected.join(","), JAZU_ORIGIN: process.env.JAZU_ORIGIN ?? new URL(config.base_url).origin }
     if ((environment.SERVER_AGENT_SECRET ?? "").length < 32) throw new Error("Set SERVER_AGENT_SECRET to at least 32 characters for the node's Worker link")
     let server: import("node:http").Server | undefined, channels: { close(): void } | undefined, lan: import("./serve.ts").Serve_Handle | undefined
     const descriptor = config.servers.find(node => node.id === id)

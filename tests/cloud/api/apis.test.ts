@@ -36,3 +36,15 @@ test("API administration requires a current owner, CSRF on writes and bounded ex
     assert.equal((await apis_route(post({ source: "x".repeat(5000) }, "deploy"), env, upstream)).status, 413)
     assert.equal(calls.length, 3)
 })
+
+test("API administration signs only the selected configured node and rejects unknown destinations", async () => {
+    const env = { ...fixture(), NODE_ORIGINS: JSON.stringify({ office: "https://office-server.example.com" }) }
+    const calls: Request[] = [], cookie = `__Host-jazu_session=${"r".repeat(43)}`
+    const upstream: typeof fetch = async input => { const request = input as Request; calls.push(request); assert(await verify_origin(request, env.ORIGIN_HMAC_SECRET!, new Map())); return Response.json([]) }
+    const get = (node: string) => new Request(`https://example.com/api/_/apis?node=${encodeURIComponent(node)}`, { headers: { cookie } })
+    assert.equal((await apis_route(get("office"), env, upstream)).status, 200)
+    assert.equal(new URL(calls[0].url).origin, "https://office-server.example.com")
+    assert.equal((await apis_route(get("unknown"), env, upstream)).status, 503)
+    assert.equal((await apis_route(get("../office"), env, upstream)).status, 400)
+    assert.equal(calls.length, 1)
+})

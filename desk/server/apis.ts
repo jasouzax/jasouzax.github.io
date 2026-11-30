@@ -3,7 +3,7 @@ import { option_button, option_group } from "../menu/options.ts"
 import { get_auth } from "../work/sign.ts"
 import { text } from "../index.ts"
 type Release = { id: string, version: number, source: string, current: string, previous?: string, online: boolean, transports?: string[] }
-export function mount_api_sessions(root: HTMLElement, controls: HTMLElement = root): () => void {
+export function mount_api_sessions(root: HTMLElement, controls: HTMLElement = root, node: () => string = () => ""): () => void {
     const abort = new AbortController()
     let disposed = false, busy = false, revision = 0
     let releases: Release[] = [], selected = ""
@@ -34,7 +34,7 @@ export function mount_api_sessions(root: HTMLElement, controls: HTMLElement = ro
     const set_busy = (value: boolean) => { busy = value; root.setAttribute("aria-busy", String(value)); for (const button of [...root.querySelectorAll<HTMLButtonElement>("button"), ...controls.querySelectorAll<HTMLButtonElement>("button")]) button.disabled = value; sync_selection() }
     const request = async (action = "", body?: unknown) => {
         const auth = body === undefined ? null : await get_auth(true)
-        const response = await fetch(`/api/_/apis${action ? `/${action}` : ""}`, { method: body === undefined ? "GET" : "POST", credentials: "same-origin", cache: "no-store", signal: AbortSignal.any([abort.signal, AbortSignal.timeout(25000)]), headers: { "content-type": "application/json", ...(auth ? { "x-jazu-work": "1", "x-jazu-csrf": auth.csrf } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) })
+        const response = await fetch(`/api/_/apis${action ? `/${action}` : ""}${node() && node() !== "personal" ? `?node=${encodeURIComponent(node())}` : ""}`, { method: body === undefined ? "GET" : "POST", credentials: "same-origin", cache: "no-store", signal: AbortSignal.any([abort.signal, AbortSignal.timeout(25000)]), headers: { "content-type": "application/json", ...(auth ? { "x-jazu-work": "1", "x-jazu-csrf": auth.csrf } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) })
         const result = await response.json()
         if (!response.ok || result.error) throw new Error(result.error?.message || text("server_api_error"))
         return result.data
