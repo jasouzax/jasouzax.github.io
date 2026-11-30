@@ -82,7 +82,7 @@ test("staging container has bounded resources, isolated volumes and scoped envir
     const args=container_args(node,"jazu:abcdef",{SERVER_AGENT_SECRET:"synthetic",SERVER_SSH:"must-not-pass",CLOUDFLARE_API_TOKEN:"not-for-api"}),serialized=JSON.stringify(args)
     assert(args.includes("type=volume,src=jazu-staging-site-abcdef,dst=/site"));assert(args.includes("type=volume,src=jazu-staging-state,dst=/site/code/.server"))
     for(const forbidden of ["type=bind","docker.sock","--privileged","--network=host","must-not-pass","SERVER_SSH","CLOUDFLARE_API_TOKEN","not-for-api","synthetic"])assert(!serialized.includes(forbidden))
-    assert(args.includes("SERVER_AGENT_SECRET"));assert(args.includes("--memory"));assert(args.includes("--cpus"))
+    assert(args.includes("SERVER_AGENT_SECRET"));assert.equal(args[args.indexOf("--memory")+1],"2g");assert(args.includes("--cpus"))
 })
 
 test("container bootstrap creates a real Git checkout, preserves state and keeps runtime config out of tracked files",()=>{

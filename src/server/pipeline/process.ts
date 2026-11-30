@@ -27,6 +27,7 @@ export function child_environment(config: Server_Config, extra: NodeJS.ProcessEn
     const home = join(config.state_dir, "home")
     mkdirSync(home, { recursive: true })
     const kept: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: home, CI: "true" }
+    if (process.versions.electron) kept.ELECTRON_RUN_AS_NODE = "1"
     for (const name of ["SystemRoot", "ComSpec", "PATHEXT", "TEMP", "TMP", "LANG", "LC_ALL"]) if (process.env[name]) kept[name] = process.env[name]
     return { ...kept, ...extra }
 }
