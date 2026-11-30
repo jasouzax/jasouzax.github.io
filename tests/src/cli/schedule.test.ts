@@ -21,12 +21,12 @@ test("make and cloud start together; services and GUI start only after their rea
     const result = run_graph(graph, h.launch)
     await flush(); assert.deepEqual(h.started, ["make", "cloud"])
     h.controls.get("make")!.done.resolve(0); h.controls.get("cloud")!.done.resolve(0)
-    await flush(); assert(h.started.includes("watch") && h.started.includes("serve") && h.started.includes("repo")); assert(!h.started.includes("api") && !h.started.includes("gui"))
-    h.controls.get("repo")!.ready.resolve({}); await flush(); assert(h.started.includes("api")); assert(!h.started.includes("gui"))
-    h.controls.get("api")!.ready.resolve({}); h.controls.get("serve")!.ready.resolve({ url: "http://127.0.0.1:8080" }); await flush(); assert(h.started.includes("gui"))
+    await flush(); assert(h.started.includes("watch") && h.started.includes("serve") && h.started.includes("repo+api")); assert(!h.started.includes("gui"))
+    h.controls.get("repo+api")!.ready.resolve({}); await flush(); assert(!h.started.includes("gui"))
+    h.controls.get("serve")!.ready.resolve({ url: "http://127.0.0.1:8080" }); await flush(); assert(h.started.includes("gui"))
     h.controls.get("gui")!.ready.resolve({}); await flush(); h.controls.get("gui")!.done.resolve(0)
     const ended = await result
-    assert.equal(ended.code, 0); assert.deepEqual(new Set(h.stopped), new Set(["watch", "serve", "repo", "api"]))
+    assert.equal(ended.code, 0); assert.deepEqual(new Set(h.stopped), new Set(["watch", "serve", "repo+api"]))
 })
 test("a failed task cancels its dependents and independent work still completes", async () => {
     const graph = process_graph(parse_cli(["-t", "-m", "-c"])), h = harness(), result = run_graph(graph, h.launch)

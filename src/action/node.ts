@@ -22,13 +22,19 @@ export async function node_command(root: string, flags: flags, requested: string
     if (selected.includes("people")) throw new Error("The people service is not implemented; select the available node roles explicitly")
     const environment: NodeJS.ProcessEnv = { ...process.env, JAZU_ORIGIN: process.env.JAZU_ORIGIN ?? new URL(config.base_url).origin }
     if ((environment.SERVER_AGENT_SECRET ?? "").length < 32) throw new Error("Set SERVER_AGENT_SECRET to at least 32 characters for the node's Worker link")
-    let server: import("node:http").Server | undefined, channels: { close(): void } | undefined
+    let server: import("node:http").Server | undefined, channels: { close(): void } | undefined, lan: import("./serve.ts").Serve_Handle | undefined
     try {
         const http_roles = selected.filter(name => ["repo", "api", "pipeline"].includes(name))
         if (http_roles.length) {
             const port = 8788 + Math.min(...http_roles.map(name => roles.findIndex(role => role.name === name)))
             server = (await import("../server/main.ts")).start_listener(root, { ...flags, port: flags.port ?? String(port) }, http_roles)
             if (!server.listening) await once(server, "listening")
+        }
+        const descriptor = config.servers.find(node => node.id === id)
+        if (descriptor?.serve) {
+            const { serve_command } = await import("./serve.ts")
+            lan = await serve_command(root, { ...flags, ...config.serve, ...descriptor.serve, port: String(descriptor.serve.port ?? config.serve.port) })
+            console.log(`Node ${id} LAN site: ${lan.url.origin}; cloud data remains separate`)
         }
         if (selected.includes("browser")) {
             const executable = process.versions.electron ? process.execPath : createRequire(import.meta.url)("electron") as string
@@ -44,5 +50,5 @@ export async function node_command(root: string, flags: flags, requested: string
             ready()
             await new Promise<void>(resolve => { const stop = () => resolve(); process.once("SIGINT", stop); process.once("SIGTERM", stop) })
         }
-    } finally { channels?.close(); server?.close(); server?.closeAllConnections() }
+    } finally { channels?.close(); await lan?.close(); server?.close(); server?.closeAllConnections() }
 }

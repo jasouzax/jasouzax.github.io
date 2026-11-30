@@ -48,7 +48,7 @@ export function process_graph(invocation: Invocation): Process_Node[] {
         if (operation) add({ ...request, modifiers: [operation] }, `${target}:${operation}`, "task", target)
         if (roles.length) {
             if (operation === "disable") graph.at(-1)!.request.modifiers.push(...roles)
-            else for (const role of roles) add({ ...request, modifiers: [role], operands: [] }, remote ? `${target}:${role}` : role, remote ? "task" : "service", target)
+            else add({ ...request, modifiers: roles, operands: [] }, remote ? `${target}:${roles.join("+")}` : roles.join("+"), remote ? "task" : "service", target)
         } else if (!operation) add(request, remote ? `${target}:node` : "node", remote ? "task" : "service", target)
         for (const node of graph.slice(first)) node.selected = remote
     }
