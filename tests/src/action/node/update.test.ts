@@ -107,6 +107,7 @@ function container_fixture(f:ReturnType<typeof fixture>,failure:"build"|"health"
         assert.equal(file,"docker")
         const last=args.at(-1)!
         if(args[0]==="version")return "1"
+        if(args[0]==="info")return "true"
         if(args[0]==="build"){if(failure==="build")throw Error("build failed");return ""}
         if(args[0]==="inspect"){const entry=containers.get(last);if(!entry)throw Error("not found");return args.includes("{{.State.Running}}")?String(entry.running):entry.image}
         if(args[0]==="create"){containers.set(args[args.indexOf("--name")+1],{image:"new",running:false});return "created"}
