@@ -12,7 +12,7 @@ export const command: Command = async (file, args, cwd, environment) => {
     catch { throw new Error(`${file} failed; inspect the node locally for tool diagnostics`) }
 }
 export type Managed_Request = { operation: "status" | "update", node: Node_Config }
-export type Managed_Status = { id: string, method: string, branch: string, commit: string, active: boolean, updated?: boolean, available_mib: number }
+export type Managed_Status = { id: string, method: string, branch: string, commit: string, roles: string[], version: string, active: boolean, updated?: boolean, available_mib: number }
 const capture = async (run: Command, file: string, args: string[], cwd: string) => { try { return await run(file, args, cwd) } catch { return "" } }
 
 export function site_volume(node: Node_Config, image: string): string { return `${node.deployment!.container}-site-${image.split(":").at(-1)}` }
@@ -20,7 +20,7 @@ export const container_environment = ["ORIGIN_HMAC_SECRET", "SERVER_AGENT_SECRET
 export function container_args(node: Node_Config, image: string, environment: NodeJS.ProcessEnv = {}): string[] {
     const d = node.deployment!, name = d.container!
     const local = { id: node.id, roles: node.roles, ...(node.serve ? { serve: node.serve } : {}) }
-    return ["create", "--name", name, "--init", "--restart", "unless-stopped", "--label", `jazu.node=${node.id}`, "--memory", "1g", "--cpus", "1", "--pids-limit", "512", "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${name}-state,dst=/site/.server`, "--mount", `type=volume,src=${name}-home,dst=/home/jazu`, ...container_environment.filter(key => environment[key] !== undefined).flatMap(key => ["--env", key]), "--env", "JAZU_LISTEN_HOST=0.0.0.0", "--env", `JAZU_NODE_ID=${node.id}`, "--env", "SERVER_ROOT=/", ...(d.ports ?? ["127.0.0.1:8789:8788"]).flatMap(port => ["--publish", port]), image, "node", ...node.roles, `--config.servers=${JSON.stringify([local])}`]
+    return ["create", "--name", name, "--init", "--restart", "unless-stopped", "--label", `jazu.node=${node.id}`, "--memory", "1g", "--cpus", "1", "--pids-limit", "512", "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${name}-state,dst=/site/.server`, "--mount", `type=volume,src=${name}-home,dst=/home/jazu`, ...container_environment.filter(key => environment[key] !== undefined).flatMap(key => ["--env", key]), "--env", "JAZU_LISTEN_HOST=0.0.0.0", "--env", `JAZU_NODE_ID=${node.id}`, "--env", "SERVER_ROOT=/", ...(d.ports ?? ["127.0.0.1:8789:8788"]).flatMap(port => ["--publish", port]), image, "node", ...node.roles, `--config.servers=${JSON.stringify([local])}`, ...(d.origin ? [`--config.base_url=${d.origin}`, `--JAZU_ORIGIN=${d.origin}`] : [])]
 }
 function stage_context(source: string): string {
     const parent = join(source, ".cache/node-update"); mkdirSync(parent, { recursive: true })
@@ -53,7 +53,7 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     const disk = statfsSync(root), available_mib = Math.floor(Number(disk.bavail) * Number(disk.bsize) / 1048576)
     const system = (action: string) => d.service_scope === "user" ? run("systemctl", ["--user", action, d.service!], root) : run("sudo", ["-n", "systemctl", action, d.service!], root)
     const active = async () => d.method === "script" ? (await capture(run, "systemctl", [...(d.service_scope === "user" ? ["--user"] : []), "is-active", d.service!], root)) === "active" : (await capture(run, "docker", ["inspect", "--format", "{{.State.Running}}", d.container!], root)) === "true"
-    const status = async (updated = false): Promise<Managed_Status> => ({ id: node.id, method: d.method, branch: await git("branch", "--show-current"), commit: await git("rev-parse", "HEAD"), active: await active(), available_mib, updated })
+    const status = async (updated = false): Promise<Managed_Status> => ({ id: node.id, method: d.method, branch: await git("branch", "--show-current"), commit: await git("rev-parse", "HEAD"), roles: node.roles, version: JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version ?? "unknown", active: await active(), available_mib, updated })
     if (request.operation === "status") return status()
     // Git worktrees have a .git file; resolve Git's own directory without assuming its layout.
     const lock_path = resolve(root, await git("rev-parse", "--git-path", "jazu-update.lock"))
@@ -106,7 +106,13 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             if (await active()) {
                 // A second observation catches immediate restart loops.
                 await (options.wait ?? (() => new Promise<void>(resolve => setTimeout(resolve, 2000))))()
-                if (await active()) { if (backup) await run("docker", ["rm", backup], root); return status(tip !== before) }
+                if (await active()) {
+                    if (d.health_url) {
+                        try { const response = await fetch(d.health_url, { signal: AbortSignal.timeout(2000), redirect: "error" }); if (![200, 401].includes(response.status)) continue; await response.body?.cancel() } catch { continue }
+                    }
+                    if (backup) await run("docker", ["rm", backup], root)
+                    return status(tip !== before)
+                }
             }
         }
         throw new Error("Updated node did not stay active")
