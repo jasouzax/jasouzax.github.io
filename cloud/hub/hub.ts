@@ -19,7 +19,7 @@ import { api_error } from "../security/headers.ts"
 import { Rate_Limit } from "./limits.ts"
 import { Public_Renderer, type Render_Env } from "../render/status.ts"
 
-type Socket = WebSocket & { serializeAttachment(value: unknown): void, deserializeAttachment(): { peer: string, watching: boolean } | null }
+type Socket = WebSocket & { serializeAttachment(value: unknown): void, deserializeAttachment(): { peer: string, watching: boolean, subject?: string, session?: string } | null }
 type State = {
     acceptWebSocket(ws: WebSocket, tags?: string[]): void
     getWebSockets(tag?: string): Socket[]
@@ -68,7 +68,8 @@ export class Server_Hub {
             return rendered ? Response.json(rendered) : api_error("origin_unavailable", "Public server snapshot unavailable", 503)
         }
         if (path === "/connect-agent" && role === "agent") return this.#connect_agent()
-        if (path === "/connect-owner" && role === "owner") return this.#connect_owner()
+        if (path === "/connect-owner" && role === "owner") return this.#connect_owner(request)
+        if (path === "/revoke-owner" && role === "worker" && request.method === "POST") return this.#revoke_owner(request)
         if (path === "/status" && request.method === "GET") return Response.json(await this.#status(), { headers: { "cache-control": "no-store" } })
         if (path === "/call" && request.method === "POST" && role === "gateway") return this.#gateway(await request.json() as Gateway_Call)
         return api_error("not_found", "Unknown route", 404)
@@ -96,15 +97,25 @@ export class Server_Hub {
         return this.#respond(client)
     }
 
-    #connect_owner(): Response {
+    #connect_owner(request: Request): Response {
         if (this.#owners().length >= max_owners) return api_error("too_many", "Too many open pages", 429)
         const { client, server } = this.#upgrade()
         const peer = crypto.randomUUID().replaceAll("-", "").slice(0, 12)
-        ;(server as Socket).serializeAttachment({ peer, watching: false })
+        ;(server as Socket).serializeAttachment({ peer, watching: false, subject: request.headers.get("x-jazu-subject") ?? undefined, session: request.headers.get("x-jazu-session") ?? undefined })
         this.ctx.acceptWebSocket(server, ["owner"])
         send(server, JSON.stringify({ t: "welcome", peer, online: Boolean(this.#agent()) }))
         this.#viewers()
         return this.#respond(client)
+    }
+
+    async #revoke_owner(request: Request): Promise<Response> {
+        const data = await request.json() as { session?: string, subject?: string }
+        if (data.session ? !/^[a-f0-9]{64}$/.test(data.session) : typeof data.subject !== "string" || !data.subject || data.subject.length > 255) return api_error("invalid_request", "Invalid owner session", 400)
+        for (const socket of this.#owners()) {
+            const owner = socket.deserializeAttachment()
+            if (data.session ? owner?.session === data.session : owner?.subject === data.subject) socket.close(1008, "Session revoked")
+        }
+        return Response.json({ revoked: true })
     }
 
     #broadcast(frame: string | Uint8Array, only_watching = false): void {

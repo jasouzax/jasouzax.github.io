@@ -52,6 +52,21 @@ test("only the Worker's role headers open a connection, and a page cannot reach 
     assert.equal((await hub.fetch(new Request("https://hub.internal/call", { method: "POST", body: "{}" }))).status, 404)
 })
 
+test("owner socket attachments survive hibernation and revocation targets a session or whole account", async () => {
+    const { hub, connect } = setup()
+    const first = await connect("owner"), second = await connect("owner"), third = await connect("owner")
+    first.socket.serializeAttachment({ ...first.socket.deserializeAttachment(), subject: "owner-a", session: "a".repeat(64) })
+    second.socket.serializeAttachment({ ...second.socket.deserializeAttachment(), subject: "owner-a", session: "b".repeat(64) })
+    third.socket.serializeAttachment({ ...third.socket.deserializeAttachment(), subject: "owner-b", session: "c".repeat(64) })
+    const revoke = (body: object, role = "worker") => hub.fetch(new Request("https://hub.internal/revoke-owner", { method: "POST", headers: { "x-jazu-role": role }, body: JSON.stringify(body) }))
+    assert.equal((await revoke({ subject: "owner-a" }, "owner")).status, 404)
+    assert.equal((await revoke({})).status, 400)
+    assert.equal((await revoke({ session: "a".repeat(64) })).status, 200)
+    assert.equal(first.socket.closed, 1008); assert.equal(second.socket.closed, null)
+    assert.equal((await revoke({ subject: "owner-a" })).status, 200)
+    assert.equal(second.socket.closed, 1008); assert.equal(third.socket.closed, null)
+})
+
 test("pages and agent: welcome, viewer counts, peer injection that cannot be spoofed, targeted and broadcast answers", async () => {
     const { hub, connect } = setup()
     const owner = await connect("owner")

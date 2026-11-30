@@ -18,6 +18,7 @@ import { access_cookie, issue_access } from "./auth/jwt.ts"
 import { passkey_route, recent_auth } from "./auth/passkey.ts"
 import { owner_subject, owner_claim } from "./auth/owner.ts"
 import { host_user, host_login } from "./auth/host.ts"
+import { revoke_server_session } from "../hub/revoke.ts"
 const flow_cookie = "__Host-jazu_oauth"
 const callback_path = "/api/_/auth/google/callback"
 const google_keys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"))
@@ -87,6 +88,7 @@ export async function auth_route(request: Request, env: Work_Env, dependencies: 
         await env.DB.prepare("DELETE FROM auth_google_grants WHERE session_hash = ?").bind(await auth_hash(read_cookie(request, session_cookie))).run()
         await env.DB.prepare("DELETE FROM auth_sessions WHERE token_hash = ?").bind(await auth_hash(read_cookie(request, session_cookie))).run()
         await realtime_revoke(env, session.subject, await auth_hash(session_token(request)))
+        await revoke_server_session(env, session.subject, await auth_hash(session_token(request)))
         const response = reply({ signed_out: true })
         response.headers.set("set-cookie", cookie(session_cookie, "", 0))
         response.headers.append("set-cookie", cookie(access_cookie, "", 0))
@@ -121,6 +123,7 @@ export async function auth_route(request: Request, env: Work_Env, dependencies: 
             env.DB.prepare("DELETE FROM auth_users WHERE subject = ?").bind(session.subject),
         ])
         await realtime_revoke(env, session.subject)
+        await revoke_server_session(env, session.subject)
         for (const room of linked_rooms) try { await work_changed(env, room.id, session.subject) } catch { /* Metadata is also refreshed on reconnect. */ }
         const response = reply({ deleted: true })
         response.headers.set("set-cookie", cookie(session_cookie, "", 0))
@@ -198,6 +201,7 @@ export async function auth_route(request: Request, env: Work_Env, dependencies: 
     if (previous) {
         await env.DB.prepare("DELETE FROM auth_google_grants WHERE session_hash = ?").bind(await auth_hash(previous)).run()
         await env.DB.prepare("DELETE FROM auth_sessions WHERE token_hash = ?").bind(await auth_hash(previous)).run()
+        await revoke_server_session(env, identity.subject, await auth_hash(previous))
     }
     const response = finish_sign_in()
     response.headers.append("set-cookie", cookie(session_cookie, token, month / 1000))

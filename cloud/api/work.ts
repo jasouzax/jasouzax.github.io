@@ -20,6 +20,7 @@ export type Work_Statement = {
 export type Work_Env = {
     HOST_IDENTITY?: string
     HOST_AUTH?: { fetch(request: Request): Promise<Response> }
+    SERVER_HUB?: { idFromName(name: string): unknown, get(id: unknown): { fetch(request: Request): Promise<Response> } }
     DB?: { prepare(sql: string): Work_Statement, batch?(statements: Work_Statement[]): Promise<unknown> }
     WORK_OWNER_EMAIL?: string
     GOOGLE_CLIENT_ID?: string

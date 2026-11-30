@@ -16,7 +16,7 @@
  */
 import { agent_client_id, api_body_limit, api_name_pattern, reserved_api_names } from "../../shared/protocol/wire.ts"
 import type { Public_Status } from "../../shared/protocol/wire.ts"
-import { read_session } from "./auth.ts"
+import { read_session, auth_hash, session_token } from "./auth.ts"
 import { api_error, verify_origin } from "../security/headers.ts"
 import type { Work_Env } from "./work.ts"
 
@@ -81,8 +81,9 @@ async function status_route(request: Request, env: Server_Env, hub: { fetch(requ
 async function owner_socket(request: Request, env: Server_Env, hub: { fetch(request: Request): Promise<Response> }): Promise<Response> {
     if (request.method !== "GET" || request.headers.get("upgrade")?.toLowerCase() !== "websocket") return api_error("upgrade_required", "Use a WebSocket", 426)
     if (request.headers.get("origin") !== new URL(request.url).origin) return api_error("forbidden", "Use this site's page", 403)
-    if (!await is_owner(request, env)) return api_error("forbidden", "Only the owner can open the server", 403)
-    return hub.fetch(internal("/connect-owner", "owner", { upgrade: "websocket" }))
+    const session = await read_session(request, env).catch(() => null)
+    if (session?.role !== "owner" || session.passkey_pending) return api_error("forbidden", "Only the owner can open the server", 403)
+    return hub.fetch(internal("/connect-owner", "owner", { upgrade: "websocket", "x-jazu-subject": session.subject, "x-jazu-session": await auth_hash(session_token(request)) }))
 }
 
 async function agent_socket(request: Request, env: Server_Env, hub: { fetch(request: Request): Promise<Response> }): Promise<Response> {

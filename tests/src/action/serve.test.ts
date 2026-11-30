@@ -112,7 +112,10 @@ test("local cloud owns offline files and a durable child-process API supervisor"
         })
         socket.send(JSON.stringify({ t: "fs", id: 1, op: "read", path: file.replace(/\\/g, "/"), offset: 0, length: 100 }))
         assert.equal(Buffer.from((await message).result.data, "base64").toString(), "Offline file")
-        socket.close(); socket = undefined
+        const closed = new Promise<number>(resolve => socket.addEventListener("close", (event: CloseEvent) => resolve(event.code)))
+        assert.equal((await dispatch("/api/_/auth/logout", { method: "POST", headers })).status, 200)
+        assert.equal(await closed, 1008, "logout closes native filesystem and terminal access")
+        socket = undefined
         await server.close(); server = undefined
         server = await cloud_serve(f.root, f.out, config, "127.0.0.1", 0, options)
         const restored = await (await dispatch("/api/local-test/v1/")).json() as any
