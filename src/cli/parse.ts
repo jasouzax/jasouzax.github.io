@@ -90,12 +90,14 @@ export function parse_cli(args: string[]): Invocation {
             if (flag_form) unexpected(arg, actions.map(def => `--${def.word}`))
             if (!actions.some(def => def.word === arg)) unexpected(arg, actions.map(def => def.word))
             current = request(arg); result.actions.push(current)
+        } else if (!flag_form && current.action === "node" && current.operands.length && current.modifiers.includes("go") && arg === "update") {
+            current = request("node"); current.modifiers.push("update"); result.actions.push(current)
         } else if (!flag_form && arg === "node" && current.action === "node" && (current.modifiers.includes("go") || current.modifiers.includes("new"))) {
             current = request("node"); result.actions.push(current)
         } else {
             const def = action_def(current.action)
             const is_operand = current.action === "serve" && /[:.]/.test(arg) || current.action === "test" && current.modifiers.includes("components")
-            if (!flag_form && !is_operand && def.modifiers.length && current.operands.length === 0 && !current.modifiers.some(word => ["go", "new"].includes(word))) pending = add_modifier(word_match(arg, def.modifiers.map(modifier => modifier.word)))
+            if (!flag_form && !is_operand && def.modifiers.length && current.operands.length === 0 && !current.modifiers.some(word => ["go", "new", "update"].includes(word))) pending = add_modifier(word_match(arg, def.modifiers.map(modifier => modifier.word)))
             else current.operands.push(arg)
         }
         if (current?.action === "gui") { result.electron_args = args.slice(index + 1); ended = true; break }
@@ -108,7 +110,7 @@ export function parse_cli(args: string[]): Invocation {
             if (item.modifiers.length) item.operands.push(...item.modifiers.splice(0))
             for (const operand of item.operands) if (!actions.some(action => action.word === operand)) unexpected(operand, actions.map(action => action.word))
         }
-        if (item.action === "node") { minimum = item.modifiers.includes("new") || item.modifiers.includes("go") ? 1 : 0; maximum = item.modifiers.includes("new") ? 3 : item.modifiers.includes("go") ? 1 : 0 }
+        if (item.action === "node") { minimum = item.modifiers.includes("new") || item.modifiers.includes("go") ? 1 : 0; maximum = item.modifiers.includes("new") ? 3 : item.modifiers.includes("go") || item.modifiers.includes("update") ? 1 : 0 }
         if (item.action === "test") { maximum = item.modifiers.includes("components") ? 1 : 0; if (item.modifiers.length > 1) throw new Syntax_Error("Choose one test category per action") }
         if (item.action === "build" && item.modifiers.length > 1) throw new Syntax_Error("Choose one build target per action")
         if (item.action === "serve" && item.operands[0]) {

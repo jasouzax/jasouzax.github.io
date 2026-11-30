@@ -21,12 +21,12 @@ test("make and cloud start together; services and GUI start only after their rea
     const result = run_graph(graph, h.launch)
     await flush(); assert.deepEqual(h.started, ["make", "cloud"])
     h.controls.get("make")!.done.resolve(0); h.controls.get("cloud")!.done.resolve(0)
-    await flush(); assert(h.started.includes("watch") && h.started.includes("serve") && h.started.includes("repo")); assert(!h.started.includes("api") && !h.started.includes("gui"))
-    h.controls.get("repo")!.ready.resolve({}); await flush(); assert(h.started.includes("api")); assert(!h.started.includes("gui"))
-    h.controls.get("api")!.ready.resolve({}); h.controls.get("serve")!.ready.resolve({ url: "http://127.0.0.1:8080" }); await flush(); assert(h.started.includes("gui"))
+    await flush(); assert(h.started.includes("watch") && h.started.includes("serve") && h.started.includes("repo+api")); assert(!h.started.includes("gui"))
+    h.controls.get("repo+api")!.ready.resolve({}); await flush(); assert(!h.started.includes("gui"))
+    h.controls.get("serve")!.ready.resolve({ url: "http://127.0.0.1:8080" }); await flush(); assert(h.started.includes("gui"))
     h.controls.get("gui")!.ready.resolve({}); await flush(); h.controls.get("gui")!.done.resolve(0)
     const ended = await result
-    assert.equal(ended.code, 0); assert.deepEqual(new Set(h.stopped), new Set(["watch", "serve", "repo", "api"]))
+    assert.equal(ended.code, 0); assert.deepEqual(new Set(h.stopped), new Set(["watch", "serve", "repo+api"]))
 })
 test("a failed task cancels its dependents and independent work still completes", async () => {
     const graph = process_graph(parse_cli(["-t", "-m", "-c"])), h = harness(), result = run_graph(graph, h.launch)
@@ -54,4 +54,13 @@ test("soft dependencies do not invent actions and cyclic plans cannot hang", asy
     const graph = process_graph(parse_cli(["-nra"])); assert(!graph.some(node => node.request.action === "cloud")); assert.equal(graph[0].needs.length, 0)
     const node: Process_Node = { id: 1, request: parse_cli(["version"]).actions[0], label: "version", kind: "task", needs: [{ id: 1, when: "done" }] }
     await assert.rejects(run_graph([node], harness().launch), /Invalid process dependency/)
+})
+
+ test("named updates work in word and flag forms and wait for selection", () => {
+    for (const args of [["node", "update", "personal"], ["node", "go", "personal", "update"], ["-ng", "personal", "-nu"]]) {
+        const graph = process_graph(parse_cli(args)), update = graph.at(-1)!
+        assert.equal(update.target, "personal"); assert.equal(update.selected, true); assert.equal(update.kind, "task"); assert.deepEqual(update.request.modifiers, ["update"])
+        if (graph.length > 1) assert.deepEqual(update.needs, [{id: graph[0].id, when: "done"}])
+    }
+    assert.equal(process_graph(parse_cli(["node", "update"]))[0].selected, false)
 })

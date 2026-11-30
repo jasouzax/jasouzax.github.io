@@ -79,7 +79,7 @@ export function list_runs(state: string, project: string, limit: number, branch?
     }).slice(0, limit)
 }
 
-export function start_runner(config: Server_Config, options: { steps?: Pipeline_Steps, server_env?: NodeJS.ProcessEnv, isolated?: boolean, on_restart?: () => void } = {}): Runner {
+export function start_runner(config: Server_Config, options: { steps?: Pipeline_Steps, server_env?: NodeJS.ProcessEnv, isolated?: boolean, on_restart?: () => void, engine_branch?: string } = {}): Runner {
     const state = config.state_dir
     let running = false
     let again = false
@@ -103,6 +103,7 @@ export function start_runner(config: Server_Config, options: { steps?: Pipeline_
         save()
         console.log(`[ci] ${item.job.kind} ${item.job.commit?.slice(0, 8) ?? ""} started`)
         try {
+            if (options.engine_branch && item.job.project === config.site.project && item.job.ref !== `refs/heads/${options.engine_branch}`) throw new Error("This engine branch must run in its isolated node; host execution is refused")
             if (isolated) await run_job_process(config, item.job, record, log, options.server_env ?? process.env)
             else await (await import("./pipeline.ts")).run_pipeline(config, item.job, record, log, save, options.steps, options.server_env ?? process.env)
         } catch (error) {
@@ -159,6 +160,7 @@ export function start_runner(config: Server_Config, options: { steps?: Pipeline_
                 }
                 const active = project_ids(config).filter(id => is_active(config, id))
                 for (const id of active) for (const branch of project_branches(config, id)) {
+                    if (options.engine_branch && id === config.site.project && branch !== options.engine_branch) continue
                     const view = project_view(config, id, branch)
                     const key = `${id}:${branch}`
                     const source = JSON.stringify(view.upstream)

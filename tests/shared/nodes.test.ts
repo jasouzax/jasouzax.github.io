@@ -36,3 +36,10 @@ test("configured onion addresses become clearnet discovery headers without accep
     assert(!headers_file([]).includes("Onion-Location"))
     assert.throws(() => headers_file([], [], "", `${address}\nInjected: value`), /onion/)
 })
+
+test("deployment settings select separate script and container installs without SSH credentials", () => {
+    const script = { method: "script", directory: "/srv/jazu/master", branch: "master", service: "jazu-node" }
+    const container = { method: "container", directory: "/srv/jazu/staging", branch: "staging", container: "jazu-staging", ports: ["127.0.0.1:8789:8788"] }
+    assert.equal(resolve_config({servers:[{id:"personal", roles:["repo"], deployment:script}, {id:"staging",roles:["api"],deployment:container}]}).servers.length, 2)
+    for (const d of [{...script,directory:"/"}, {...script,directory:"/srv/../root"}, {...script,branch:"--upload-pack=x"}, {...script,service:"x;id"}, {...container,ports:["/var/run/docker.sock:/var/run/docker.sock"]}, {...container,ports:["99999:80"]}]) assert.throws(() => resolve_config({servers:[{id:"bad",roles:[],deployment:d}]}))
+})

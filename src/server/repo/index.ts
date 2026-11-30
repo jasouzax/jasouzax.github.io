@@ -15,7 +15,8 @@ import type { Api_Manager } from "../api/manager.ts"
 import { api_transport } from "../api/http.ts"
 
 // `config` (server.json) enables smart-HTTP push and CI status; without it the node stays the read-only adapter it was.
-export type personal_options = { secret: string, repositories: Record<string, string>, port: number, host?: string, config?: Server_Config, apis?: Api_Manager, roles?: string[] }
+export type Management_Health = { id: string, commit: string, roles: string[], ready: boolean }
+export type personal_options = { secret: string, repositories: Record<string, string>, port: number, host?: string, config?: Server_Config, apis?: Api_Manager, roles?: string[], management?: Management_Health }
 
 export function git_read(repository: string, action: string, url: URL): Response {
     const ref = url.searchParams.get("ref") ?? "HEAD"
@@ -63,7 +64,7 @@ async function read_response(request: Request, options: personal_options): Promi
     const url = new URL(request.url)
     const match = /^\/git\/([a-z0-9_-]+)\/(refs|tree|blob|log)$/.exec(url.pathname)
     const runs = /^\/ci\/([a-z0-9_-]+)\/runs$/.exec(url.pathname)
-    if (url.pathname === "/health") return Response.json({ status: "ok", generation: 12 })
+    if (url.pathname === "/health") return Response.json({ status: "ok", generation: 12, ...(request.headers.get("x-jazu-client") === "node-management" && options.management ? options.management : {}) })
     const rendered = await public_status_route(request)
     if (rendered) return rendered
     if (match && options.config && (match[1] === options.config.site.project || Object.hasOwn(options.config.projects, match[1])) && is_public(options.config, match[1])) return git_read(repository_path(options.config, match[1]), match[2], url)

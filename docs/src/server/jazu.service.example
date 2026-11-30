@@ -1,15 +1,19 @@
 [Unit]
-Description=Jazu personal Git server and CI runner
+Description=Jazu production node and independent LAN website
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=jazu
-WorkingDirectory=/var/lib/jazu
-Environment=PATH=/usr/local/bin:/usr/bin:/bin
-ExecStart=/opt/jazu/jazu node
-# Exit 75 hands off to fresh listener code after an accepted runtime update.
+User=jason
+WorkingDirectory=/home/jason/jazu-master
+Environment=PATH=/home/jason/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=JAZU_NODE_ID=personal
+Environment=SERVER_ROOT=/
+EnvironmentFile=/home/jason/.config/jazu/production-cloud.env
+EnvironmentFile=/home/jason/.config/jazu/production-agent.env
+ExecStart=/home/jason/.local/bin/node src/main.ts node --config /home/jason/jazu-master/.server/node-site.json
+# Exit 75 hands off to fresh code after an accepted runtime update.
 Restart=on-failure
 RestartSec=5
 KillMode=control-group
