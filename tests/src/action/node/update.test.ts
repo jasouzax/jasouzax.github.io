@@ -132,6 +132,17 @@ for(const failure of [undefined,"build","health"] as const)test(`container lifec
     }finally{if(saved.agent===undefined)delete process.env.SERVER_AGENT_SECRET;else process.env.SERVER_AGENT_SECRET=saved.agent;if(saved.origin===undefined)delete process.env.ORIGIN_HMAC_SECRET;else process.env.ORIGIN_HMAC_SECRET=saved.origin;f.close()}
 })
 
+test("unsupported kernel memory limits refuse a container update before fetching or changing services",async()=>{
+    const f=fixture(),h=container_fixture(f,undefined),saved={agent:process.env.SERVER_AGENT_SECRET,origin:process.env.ORIGIN_HMAC_SECRET}
+    process.env.SERVER_AGENT_SECRET="a".repeat(40);process.env.ORIGIN_HMAC_SECRET="b".repeat(40)
+    const run:Command=async(file,args,cwd,env)=>file==="docker"&&args[0]==="info"?"false":h.run(file,args,cwd,env)
+    try{
+        await assert.rejects(manage_node({node:h.node,operation:"update"},run,{directory:f.local,minimum_mib:0}),/memory limits are unavailable/)
+        assert(!h.calls.some(c=>c.includes("fetch")||c[1]==="build"||c[1]==="stop"))
+        assert.equal(f.git(f.local,"rev-parse","HEAD"),f.before);assert.equal(h.containers.get("jazu-staging")?.running,true)
+    }finally{if(saved.agent===undefined)delete process.env.SERVER_AGENT_SECRET;else process.env.SERVER_AGENT_SECRET=saved.agent;if(saved.origin===undefined)delete process.env.ORIGIN_HMAC_SECRET;else process.env.ORIGIN_HMAC_SECRET=saved.origin;f.close()}
+})
+
 test("a cold container keeps its previous application until delayed signed readiness",async()=>{
     const f=fixture(),h=container_fixture(f,undefined),secret="h".repeat(40),old={agent:process.env.SERVER_AGENT_SECRET,origin:process.env.ORIGIN_HMAC_SECRET}
     process.env.SERVER_AGENT_SECRET="a".repeat(40);process.env.ORIGIN_HMAC_SECRET=secret

@@ -43,6 +43,8 @@ Only declared node/local-cloud credentials enter the container. Publishing crede
 
 A fresh container renders its LAN site before its browser role reports readiness. Updates allow approximately ten minutes for this cold startup on small hosts, retaining the previous container until the signed identity and readiness checks pass. Script service startup has an approximately two-minute readiness budget after its build completes. A cold Docker image build can take tens of minutes on an SD card; its command budget is one hour and the SSH operation budget is ninety minutes. Other individual commands retain their twenty-minute limit. Keep the controlling device connected until the operation returns.
 
+The host kernel must support Docker memory limits; the updater refuses to build or replace a container when `docker info --format '{{.MemoryLimit}}'` is false. On Raspberry Pi OS, append `cgroup_memory=1 cgroup_enable=memory` to the single line in `/boot/firmware/cmdline.txt`, preserving its existing parameters, then reboot in a maintenance window. Confirm `memory` appears in `/sys/fs/cgroup/cgroup.controllers`. The optional [staging boot service](../../src/server/jazu-staging.service.example) applies the configured resource limits and starts the existing container only when that controller is available. It also reapplies limits that Docker discarded before the kernel feature was enabled.
+
 ## First installation / migration
 
 Routine updates do not clone an absent installation or silently replace an unrelated service. After the owner promotes the implementation to `master`, provision the two separate checkouts on the Pi:
