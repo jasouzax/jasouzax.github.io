@@ -1,6 +1,6 @@
 # Standalone staging infrastructure
 
-This Terraform root creates staging Pages, R2, a Worker with its secret/resource bindings, a Pages custom domain, proxied DNS and a Worker route. Defaults match Jazu's `<pipeline branch="staging">`. It uses the existing personal-server origin and credentials, with a separate staging bucket and no production Terraform state dependencies.
+This Terraform root creates staging Pages, R2, a Worker with its secret/resource bindings, a Pages custom domain, proxied DNS and a Worker route. Defaults match Jazu's `<pipeline branch="staging">`. Its node origin is `https://staging-server.jasouza.com`, routed to the isolated staging container, with staging credentials, a separate staging bucket and no production Terraform state dependencies. Existing `PERSONAL_ORIGIN` or `TF_VAR_personal_origin` overrides must select this staging origin too.
 
 From the repository root, with Node 22.18+, dependencies installed and Terraform 1.7+ on PATH:
 
