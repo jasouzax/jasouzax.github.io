@@ -101,7 +101,8 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         await git("merge", "--ff-only", tip); changed = true
         if (d.method === "script") {
             const site = JSON.parse(readFileSync(join(root, "config.json"), "utf8"))
-            site.servers = [...(site.servers ?? []).filter((item: Node_Config) => item.id !== node.id), node]
+            const nodes: Node_Config[] = site.servers ?? []
+            site.servers = nodes.some(item => item.id === node.id) ? nodes.map(item => item.id === node.id ? node : item) : [...nodes, node]
             if (d.origin) site.base_url = d.origin
             mkdirSync(join(root, ".server"), { recursive: true }); writeFileSync(sidecar, JSON.stringify(site)); sidecar_changed = true
             await run("npm", ["ci", "--no-audit", "--no-fund"], root)
