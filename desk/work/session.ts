@@ -1,9 +1,10 @@
 /* Guest/browser keys, immutable Drive recovery and client-only encrypted server fallback. */
 import { get_auth, type Auth_State } from "./sign.ts"
 import { generate_owner_key, wrap_room_key, encode_key, decode_key } from "../../shared/work/crypto.ts"
-import { open_drive, clear_drive, type Client_Key, type Drive_Vault } from "./drive.ts"
+import { open_drive, clear_drive, type Client_Key, type Work_Vault } from "./drive.ts"
+import { open_local_vault } from "./local.ts"
 export type Work_Room = { id: string, email: string, name?: string, picture?: string, guest_id: number | null, owner_wrap: Client_Key["owner_wrap"] | null, owner_key_id: string, revoked: number }
-export type Work_Context = { auth: Auth_State, csrf: string, owner_email: string, owner_key: { key_id: string, public_jwk: JsonWebKey } | null, room: Work_Room | null, guest_room: Work_Room | null, key?: Client_Key, vault?: Drive_Vault, storage?: "browser" | "drive" | "fallback", warning?: string, error?: string }
+export type Work_Context = { auth: Auth_State, csrf: string, owner_email: string, owner_key: { key_id: string, public_jwk: JsonWebKey } | null, room: Work_Room | null, guest_room: Work_Room | null, key?: Client_Key, vault?: Work_Vault, storage?: "browser" | "drive" | "fallback", warning?: string, error?: string }
 const guest_storage = "jazu_work_guest_v2"
 const conflict = "Your Google account already has a conversation key. Guest messages were not transferred. Your guest conversation remains separate."
 let cached: { identity: string, pending: Promise<Work_Context> } | null = null
@@ -51,8 +52,8 @@ async function initialize(auth: Auth_State): Promise<Work_Context> {
     }
     try {
         const backup = auth.user.role === "client" ? await api("/api/_/work/unstored-key", { action: "load" }) : null
-        let vault: Drive_Vault
-        try { vault = context.vault = await open_drive(auth.user.email, api) }
+        let vault: Work_Vault
+        try { vault = context.vault = auth.host_login ? await open_local_vault(auth.user.email) : await open_drive(auth.user.email, api) }
         catch (error) {
             if (auth.user.role === "owner") throw error
             if (backup.client) { context.key = backup.client; await fallback() }
@@ -64,13 +65,13 @@ async function initialize(auth: Auth_State): Promise<Work_Context> {
             await connect_key(context)
             return context
         }
-        context.storage = "drive"
+        context.storage = auth.host_login ? "browser" : "drive"
         if (auth.user.role === "owner") {
             if (!vault.value) {
-                if (context.owner_key) throw new Error("Your owner private key is missing from Google Drive. Existing keys were preserved; do not replace them.")
+                if (context.owner_key) throw new Error(auth.host_login ? "Your owner private key is missing from this browser. Use the browser and site address that created it. Existing keys were preserved." : "Your owner private key is missing from Google Drive. Existing keys were preserved; do not replace them.")
                 await vault.create({ v: 2, owner: await generate_owner_key() })
             }
-            if (!vault.value?.owner) throw new Error("This Google account does not contain the owner's private encryption key")
+            if (!vault.value?.owner) throw new Error("This account does not contain the owner's private encryption key")
             const published = await api("/api/_/work/owner-key", { public_jwk: vault.value.owner.public_jwk })
             context.owner_key = { key_id: published.key_id, public_jwk: vault.value.owner.public_jwk }
             return context

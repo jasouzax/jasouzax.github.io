@@ -52,7 +52,8 @@ function account_controls(toolbar: HTMLElement, context: Work_Context): void {
         if (context.auth.google_enabled) { const login = element("button", label("google_signin")); login.dataset.sign = "google"; toolbar.append(login) }
         return
     }
-    const out = element("button", text("sign_out_google")); out.dataset.sign = "out"
+    const out = element("button", text(context.auth.host_login ? "sign_out" : "sign_out_google")); out.dataset.sign = "out"
+    if (context.auth.host_login) { toolbar.append(out); return }
     const remove = element("button", text("delete_account")); remove.dataset.sign = "delete"; remove.dataset.confirm = text("delete_account_confirm")
     toolbar.append(out, remove)
 }
@@ -212,7 +213,7 @@ export function message_body(item: desk_window, signal: AbortSignal): HTMLElemen
             notice.textContent = label(context.storage === "fallback" ? "fallback_notice" : "encrypted")
             if (context.auth.user && context.storage === "fallback") {
                 const consent = element("button", label("drive_for_e2e")); consent.dataset.sign = "drive"; identity_status.append(consent)
-            } else if (context.auth.user) identity_status.textContent = label("google_signed_in")
+            } else if (context.auth.user) identity_status.textContent = label(context.auth.host_login ? "host_signed_in" : "google_signed_in")
             else if (context.auth.google_enabled) {
                 const save = element("button", label("signin_save")); save.dataset.sign = "google"; save.setAttribute("aria-label", label("google_signin")); identity_status.append(save)
             }
@@ -321,7 +322,7 @@ export function message_body(item: desk_window, signal: AbortSignal): HTMLElemen
             update_avatar()
             document.addEventListener("jazu:profile", () => { void get_auth().then(auth => { if (context && !abort.aborted) { context.auth = auth; update_avatar() } }) }, { signal: abort })
             storage_status(context)
-            if (context.error && context.auth.user) {
+            if (context.error && context.auth.user && !context.auth.host_login) {
                 const reconnect = element("button", label("drive_connect")); reconnect.dataset.sign = "drive"; toolbar.append(reconnect)
             }
             if (owner) {

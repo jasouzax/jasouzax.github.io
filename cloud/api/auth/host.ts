@@ -4,6 +4,7 @@ import { session_cookie, session_lifetime, cookie } from "./cookies.ts"
 import type { Work_Env } from "../work.ts"
 import { api_error } from "../../security/headers.ts"
 import { encode_key } from "../../../shared/work/crypto.ts"
+import { revoke_server_session } from "../../hub/revoke.ts"
 
 export type Host_User = { subject: string, username: string, email: string, name: string }
 export function host_user(env: Work_Env): Host_User | null {
@@ -28,7 +29,10 @@ export async function host_login(request: Request, env: Work_Env): Promise<Respo
     await env.DB.prepare("INSERT INTO auth_users (subject, email, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(subject) DO UPDATE SET email = excluded.email, name = excluded.name").bind(identity.subject, identity.email, identity.name, now).run()
     await env.DB.prepare("INSERT INTO auth_sessions (token_hash, subject, created_at, last_seen) VALUES (?, ?, ?, ?)").bind(await auth_hash(refresh), identity.subject, now, now).run()
     const previous = session_token(request)
-    if (previous) await env.DB.prepare("DELETE FROM auth_sessions WHERE token_hash = ?").bind(await auth_hash(previous)).run()
+    if (previous) {
+        await env.DB.prepare("DELETE FROM auth_sessions WHERE token_hash = ?").bind(await auth_hash(previous)).run()
+        await revoke_server_session(env, identity.subject, await auth_hash(previous))
+    }
     const session = cookie(session_cookie, refresh, session_lifetime / 1000)
     return Response.json({ signed_in: true }, { headers: { "set-cookie": confirmed.remember ? session : session.replace(/; Max-Age=\d+$/, ""), "cache-control": "no-store", "referrer-policy": "no-referrer" } })
 }

@@ -16,7 +16,7 @@ import { api_transport } from "../api/http.ts"
 
 // `config` (server.json) enables smart-HTTP push and CI status; without it the node stays the read-only adapter it was.
 export type Management_Health = { id: string, commit: string, roles: string[], ready: boolean }
-export type personal_options = { secret: string, repositories: Record<string, string>, port: number, host?: string, config?: Server_Config, apis?: Api_Manager, roles?: string[], management?: Management_Health }
+export type personal_options = { secret: string, repositories: Record<string, string>, port: number, host?: string, config?: Server_Config, apis?: Api_Manager, roles?: string[], management?: Management_Health, local_owner?: boolean }
 
 export function git_read(repository: string, action: string, url: URL): Response {
     const ref = url.searchParams.get("ref") ?? "HEAD"
@@ -67,7 +67,7 @@ async function read_response(request: Request, options: personal_options): Promi
     if (url.pathname === "/health") return Response.json({ status: "ok", generation: 12, ...(request.headers.get("x-jazu-client") === "node-management" && options.management ? options.management : {}) })
     const rendered = await public_status_route(request)
     if (rendered) return rendered
-    if (match && options.config && (match[1] === options.config.site.project || Object.hasOwn(options.config.projects, match[1])) && is_public(options.config, match[1])) return git_read(repository_path(options.config, match[1]), match[2], url)
+    if (match && options.config && (match[1] === options.config.site.project || Object.hasOwn(options.config.projects, match[1])) && (is_public(options.config, match[1]) || options.local_owner && request.headers.get("x-jazu-client") === "local-owner")) return git_read(repository_path(options.config, match[1]), match[2], url)
     if (match && !options.config && Object.hasOwn(options.repositories, match[1])) return git_read(options.repositories[match[1]], match[2], url)
     if (runs && options.config && is_active(options.config, runs[1]) && is_public(options.config, runs[1])) return Response.json({ runs: list_runs(options.config.state_dir, runs[1], 20, url.searchParams.get("branch") ?? undefined) })
     return api_error("not_found", "Unknown repository or route", 404)

@@ -11,8 +11,10 @@ import { gateway_route, gateway_target, server_route } from "../api/server.ts"
 import type { worker_env, worker_context } from "./index.ts"
 import { custom_api_route, versioned_target } from "../gateway.ts"
 import { apis_route } from "../api/apis.ts"
+import { local_repository } from "../repo/local.ts"
 export async function api_route(request: Request, env: worker_env, context?: worker_context): Promise<Response> {
     const url = new URL(request.url), path = url.pathname
+    if (path.startsWith("/api/_/repo/")) return local_repository(request, env)
     if (path === "/api/_/apis" || path.startsWith("/api/_/apis/")) return apis_route(request, env)
     if (path.startsWith("/api/_/projects/")) return projects_route(request, env)
     if (path === "/api/_/realtime") return realtime_route(request, env)

@@ -5,6 +5,7 @@ import { mount_options } from "./options.ts"
 import { state, text } from "../index.ts"
 import { history_commits, history_refs, history_limit, type History_Commit, type History_Ref } from "../../shared/repo/history.ts"
 import { history_graph, history_tree, type Commit_Entry } from "./version/model.ts"
+import { get_auth } from "../work/sign.ts"
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, class_name = "", value = ""): HTMLElementTagNameMap[K] {
     const node = document.createElement(tag)
@@ -66,7 +67,9 @@ function map_markup(commits: History_Commit[], refs: History_Ref[], base: string
 }
 
 async function read_json(url: URL, signal: AbortSignal): Promise<unknown> {
-    const response = await fetch(url, { credentials: "omit", cache: "no-store", signal })
+    const local = (await get_auth().catch(() => null))?.host_login && url.hostname.startsWith("repo.")
+    const target = local ? new URL(`/api/_/repo${url.pathname}${url.search}`, location.origin) : url
+    const response = await fetch(target, { credentials: local ? "same-origin" : "omit", cache: "no-store", signal })
     if (!response.ok) throw new Error(`Repository history: ${response.status}`)
     const length = Number(response.headers.get("content-length"))
     if (length > 2 * 1024 * 1024) throw new Error("Repository history is too large")

@@ -31,6 +31,7 @@ export type worker_env = Work_Env & Server_Env & {
     ACCESS_CLIENT_SECRET?: string
     LOCAL_HOSTS?: string
     LOCAL_PROXY_TOKEN?: string
+    LOCAL_REPO_AUTH?: string
     ASSETS?: { get(key: string, options?: { range: Headers, onlyIf: Headers }): Promise<object_result | null> }
     REGISTRY?: { get(key: string): Promise<string | null> }
 }

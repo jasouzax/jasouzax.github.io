@@ -9,8 +9,8 @@ let cached: { email: string, pending: Promise<Drive_Vault> } | null = null
 
 export function clear_drive(): void { cached = null }
 
-function validate(value: Key_Vault): Key_Vault {
-    if (!value || value.v !== 2 || Boolean(value.owner) === Boolean(value.client)) throw new Error("The private key file in Google Drive is invalid")
+export function validate_vault(value: Key_Vault): Key_Vault {
+    if (!value || value.v !== 2 || Boolean(value.owner) === Boolean(value.client)) throw new Error("The private key file is invalid")
     if (value.client && (!/^[a-f0-9-]{36}$/i.test(value.client.room) || decode_key(value.client.key).length !== 32 || !value.client.owner_wrap || typeof value.client.key_id !== "string")) throw new Error("The private conversation key is invalid")
     if (value.owner && (value.owner.private_jwk?.kty !== "EC" || !value.owner.private_jwk.d || value.owner.public_jwk?.kty !== "EC")) throw new Error("The private owner key is invalid")
     return value
@@ -50,11 +50,11 @@ export class Drive_Vault {
     }
     private async read(): Promise<void> {
         const response = await this.request(`drive/v3/files/${encodeURIComponent(this.file_id)}?alt=media`)
-        this.value = response.status === 404 ? null : validate(await response.json())
+        this.value = response.status === 404 ? null : validate_vault(await response.json())
     }
     async create(value: Key_Vault): Promise<Key_Vault> {
         if (this.value) return this.value
-        validate(value)
+        validate_vault(value)
         // A reserved Google file ID and immutable create prevent two devices from overwriting keys.
         const boundary = "jazu_" + crypto.randomUUID().replace(/-/g, "")
         const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ id: this.file_id, name: filename, parents: ["appDataFolder"] })}\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(value)}\r\n--${boundary}--\r\n`
@@ -66,3 +66,4 @@ export class Drive_Vault {
         return this.value
     }
 }
+export type Work_Vault = Pick<Drive_Vault, "value" | "create">

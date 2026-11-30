@@ -36,7 +36,7 @@ export async function start_browser(root = process.cwd()): Promise<void> {
     const assets = fileURLToPath(new URL("../assets/", import.meta.url))
     const windows = new Window_Registry(fileURLToPath(new URL("../", import.meta.url)))
     const apis = new Api_Registry()
-    const runner = new Script_Runner({ read_source: script_path => read_text(config.fs_root, script_path), web_class: Web, apis, root, autostart: new Auto_Start(path.join(root, ".server", "browser", "autostart.json")) })
+    const runner = new Script_Runner({ read_source: script_path => read_text(config.fs_root, script_path), web_class: Web, apis, root, autostart: new Auto_Start(path.join(process.env.JAZU_BROWSER_STATE ?? path.join(root, ".server", "browser"), "autostart.json")) })
     runner.on("web", (script_path: string, web: Web) => windows.track(script_path, web))
     const sites = new Site_Registry({ make_web: url => new Web(url), windows })
     const link = new Hub_Link({
@@ -47,18 +47,25 @@ export async function start_browser(root = process.cwd()): Promise<void> {
         platform: `${process.platform}-${process.arch}`,
         log,
     })
-    const pty = new Pty_Channel({ shim: path.join(assets, "pty_shim.py"), send: (message, to) => link.send(message, to), buffered: () => link.buffered })
+    const pty = new Pty_Channel({ shim: path.join(assets, "pty_shim.py"), helper: process.env.JAZU_PTY_HELPER, send: (message, to) => link.send(message, to), buffered: () => link.buffered })
     const agent = new Agent({ link, runner, windows, sites, apis, pty, fs_root: config.fs_root, snapshot: () => take_snapshot(config.fastfetch_structure) })
     link.on_message = message => agent.handle(message)
-    link.on_open = () => agent.publish_apis()
+    let connected!: () => void
+    const ready = new Promise<void>(resolve => { connected = resolve })
+    link.on_open = () => { agent.publish_apis(); connected() }
     link.on_close = () => agent.on_link_closed()
     app.on("before-quit", () => { link.stop(); pty.close_all(); void runner.shutdown(); void sites.close_all() })
     link.start()
     await runner.restore()
+    await ready
     log(`agent (protocol ${protocol_version}) for ${config.origin}, file system root ${config.fs_root}`)
 }
 
-export function launch_browser(): void { void start_browser(process.env.JAZU_NODE_ROOT).then(() => process.send?.({ type: "ready" })).catch(error => {
+export function launch_browser(): void {
+    process.on("message", (message: any) => { if (message?.type === "shutdown") app.quit() })
+    process.once("disconnect", () => app.quit())
+    process.once("SIGTERM", () => app.quit())
+    void start_browser(process.env.JAZU_NODE_ROOT).then(() => process.send?.({ type: "ready" })).catch(error => {
     console.error("[server] failed to start:", error instanceof Error ? error.message : error)
     app.exit(1)
 }) }

@@ -27,7 +27,7 @@ import { sync_repositories } from "../repo/git/hooks.ts"
 import { hub_tip, sync_project } from "./sync.ts"
 import { fresh_catalog, listener_fingerprint, listener_updated, run_job_process } from "./job_process.ts"
 
-export type Runner = { stop(): void, drain(): Promise<void>, busy(): boolean }
+export type Runner = { stop(): void, drain(): Promise<void>, busy(): boolean, idle(): Promise<void> }
 const log_cap = 2 * 1024 * 1024
 
 function runs_dir(state: string): string {
@@ -79,9 +79,10 @@ export function list_runs(state: string, project: string, limit: number, branch?
     }).slice(0, limit)
 }
 
-export function start_runner(config: Server_Config, options: { steps?: Pipeline_Steps, server_env?: NodeJS.ProcessEnv, isolated?: boolean, on_restart?: () => void, engine_branch?: string } = {}): Runner {
+export function start_runner(config: Server_Config, options: { steps?: Pipeline_Steps, server_env?: NodeJS.ProcessEnv, isolated?: boolean, on_restart?: () => void, engine_branch?: string, offline?: boolean, runtime?: { directory: string, signal?: AbortSignal } } = {}): Runner {
     const state = config.state_dir
     let running = false
+    const idle = new Set<() => void>()
     let again = false
     let watcher: FSWatcher | undefined
     const runtime_watchers: FSWatcher[] = []
@@ -104,7 +105,7 @@ export function start_runner(config: Server_Config, options: { steps?: Pipeline_
         console.log(`[ci] ${item.job.kind} ${item.job.commit?.slice(0, 8) ?? ""} started`)
         try {
             if (options.engine_branch && item.job.project === config.site.project && item.job.ref !== `refs/heads/${options.engine_branch}`) throw new Error("This engine branch must run in its isolated node; host execution is refused")
-            if (isolated) await run_job_process(config, item.job, record, log, options.server_env ?? process.env)
+            if (isolated) await run_job_process(config, item.job, record, log, options.server_env ?? process.env, options.runtime)
             else await (await import("./pipeline.ts")).run_pipeline(config, item.job, record, log, save, options.steps, options.server_env ?? process.env)
         } catch (error) {
             record.state = "failed"
@@ -142,7 +143,7 @@ export function start_runner(config: Server_Config, options: { steps?: Pipeline_
                 }
                 if (watch_catalog || isolated) {
                     try {
-                        const fresh = isolated ? await fresh_catalog(config) : load_server_config(config.file, JSON.parse(process.env.JAZU_REPOSITORIES_JSON ?? "{}"))
+                        const fresh = isolated ? await fresh_catalog(config, options.runtime) : load_server_config(config.file, JSON.parse(process.env.JAZU_REPOSITORIES_JSON ?? "{}"))
                         if (JSON.stringify(fresh.projects) !== JSON.stringify(config.projects)) {
                             config.projects = fresh.projects
                             config.pipeline = fresh.pipeline
@@ -154,12 +155,14 @@ export function start_runner(config: Server_Config, options: { steps?: Pipeline_
                         catalog_error = ""
                     } catch (error) {
                         const message = error instanceof Error ? error.message : String(error)
-                        if (message !== catalog_error) console.error(`[catalog] ${message}; retaining last valid catalog and continuing queued work`)
+                        if (!stopped && message !== catalog_error) console.error(`[catalog] ${message}; retaining last valid catalog and continuing queued work`)
                         catalog_error = message
                     }
                 }
+                if (stopped) break
                 const active = project_ids(config).filter(id => is_active(config, id))
                 for (const id of active) for (const branch of project_branches(config, id)) {
+                    if (options.offline) continue
                     if (options.engine_branch && id === config.site.project && branch !== options.engine_branch) continue
                     const view = project_view(config, id, branch)
                     const key = `${id}:${branch}`
@@ -179,13 +182,14 @@ export function start_runner(config: Server_Config, options: { steps?: Pipeline_
                 const { run, superseded } = plan_batch(queued, tips)
                 superseded.forEach(supersede)
                 for (const item of run) {
+                    if (stopped) break
                     await process_job(item)
                     if (options.on_restart && listener_updated(config.site.dir, fingerprint)) break
                 }
                 if (run.length || superseded.length) again = true
             } while (again && !stopped)
         } catch (error) { console.error(`[ci] runner error: ${error instanceof Error ? error.message : error}`) }
-        finally { running = false }
+        finally { running = false; for (const resolve of idle) resolve(); idle.clear() }
     }
 
     const recovered = recover(state)
@@ -201,7 +205,7 @@ export function start_runner(config: Server_Config, options: { steps?: Pipeline_
         }
     }
     void drain()
-    return { stop: () => { stopped = true; watcher?.close(); runtime_watchers.forEach(item => item.close()) }, drain, busy: () => running }
+    return { stop: () => { stopped = true; watcher?.close(); runtime_watchers.forEach(item => item.close()) }, drain, busy: () => running, idle: () => running ? new Promise(resolve => idle.add(resolve)) : Promise.resolve() }
 }
 
 const ignored_edit = /(~|\.swp|\.swx|\.tmp|\.#.*|^\.DS_Store|Thumbs\.db)$/

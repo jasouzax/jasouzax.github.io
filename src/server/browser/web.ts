@@ -9,7 +9,7 @@ import { resilient_selectors } from './selector.ts';
 
 // App configuration
 // Anchored to the app folder (not __dirname) so compiling into dist/ does not move the data
-const profile = path.join(process.env.JAZU_NODE_ROOT ?? process.cwd(), '.server', 'browser', 'user_data', 'Default');
+const profile = path.join(process.env.JAZU_BROWSER_STATE ?? path.join(process.env.JAZU_NODE_ROOT ?? process.cwd(), '.server', 'browser'), 'user_data', 'Default');
 mkdirSync(profile, { recursive: true });
 app.setPath('userData', profile);
 app.commandLine.appendSwitch(
