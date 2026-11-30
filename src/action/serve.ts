@@ -22,7 +22,7 @@ export async function serve_command(root: string, flags: flags): Promise<Serve_H
     if (!existsSync(join(out, ".jazu_output.json"))) show(await run_build(root, flags, false))
     const certificate = flags.cert ?? config.serve.cert, key = flags.key ?? config.serve.key
     const onion = typeof flags.tor === "string" ? flags.tor : config.serve.onion
-    const tls = certificate || key || flags.https ? await serve_tls(root, host, certificate ? String(certificate) : undefined, key ? String(key) : undefined, onion) : undefined
+    const tls = !static_only || certificate || key || flags.https ? await serve_tls(root, host, certificate ? String(certificate) : undefined, key ? String(key) : undefined, onion) : undefined
     const proxy_token = tls ? randomBytes(32).toString("hex") : undefined
     const backend_host = tls ? "127.0.0.1" : host, backend_port = tls ? 0 : port
     let backend: Serve_Handle

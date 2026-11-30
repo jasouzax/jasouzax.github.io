@@ -237,6 +237,9 @@ export function render_head(ctx: render_ctx, tabs: tab[], has_desk: boolean): ch
         <li id="account_passkeys" data-passkey-panel="" hidden="true" data-key-icon="🔑" data-remove-icon={ctx.model.config.icons.delete ? String.fromCodePoint(parseInt(ctx.model.config.icons.delete, 16)) : "×"}
             data-labels={JSON.stringify(Object.fromEntries(["passkeys", "passkey_add", "passkey_verify", "passkey_remove", "passkey_remove_confirm", "passkey_last", "passkey_empty", "passkey_locked", "passkey_added", "passkey_verified", "passkey_cancelled", "passkey_unsupported", "passkey_google", "owner_code", "owner_claim", "owner_code_invalid", "owner_two_passkeys"].map(key => [key, t(ctx, key)])))} />
         <li class="list_drop_separator" role="separator" data-auth="user" hidden="true" />
+        <li class="list_drop_li" data-auth="host" hidden="true" data-host-labels={JSON.stringify(Object.fromEntries(["host_login", "host_username", "host_password", "host_submit", "host_close", "host_remember", "host_login_failed"].map(key => [key, t(ctx, key)])))}>
+            <button type="button" data-sign="host"><span class="sign_text">{t(ctx, "host_login")}</span></button>
+        </li>
         <li class="list_drop_li" data-auth="guest" data-account-group="specific">
             <button type="button" data-sign="google">
                 {glyph(ctx, "[google]", "list_drop_icon")}

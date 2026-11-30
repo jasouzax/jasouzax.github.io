@@ -22,7 +22,7 @@ test("host verifier serializes attempts, limits bodies and returns only public i
     await new Promise(resolve => setImmediate(resolve))
     assert.equal((await verify(login())).status, 429)
     complete(true)
-    assert.deepEqual(await (await pending).json(), identity)
+    assert.deepEqual(await (await pending).json(), { ...identity, remember: false })
     assert.equal((await verify(new Request("http://identity/verify", { method: "POST", body: "x".repeat(8193) }))).status, 413)
     assert.equal((await verify(new Request("http://identity/verify", { method: "POST", body: "null" }))).status, 400)
     assert.equal((await verify(new Request("http://identity/verify"))).status, 404)

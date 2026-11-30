@@ -98,7 +98,7 @@ export function host_authenticator(identity: Host_Identity, verify = verify_host
                 return new Response(null, { status: 401 })
             }
             failures = 0
-            return Response.json(identity)
+            return Response.json({ ...identity, remember: data.remember === true })
         } catch { return new Response(null, { status: 400 }) }
         finally { busy = false }
     }

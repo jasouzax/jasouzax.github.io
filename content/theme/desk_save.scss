@@ -6,3 +6,7 @@
 .desk_save_folders { display: flex; flex-direction: column; max-height: 12em; overflow: auto; }
 .desk_save_folders button { text-align: start; }
 .desk_save_dialog::backdrop { background: #0008; }
+.host_login_dialog::backdrop { backdrop-filter: blur(5px); }
+.host_login_dialog input:not([type="checkbox"]) { min-width: 0; flex: 1; }
+.host_login_dialog h2 { padding-inline-end: 3em; }
+.host_login_dialog button[type="button"] { position: absolute; top: .5em; right: .5em; }

@@ -2,7 +2,7 @@
  * Server-backed Google identity. Provider tokens never enter browser persistent storage.
  * Short-lived Drive access lives in memory; guest keys remain local until Google sign-in saves them to Drive or encrypted client recovery storage.
  */
-export type Auth_State = { user: { email: string, name: string, picture?: string, role: "owner" | "client", step_up?: boolean } | null, csrf: string, google_enabled: boolean, owner_claim?: boolean }
+export type Auth_State = { user: { email: string, name: string, picture?: string, role: "owner" | "client", step_up?: boolean } | null, csrf: string, google_enabled: boolean, host_login?: boolean, owner_claim?: boolean }
 let current: Auth_State | null = null
 let pending: Promise<Auth_State> | null = null
 let revision = 0
@@ -24,7 +24,12 @@ export function get_auth(refresh = false): Promise<Auth_State> {
 
 function paint(): void {
     const signed_in = Boolean(current?.user)
-    for (const item of document.querySelectorAll<HTMLElement>("[data-auth]")) item.hidden = (item.dataset.auth === "user") !== signed_in
+    for (const item of document.querySelectorAll<HTMLElement>("[data-auth]")) item.hidden = item.dataset.auth === "host" ? !current?.host_login || signed_in : (item.dataset.auth === "user") !== signed_in
+    for (const action of ["google", "drive", "delete", "passkeys"]) {
+        const button = document.querySelector<HTMLElement>(`[data-sign="${action}"]`)
+        if (button?.parentElement && (current?.host_login || action === "google" && !current?.google_enabled)) button.parentElement.hidden = true
+    }
+    if (current?.host_login && !signed_in) open_host_login()
     if (!signed_in) {
         const panel = document.querySelector<HTMLElement>("[data-passkey-panel]")
         if (panel) { panel.hidden = true; panel.replaceChildren() }
@@ -47,7 +52,7 @@ function paint(): void {
 
 function clear_identity(google_enabled: boolean): void {
     revision++
-    current = { user: null, csrf: "", google_enabled }
+    current = { user: null, csrf: "", google_enabled, ...(current?.host_login ? { host_login: true } : {}) }
     pending = Promise.resolve(current)
     try { for (const key of Object.keys(sessionStorage)) if (key.startsWith("jazu_work_")) sessionStorage.removeItem(key) } catch {}
     paint()
@@ -78,6 +83,7 @@ async function delete_account(): Promise<void> {
 let login_window: Window | null = null
 let login_timer = 0
 export function google_sign_in(drive = false, filesystem = false): void {
+    if (current?.host_login) throw new Error("Use the host account login")
     if (login_window && !login_window.closed) { login_window.focus(); return }
     // Open synchronously inside the click activation, before any asynchronous session lookup.
     login_window = window.open(`/api/_/auth/google/start${filesystem ? "?filesystem=1" : drive ? "?drive=1" : ""}`, "jazu-google-login", "popup,width=520,height=720")
@@ -93,6 +99,44 @@ export function google_sign_in(drive = false, filesystem = false): void {
 }
 async function refresh_identity(): Promise<void> {
     await get_auth(true); paint(); document.dispatchEvent(new Event("jazu:auth"))
+}
+
+function open_host_login(): void {
+    if (document.querySelector("dialog[data-host-login]")) return
+    const labels = document.querySelector<HTMLElement>("[data-host-labels]")?.dataset.hostLabels
+    if (!labels) return
+    const text = JSON.parse(labels) as Record<string, string>
+    const dialog = document.createElement("dialog"), form = document.createElement("form"), title = document.createElement("h2"), status = document.createElement("p")
+    dialog.dataset.hostLogin = ""; dialog.className = "desk_save_dialog host_login_dialog"
+    title.id = "host-login-title"; title.textContent = text.host_login
+    dialog.setAttribute("aria-labelledby", title.id); status.setAttribute("role", "alert")
+    const input = (key: string, type: string, autocomplete: string) => {
+        const label = document.createElement("label"), field = document.createElement("input")
+        label.textContent = text[key]; field.name = key; field.type = type; field.autocomplete = autocomplete as AutoFill
+        field.required = true; field.maxLength = type === "password" ? 1024 : 256; label.append(field); form.append(label)
+        return field
+    }
+    form.append(title)
+    const username = input("host_username", "text", "username"), password = input("host_password", "password", "current-password")
+    const remember_label = document.createElement("label"), remember = document.createElement("input")
+    remember.type = "checkbox"; remember_label.append(remember, document.createTextNode(text.host_remember))
+    const submit = document.createElement("button"), close = document.createElement("button")
+    submit.type = "submit"; submit.textContent = text.host_submit; close.type = "button"; close.textContent = text.host_close
+    close.addEventListener("click", () => dialog.close())
+    dialog.addEventListener("close", () => { password.value = ""; dialog.remove() }, { once: true })
+    dialog.addEventListener("click", event => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close() } })
+    form.append(remember_label, status, submit, close); dialog.append(form); document.body.append(dialog)
+    form.addEventListener("submit", event => {
+        event.preventDefault(); if (submit.disabled) return
+        submit.disabled = true; status.textContent = ""
+        const body = JSON.stringify({ username: username.value.replace(/@localhost$/, ""), password: password.value, remember: remember.checked })
+        password.value = ""
+        void fetch("/api/_/auth/host", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", "x-jazu-work": "1" }, body, signal: AbortSignal.timeout(15000) }).then(async response => {
+            if (!response.ok) throw new Error((await response.json()).error?.message ?? text.host_login_failed)
+            dialog.close(); broadcast_identity(); await refresh_identity()
+        }).catch(error => { if (dialog.isConnected) { status.textContent = error instanceof Error ? error.message : text.host_login_failed; password.focus() } }).finally(() => { submit.disabled = false })
+    })
+    dialog.showModal(); username.focus()
 }
 
 export function init_sign(): void {
@@ -115,7 +159,7 @@ export function init_sign(): void {
     try { localStorage.removeItem("jazu_user"); sessionStorage.removeItem("jazu_nonce") } catch {}
     void get_auth().then(auth => {
         paint(); document.dispatchEvent(new Event("jazu:auth"))
-        if (auth.user && !auth.user.picture) void fetch("/api/_/auth/profile", { method: "POST", credentials: "same-origin", headers: { "x-jazu-work": "1", "x-jazu-csrf": auth.csrf }, signal: AbortSignal.timeout(7000) }).then(async response => {
+        if (auth.user && !auth.user.picture && !auth.host_login) void fetch("/api/_/auth/profile", { method: "POST", credentials: "same-origin", headers: { "x-jazu-work": "1", "x-jazu-csrf": auth.csrf }, signal: AbortSignal.timeout(7000) }).then(async response => {
             if (!response.ok) return
             const profile = await response.json() as { picture?: string }
             if (current?.user && current.csrf === auth.csrf && profile.picture) { current.user.picture = profile.picture; paint(); document.dispatchEvent(new Event("jazu:profile")) }
@@ -125,6 +169,7 @@ export function init_sign(): void {
         const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-sign]")
         if (!button) return
         event.preventDefault()
+        if (button.dataset.sign === "host") { open_host_login(); return }
         if (button.dataset.sign === "google" || button.dataset.sign === "drive") {
             try { google_sign_in(button.dataset.sign === "drive") }
             catch (error) { const notice = document.createElement("p"); notice.setAttribute("role", "alert"); notice.textContent = (error as Error).message; button.after(notice) }
