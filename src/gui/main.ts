@@ -42,5 +42,6 @@ export async function start_gui(address: string, directory: string): Promise<voi
     window.webContents.session.setPermissionRequestHandler((contents, permission, callback, details) => callback(contents === window.webContents && details.isMainFrame && new URL(details.requestingUrl).origin === url.origin && ["media", "clipboard-sanitized-write"].includes(permission)))
     app.on("second-instance", () => {const current=window.isDestroyed()?BrowserWindow.getAllWindows()[0]:window;if(current){if(current.isMinimized())current.restore();current.focus()}})
     await window.loadURL(url.href)
-    process.send?.({ type: "ready" })
+    window.show();window.focus()
+    process.send?.({ type: "ready", visible:window.isVisible() })
 }
