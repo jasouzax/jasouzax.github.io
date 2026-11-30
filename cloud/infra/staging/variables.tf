@@ -54,7 +54,7 @@ variable "staging_branch" {
 
 variable "personal_origin" {
   type    = string
-  default = "https://personal-server.jasouza.com"
+  default = "https://staging-server.jasouza.com"
 }
 
 variable "public_projects" {
