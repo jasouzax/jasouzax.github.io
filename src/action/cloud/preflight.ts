@@ -4,6 +4,7 @@ import { parseEnv } from "node:util"
 import { createECDH, generateKeyPairSync, randomBytes } from "node:crypto"
 import { join } from "node:path"
 import type { site_config } from "../../../shared/config.ts"
+import { permission_problems } from "./permissions.ts"
 
 class provider_error extends Error {
     constructor(message: string, readonly status: number) { super(message) }
@@ -32,7 +33,7 @@ function append_generated(file: string, values: Record<string, string>, env: Nod
 }
 
 export async function cloud_preflight(root: string, config: site_config, env: NodeJS.ProcessEnv = process.env, request: typeof fetch = fetch, options: { persist?: boolean } = {}): Promise<{ account: string, zone: string }> {
-    const required = ["CLOUDFLARE_API_TOKEN", "ORIGIN_HMAC_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]
+    const required = ["CLOUDFLARE_API_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]
     const problems = required.filter(name => !env[name]?.trim()).map(name => `missing ${name}`)
     if (env.ORIGIN_HMAC_SECRET && env.ORIGIN_HMAC_SECRET.length < 32) problems.push("ORIGIN_HMAC_SECRET must be at least 32 characters")
     const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -77,13 +78,15 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     if (!account || !accounts.some(item => item.id === account)) throw new Error("Cloud preflight: set CLOUDFLARE_ACCOUNT_ID to an account accessible to this token")
     if (!/^[a-f0-9]{32}$/i.test(account)) throw new Error("Cloud preflight: invalid account ID")
     // Account-owned and user-owned tokens have different verification endpoints.
-    let token: { status: string }
-    try { token = await api(`/accounts/${account}/tokens/verify`, "account token verification") }
+    let token: { id: string, status: string }, token_base = `/accounts/${account}/tokens`
+    try { token = await api(`${token_base}/verify`, "account token verification") }
     catch (error) {
         if (!(error instanceof provider_error) || ![401, 403].includes(error.status)) throw error
-        token = await api("/user/tokens/verify", "user token verification")
+        token_base = "/user/tokens"
+        token = await api(`${token_base}/verify`, "user token verification")
     }
     if (token.status !== "active") throw new Error("Cloud preflight: Cloudflare token is not active")
+    if (!/^[a-f0-9]{32}$/i.test(token.id)) throw new Error("Cloud preflight: token verification returned no valid token identifier")
     const host = new URL(config.base_url).hostname
     const labels = host.split(".")
     let zones: { id: string, name: string, account?: { id: string } }[] = []
@@ -93,8 +96,13 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     const probes = [[`/accounts/${account}/pages/projects`, "Pages"], [`/accounts/${account}/workers/scripts`, "Workers"], [`/accounts/${account}/r2/buckets`, "R2"], [`/accounts/${account}/storage/kv/namespaces`, "KV"], [`/accounts/${account}/d1/database`, "D1"], [`/zones/${zones[0].id}/dns_records?per_page=1`, "DNS"], [`/accounts/${account}/access/apps`, "Access"], [`/accounts/${account}/cfd_tunnel?is_deleted=false`, "Tunnel"]]
     const results = await Promise.allSettled(probes.map(([path, label]) => api(path, label)))
     const failures = results.filter((item): item is PromiseRejectedResult => item.status === "rejected")
-    if (failures.length) throw new Error(failures.map(item => item.reason.message).join("\n"))
-    const absent = [!jwt && "AUTH_JWT_SECRET", !vapid_private && "VAPID_PRIVATE_KEY"].filter((name): name is string => Boolean(name))
+    const permission_errors: string[] = failures.map(item => item.reason.message)
+    try {
+        const details = await api<{ policies: unknown }>(`${token_base}/${token.id}`, "token policy inspection (requires API Tokens Read or Account API Tokens Read)")
+        permission_errors.push(...permission_problems(details.policies, account, zones[0].id).map(problem => `Cloud preflight: ${problem}`))
+    } catch (error) { permission_errors.push(error instanceof Error ? error.message : "Cloud preflight: token policy inspection failed") }
+    if (permission_errors.length) throw new Error(permission_errors.join("\n"))
+    const absent = [!jwt && "AUTH_JWT_SECRET", !vapid_private && "VAPID_PRIVATE_KEY", !env.ORIGIN_HMAC_SECRET && !env.TF_VAR_origin_hmac_secret && "ORIGIN_HMAC_SECRET", !env.SERVER_AGENT_SECRET && !env.TF_VAR_server_agent_secret && "SERVER_AGENT_SECRET", !env.WORK_FALLBACK_KEY && !env.TF_VAR_work_fallback_key && "WORK_FALLBACK_KEY"].filter((name): name is string => Boolean(name))
     let deployed: string[] = []
     if (absent.length && config.deploy?.worker_name) {
         try {
@@ -110,10 +118,11 @@ export async function cloud_preflight(root: string, config: site_config, env: No
         console.log(message)
     }
     if (options.persist === false) {
-        console.log("Cloud preflight passed token, account, zone and service-read checks. Configuration and infrastructure unchanged; write permissions and Google consent are not exercised.")
+        console.log("Cloud preflight passed token, account, zone, service reads and scoped write-policy checks. Configuration and infrastructure unchanged; Google consent is not exercised.")
         return { account, zone: zones[0].id }
     }
     const generated: Record<string, string> = { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_ZONE_ID: zones[0].id, VAPID_SUBJECT: `mailto:${config.owner.email}`, AUTH_JWT_SECRET: jwt || randomBytes(32).toString("base64url") }
+    for (const [name, alias] of [["ORIGIN_HMAC_SECRET", "origin_hmac_secret"], ["SERVER_AGENT_SECRET", "server_agent_secret"], ["WORK_FALLBACK_KEY", "work_fallback_key"]]) generated[name] = env[name] || env[`TF_VAR_${alias}`] || randomBytes(32).toString("base64url")
     if (vapid_public) {
         generated.VAPID_PUBLIC_KEY = vapid_public
         generated.VAPID_PRIVATE_KEY = vapid_private!
@@ -124,6 +133,6 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     }
     persist_generated(root, generated, env)
     env.TF_VAR_account_id ||= account; env.TF_VAR_zone_id ||= zones[0].id
-    console.log("Cloud preflight passed account, zone and service-read checks. Write permissions remain subject to Terraform plan/apply validation.")
+    console.log("Cloud preflight passed account, zone, service reads and scoped write-policy checks.")
     return { account, zone: zones[0].id }
 }
