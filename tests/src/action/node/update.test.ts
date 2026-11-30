@@ -53,6 +53,18 @@ test("a failed build restores the previous commit, dependencies and service", as
         assert.equal(h.calls.filter(c=>c[0]==="npm"&&c[1]==="ci").length,2);assert(h.calls.at(-1)?.includes("restart"))
     } finally {f.close()}
 })
+test("renaming a script node replaces its existing installation without duplicating roles", async() => {
+    const f=fixture(),h=runner(f)
+    try {
+        const other={id:"staging",roles:["api"]}
+        writeFileSync(join(f.origin,"config.json"),JSON.stringify({servers:[f.node,other]}))
+        f.git(f.origin,"commit","-am","feat: configure installations")
+        const home={...f.node,id:"home"}
+        await manage_node({node:home,operation:"update"},h.run,{directory:f.local,minimum_mib:0,wait:async()=>{}})
+        assert.deepEqual(JSON.parse(readFileSync(join(f.local,".server/node-site.json"),"utf8")).servers,[home,other])
+        assert.equal(JSON.parse(readFileSync(join(f.local,"config.json"),"utf8")).servers[0].id,"personal")
+    } finally {f.close()}
+})
 test("tracked edits, low storage and another updater fail before service changes",async()=>{
     const f=fixture(),h=runner(f)
     try{
