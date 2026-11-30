@@ -41,7 +41,7 @@ Staging runs `repo`, `pipeline`, `api` and `browser`, with Xvfb for its Electron
 
 Only declared node/local-cloud credentials enter the container. Publishing credentials are passed only when the pipeline role is enabled; SSH entries never enter it. Use the staging cloud credential profile so experimental publishing does not use production's agent identity. The staging pipeline builds/publishes Pages/R2 inside the container. Worker/Terraform infrastructure updates remain separate.
 
-A fresh container renders its LAN site before its browser role reports readiness. Updates allow approximately ten minutes for this cold startup on small hosts, retaining the previous container until the signed identity and readiness checks pass. Script service startup has an approximately two-minute readiness budget after its build completes.
+A fresh container renders its LAN site before its browser role reports readiness. Updates allow approximately ten minutes for this cold startup on small hosts, retaining the previous container until the signed identity and readiness checks pass. Script service startup has an approximately two-minute readiness budget after its build completes. A cold Docker image build can take tens of minutes on an SD card; its command budget is one hour and the SSH operation budget is ninety minutes. Other individual commands retain their twenty-minute limit. Keep the controlling device connected until the operation returns.
 
 ## First installation / migration
 

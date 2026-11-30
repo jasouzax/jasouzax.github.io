@@ -9,7 +9,8 @@ import { sign_origin } from "../../../shared/sign.ts"
 const execute = promisify(execFile)
 export type Command = (file: string, args: string[], cwd: string, environment?: NodeJS.ProcessEnv) => Promise<string>
 export const command: Command = async (file, args, cwd, environment) => {
-    try { return (await execute(file, args, { cwd, encoding: "utf8", maxBuffer: 4 * 1024 * 1024, timeout: 20 * 60_000, env: { ...process.env, ...environment, GIT_TERMINAL_PROMPT: "0" } })).stdout.trim() }
+    const timeout = file === "docker" && args[0] === "build" ? 60 * 60_000 : 20 * 60_000
+    try { return (await execute(file, args, { cwd, encoding: "utf8", maxBuffer: 4 * 1024 * 1024, timeout, env: { ...process.env, ...environment, GIT_TERMINAL_PROMPT: "0" } })).stdout.trim() }
     catch { throw new Error(`${file} failed; inspect the node locally for tool diagnostics`) }
 }
 export type Managed_Request = { operation: "status" | "update", node: Node_Config }
