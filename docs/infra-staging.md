@@ -35,6 +35,10 @@ Production's public runtime sidecar is `.server/node-site.json`; its private rep
 
 Unique data from retired browser containers is retained under `/home/jason/.local/share/jazu/legacy/`. These are recovery data, not active deployments. Never remove the active production `.server/`, staging Docker volumes, private profiles or Terraform state when cleaning build caches.
 
+## Website publication
+
+Node updates rebuild local output. To release both public sites separately, use the [production and staging publication commands](update-live.md#publish-the-public-websites); production remains on the owner-managed `master` branch. Verify the Pages deployment commit and compare the public HTML/assets with the built output.
+
 ## Staging cloud infrastructure
 
 The standalone Terraform root `cloud/infra/staging` owns staging Pages, Worker, R2, D1, custom domain and route. Its default `personal_origin` is `https://staging-server.jasouza.com`. Keep any existing `PERSONAL_ORIGIN` or `TF_VAR_personal_origin` override consistent with that address. Production retains its own origin and credentials.
