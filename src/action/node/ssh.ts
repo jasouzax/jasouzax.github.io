@@ -47,7 +47,7 @@ export async function ssh_execute(target: SSH_Target, program: string, pin?: str
     return new Promise((resolve, reject) => {
         let settled = false, output = "", host_rejected = false
         const finish = (error?: Error) => { if (settled) return; settled = true; clearTimeout(timer); client.end(); error ? reject(error) : resolve(output) }
-        const timer = setTimeout(() => finish(new Error("Node operation timed out; inspect node status before retrying")), 30 * 60_000)
+        const timer = setTimeout(() => finish(new Error("Node operation timed out; inspect node status before retrying")), 90 * 60_000)
         client.on("error", () => finish(new Error(host_rejected ? "SSH host key is unknown or changed; verify it and add known_hosts or deployment.ssh_fingerprint" : "SSH connection or authentication failed")))
         client.on("close", () => { if (!settled) finish(new Error("SSH disconnected before the operation completed; inspect node status")) })
         client.on("ready", () => {
