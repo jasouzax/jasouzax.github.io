@@ -23,6 +23,7 @@ export async function cloud_command(root: string, flags: flags): Promise<void> {
         const discovered = await cloud_preflight(root, config, process.env, fetch, { persist: false })
         if (flags.preflight) return
         process.env.TF_VAR_account_id ||= discovered.account; process.env.TF_VAR_zone_id ||= discovered.zone
+        if (discovered.access_service_token_id) process.env.TF_VAR_access_service_token_id ||= discovered.access_service_token_id
         stamps = await deployed_stamps(config, process.env)
         if (!flags.plan && (flags.force || revision! > stamps.revision)) await cloud_preflight(root, config, process.env)
     }

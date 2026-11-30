@@ -9,6 +9,8 @@ import { clone_origins, project_declarations } from "../../../shared/content/pip
 import { role_origin } from "../../../shared/nodes.ts"
 import { fileURLToPath } from "node:url"
 import type { Deployment_Decision } from "./revision.ts"
+import { persist_cloud_outputs } from "./outputs.ts"
+import { roles } from "../../server/role.ts"
 
 export type asset_upload = Asset_Upload
 
@@ -31,6 +33,9 @@ export async function prepare_deploy(root: string, out: string, result: build_re
         ...(revision !== undefined ? { infra_revision: String(revision) } : {}),
         worker_bundle,
         migration_runner: [process.execPath],
+        work_owner_email: result.model.config.owner.email,
+        nodes: Object.fromEntries(result.model.config.servers.filter(node => node.roles.some(role => ["repo", "api", "pipeline"].includes(role))).map(node => [node.id, { port: 8788 + Math.min(...node.roles.filter(role => ["repo", "api", "pipeline"].includes(role)).map(name => roles.findIndex(role => role.name === name))) }])),
+        manage_access_service_token: process.env.ACCESS_TOKEN_MANAGED === "true" || !(process.env.ACCESS_CLIENT_ID || process.env.TF_VAR_access_client_id),
         large_assets: uploads.map(upload => ({ key: upload.key, file: upload.file, content_type: upload.content_type })),
     }, null, 2))
     writeFileSync(join(stage, "uploads.json"), JSON.stringify(uploads, null, 2))
@@ -48,14 +53,16 @@ export function load_env(root: string): void {
     for (const [name, variable] of [["GOOGLE_CLIENT_ID", "TF_VAR_google_client_id"], ["GOOGLE_CLIENT_SECRET", "TF_VAR_google_client_secret"], ["GOOGLE_ADMIN_SUB", "TF_VAR_google_admin_sub"], ["OWNER_CLAIM_HASH", "TF_VAR_owner_claim_hash"], ["ORIGIN_HMAC_SECRET", "TF_VAR_origin_hmac_secret"], ["ACCESS_CLIENT_ID", "TF_VAR_access_client_id"], ["ACCESS_CLIENT_SECRET", "TF_VAR_access_client_secret"], ["SERVER_AGENT_SECRET", "TF_VAR_server_agent_secret"]]) {
         if (process.env[name] && !process.env[variable]) process.env[variable] = process.env[name]
     }
+    for (const name of ["ACCESS_SERVICE_TOKEN_ID", "WORK_FALLBACK_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"]) if (process.env[name] && !process.env[`TF_VAR_${name.toLowerCase()}`]) process.env[`TF_VAR_${name.toLowerCase()}`] = process.env[name]
 }
 
-function run(root: string, command: string, args: string[], env: NodeJS.ProcessEnv = {}): void {
-    const result = spawnSync(command, args, { cwd: root, stdio: "inherit", env: { ...process.env, ...env } })
+function run(root: string, command: string, args: string[], env: NodeJS.ProcessEnv = {}, capture = false): string | void {
+    const result = spawnSync(command, args, { cwd: root, stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit", encoding: "utf8", env: { ...process.env, ...env }, windowsHide: true })
     if (result.status !== 0) throw new Error(`${command} ${args[0] ?? ""} failed (${result.status ?? result.error?.message})`)
+    if (capture) return result.stdout
 }
 
-function terraform(root: string, args: string[], execute = run): void {
+function terraform(root: string, args: string[], execute = run, capture = false): string | void {
     const source = fileURLToPath(new URL("../../../cloud/", import.meta.url)), workspace = join(root, ".cache/cloud/source"), copied: string[] = []
     const copy = (relative: string): void => {
         const directory = join(source, relative)
@@ -76,7 +83,7 @@ function terraform(root: string, args: string[], execute = run): void {
         if (existsSync(target)) unlinkSync(target)
     }
     writeFileSync(manifest, JSON.stringify(copied))
-    execute(root, "terraform", [`-chdir=${join(workspace, "cloud/infra")}`, ...args])
+    return execute(root, "terraform", [`-chdir=${join(workspace, "cloud/infra")}`, ...args], {}, capture)
 }
 
 // Terraform resources each target covers (dependencies such as the R2 bucket come along automatically).
@@ -102,6 +109,9 @@ export async function deploy(root: string, out: string, result: build_result, ta
         terraform(root, ["plan", "-input=false", `-var-file=${stage.var_file}`, ...flags], options.execute)
         if (options.plan) return
         terraform(root, ["apply", "-auto-approve", "-input=false", `-var-file=${stage.var_file}`, ...flags], options.execute)
+        const outputs = terraform(root, ["output", "-json"], options.execute, true)
+        if (typeof outputs !== "string") throw new Error("Terraform outputs could not be read; no generated credentials were written")
+        persist_cloud_outputs(root, JSON.parse(outputs))
     } else console.log("Skipped infrastructure: deployed revision is equal or newer (use cloud force to override)")
     if (target !== "worker" && options.decision?.publish !== false) {
         // Terraform has no resource for Pages direct-upload deployments, so this is the one remaining wrangler call.

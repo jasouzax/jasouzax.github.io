@@ -9,6 +9,7 @@ locals {
       { name = "PUBLIC_PROJECTS", type = "plain_text", text = var.public_projects },
       { name = "PUBLIC_PROJECTS_MANIFEST", type = "plain_text", text = "/projects/git.json" },
       { name = "PROJECT_CLONE_ORIGINS", type = "plain_text", text = var.project_clone_origins },
+      { name = "WORK_OWNER_EMAIL", type = "plain_text", text = var.work_owner_email },
     ],
     var.personal_origin == null ? [] : [{ name = "PERSONAL_ORIGIN", type = "plain_text", text = var.personal_origin }],
   )
@@ -21,8 +22,12 @@ locals {
     var.auth_jwt_secret == null ? [] : [{ name = "AUTH_JWT_SECRET", type = "secret_text", text = var.auth_jwt_secret }],
     var.origin_hmac_secret == null ? [] : [{ name = "ORIGIN_HMAC_SECRET", type = "secret_text", text = var.origin_hmac_secret }],
     var.server_agent_secret == null ? [] : [{ name = "SERVER_AGENT_SECRET", type = "secret_text", text = var.server_agent_secret }],
-    var.access_client_id == null ? [] : [{ name = "ACCESS_CLIENT_ID", type = "secret_text", text = var.access_client_id }],
-    var.access_client_secret == null ? [] : [{ name = "ACCESS_CLIENT_SECRET", type = "secret_text", text = var.access_client_secret }],
+    var.work_fallback_key == null ? [] : [{ name = "WORK_FALLBACK_KEY", type = "secret_text", text = var.work_fallback_key }],
+    var.vapid_public_key == null ? [] : [{ name = "VAPID_PUBLIC_KEY", type = "plain_text", text = var.vapid_public_key }],
+    var.vapid_private_key == null ? [] : [{ name = "VAPID_PRIVATE_KEY", type = "secret_text", text = var.vapid_private_key }],
+    var.vapid_subject == null ? [] : [{ name = "VAPID_SUBJECT", type = "plain_text", text = var.vapid_subject }],
+    local.node_access_id == null ? [] : [{ name = "ACCESS_CLIENT_ID", type = "secret_text", text = local.node_access_id }],
+    local.node_access_secret == null ? [] : [{ name = "ACCESS_CLIENT_SECRET", type = "secret_text", text = local.node_access_secret }],
   )
 
   resource_bindings = [
@@ -30,6 +35,7 @@ locals {
     { name = "REGISTRY", type = "kv_namespace", namespace_id = cloudflare_workers_kv_namespace.registry.id },
     { name = "DB", type = "d1", id = cloudflare_d1_database.db.id },
     { name = "SERVER_HUB", type = "durable_object_namespace", class_name = "Server_Hub" },
+    { name = "REALTIME", type = "durable_object_namespace", class_name = "Realtime_Hub" },
   ]
 
   route_patterns = ["${var.domain}/*", "*.${var.domain}/*"]
@@ -71,16 +77,16 @@ resource "aws_s3_object" "large_assets" {
 
 # ---- Worker ----
 resource "cloudflare_workers_script" "router" {
-  depends_on = [terraform_data.d1_migrations]
+  depends_on         = [terraform_data.d1_migrations, cloudflare_dns_record.node]
   account_id         = var.account_id
   script_name        = var.worker_name
   main_module        = "worker.js"
   content            = file(var.worker_bundle)
   compatibility_date = var.compatibility_date
-  # First Durable Object of the production Worker: the /server hub (SQLite-backed, so it fits the free tier)
+  # A clean account needs both cloud transports on the first Worker deployment.
   migrations = {
     new_tag            = "server-v1"
-    new_sqlite_classes = ["Server_Hub"]
+    new_sqlite_classes = ["Realtime_Hub", "Server_Hub"]
   }
 
   bindings = concat(local.plain_bindings, local.resource_bindings, local.secret_bindings)
@@ -102,6 +108,7 @@ resource "cloudflare_workers_route" "router" {
 
 # ---- D1 migrations (applied through the D1 HTTP API; tracked in d1_migrations) ----
 resource "terraform_data" "d1_migrations" {
+  count = var.migrations_enabled ? 1 : 0
   triggers_replace = {
     database   = cloudflare_d1_database.db.id
     migrations = sha256(join("", [for f in sort(fileset("${path.module}/../db/migrations", "*.sql")) : filesha256("${path.module}/../db/migrations/${f}")]))
@@ -116,4 +123,9 @@ resource "terraform_data" "d1_migrations" {
       D1_DATABASE_ID        = cloudflare_d1_database.db.id
     }
   }
+}
+
+moved {
+  from = terraform_data.d1_migrations
+  to   = terraform_data.d1_migrations[0]
 }

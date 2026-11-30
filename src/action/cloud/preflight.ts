@@ -1,7 +1,7 @@
 /* Read-only cloud preflight and append-only generated configuration; never log secret values. */
 import { existsSync, readFileSync, appendFileSync, openSync, closeSync, unlinkSync } from "node:fs"
 import { parseEnv } from "node:util"
-import { createECDH, generateKeyPairSync, randomBytes } from "node:crypto"
+import { createECDH, createHash, generateKeyPairSync, randomBytes } from "node:crypto"
 import { join } from "node:path"
 import type { site_config } from "../../../shared/config.ts"
 import { permission_problems } from "./permissions.ts"
@@ -32,10 +32,11 @@ function append_generated(file: string, values: Record<string, string>, env: Nod
     return added
 }
 
-export async function cloud_preflight(root: string, config: site_config, env: NodeJS.ProcessEnv = process.env, request: typeof fetch = fetch, options: { persist?: boolean } = {}): Promise<{ account: string, zone: string }> {
+export async function cloud_preflight(root: string, config: site_config, env: NodeJS.ProcessEnv = process.env, request: typeof fetch = fetch, options: { persist?: boolean } = {}): Promise<{ account: string, zone: string, access_service_token_id?: string }> {
     const required = ["CLOUDFLARE_API_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]
     const problems = required.filter(name => !env[name]?.trim()).map(name => `missing ${name}`)
-    if (env.ORIGIN_HMAC_SECRET && env.ORIGIN_HMAC_SECRET.length < 32) problems.push("ORIGIN_HMAC_SECRET must be at least 32 characters")
+    const origin_secret = env.ORIGIN_HMAC_SECRET || env.TF_VAR_origin_hmac_secret
+    if (origin_secret && origin_secret.length < 32) problems.push("ORIGIN_HMAC_SECRET must be at least 32 characters")
     const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!email.test(config.owner.email)) problems.push("config owner.email is required and must be an email address")
     if (env.GOOGLE_ADMIN_SUB && (env.GOOGLE_ADMIN_SUB.length > 255 || /[\s@\0]/.test(env.GOOGLE_ADMIN_SUB))) problems.push("GOOGLE_ADMIN_SUB must be an immutable Google subject, never an email address")
@@ -47,6 +48,9 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     const vapid_public = env.VAPID_PUBLIC_KEY || env.TF_VAR_vapid_public_key
     const vapid_private = env.VAPID_PRIVATE_KEY || env.TF_VAR_vapid_private_key
     if (jwt && jwt.length < 32) problems.push("AUTH_JWT_SECRET must be at least 32 characters")
+    const agent = env.SERVER_AGENT_SECRET || env.TF_VAR_server_agent_secret, fallback = env.WORK_FALLBACK_KEY || env.TF_VAR_work_fallback_key
+    if (agent && agent.length < 32) problems.push("SERVER_AGENT_SECRET must be at least 32 characters")
+    if (fallback && (!/^[A-Za-z0-9_-]{43}$/.test(fallback) || Buffer.from(fallback, "base64url").length !== 32)) problems.push("WORK_FALLBACK_KEY must encode exactly 32 bytes as base64url")
     if (Boolean(vapid_public) !== Boolean(vapid_private)) problems.push("restore the incomplete VAPID key pair; it will not be regenerated")
     else if (vapid_public && vapid_private) {
         try {
@@ -58,6 +62,8 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     }
     const access_id = env.ACCESS_CLIENT_ID || env.TF_VAR_access_client_id, access_secret = env.ACCESS_CLIENT_SECRET || env.TF_VAR_access_client_secret
     if (Boolean(access_id) !== Boolean(access_secret)) problems.push("restore the incomplete Access service-token pair; it will not be regenerated")
+    const r2_id = env.R2_ACCESS_KEY_ID || env.TF_VAR_r2_access_key_id, r2_secret = env.R2_SECRET_ACCESS_KEY || env.TF_VAR_r2_secret_access_key
+    if (Boolean(r2_id) !== Boolean(r2_secret)) problems.push("restore the incomplete R2 credential pair; it will not be regenerated")
     const vapid_subject = env.VAPID_SUBJECT || env.TF_VAR_vapid_subject
     if (vapid_subject) {
         try {
@@ -97,10 +103,19 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     const results = await Promise.allSettled(probes.map(([path, label]) => api(path, label)))
     const failures = results.filter((item): item is PromiseRejectedResult => item.status === "rejected")
     const permission_errors: string[] = failures.map(item => item.reason.message)
+    let access_service_token_id = env.ACCESS_SERVICE_TOKEN_ID || env.TF_VAR_access_service_token_id
     try {
         const details = await api<{ policies: unknown }>(`${token_base}/${token.id}`, "token policy inspection (requires API Tokens Read or Account API Tokens Read)")
         permission_errors.push(...permission_problems(details.policies, account, zones[0].id).map(problem => `Cloud preflight: ${problem}`))
     } catch (error) { permission_errors.push(error instanceof Error ? error.message : "Cloud preflight: token policy inspection failed") }
+    if (access_id && !access_service_token_id && config.servers?.some(node => node.roles.some(role => ["repo", "api", "pipeline"].includes(role)))) {
+        try {
+            const tokens = await api<{ id: string, client_id: string }[]>(`/accounts/${account}/access/service_tokens`, "existing Access service token")
+            const matches = tokens.filter(token => token.client_id === access_id)
+            if (matches.length !== 1 || typeof matches[0].id !== "string" || !/^[a-f0-9-]{32,36}$/i.test(matches[0].id)) permission_errors.push("Cloud preflight: supplied Access credentials do not identify one service token in the selected account")
+            else access_service_token_id = matches[0].id
+        } catch (error) { permission_errors.push(error instanceof Error ? error.message : "Cloud preflight: Access service token lookup failed") }
+    }
     if (permission_errors.length) throw new Error(permission_errors.join("\n"))
     const absent = [!jwt && "AUTH_JWT_SECRET", !vapid_private && "VAPID_PRIVATE_KEY", !env.ORIGIN_HMAC_SECRET && !env.TF_VAR_origin_hmac_secret && "ORIGIN_HMAC_SECRET", !env.SERVER_AGENT_SECRET && !env.TF_VAR_server_agent_secret && "SERVER_AGENT_SECRET", !env.WORK_FALLBACK_KEY && !env.TF_VAR_work_fallback_key && "WORK_FALLBACK_KEY"].filter((name): name is string => Boolean(name))
     let deployed: string[] = []
@@ -119,10 +134,13 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     }
     if (options.persist === false) {
         console.log("Cloud preflight passed token, account, zone, service reads and scoped write-policy checks. Configuration and infrastructure unchanged; Google consent is not exercised.")
-        return { account, zone: zones[0].id }
+        return { account, zone: zones[0].id, ...(access_service_token_id ? { access_service_token_id } : {}) }
     }
     const generated: Record<string, string> = { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_ZONE_ID: zones[0].id, VAPID_SUBJECT: `mailto:${config.owner.email}`, AUTH_JWT_SECRET: jwt || randomBytes(32).toString("base64url") }
     for (const [name, alias] of [["ORIGIN_HMAC_SECRET", "origin_hmac_secret"], ["SERVER_AGENT_SECRET", "server_agent_secret"], ["WORK_FALLBACK_KEY", "work_fallback_key"]]) generated[name] = env[name] || env[`TF_VAR_${alias}`] || randomBytes(32).toString("base64url")
+    generated.R2_ACCESS_KEY_ID = r2_id || token.id
+    generated.R2_SECRET_ACCESS_KEY = r2_secret || createHash("sha256").update(env.CLOUDFLARE_API_TOKEN!).digest("hex")
+    if (access_service_token_id) generated.ACCESS_SERVICE_TOKEN_ID = access_service_token_id
     if (vapid_public) {
         generated.VAPID_PUBLIC_KEY = vapid_public
         generated.VAPID_PRIVATE_KEY = vapid_private!
@@ -134,5 +152,5 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     persist_generated(root, generated, env)
     env.TF_VAR_account_id ||= account; env.TF_VAR_zone_id ||= zones[0].id
     console.log("Cloud preflight passed account, zone, service reads and scoped write-policy checks.")
-    return { account, zone: zones[0].id }
+    return { account, zone: zones[0].id, ...(access_service_token_id ? { access_service_token_id } : {}) }
 }
