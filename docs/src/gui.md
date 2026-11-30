@@ -12,7 +12,7 @@ Choose **Workspace → New Browser Window** (`Ctrl+N`, or `Cmd+N` on macOS) to b
 
 Remote web pages have no desktop preload or host bridge. Their web contents are sandboxed, use context isolation and have no Node integration. The trusted toolbar accepts navigation IPC only from its own top-level document. It cannot be replaced by remote navigation. Local files and terminal commands remain available only through the trusted localhost desktop.
 
-Use the desktop terminal to run the same `jazu node go NAME` / `jazu node update NAME` commands as in a normal terminal, from your authored workspace. Each controlling device needs its own private SSH configuration; it is not part of the executable or the browser profile.
+On Windows, the app includes a ConPTY terminal helper and starts the local PowerShell (or cmd) in your authored workspace. The compiled executable is available on the terminal PATH. Run `jazu node go NAME` / `jazu node update NAME` as in a normal terminal. Each controlling device needs its own private SSH configuration; it is not part of the executable or the browser profile.
 
 Validation: `npm run test:app` runs the graphical checks sequentially because they use desktop focus/clipboard state. `tests/src/gui/browser.test.ts` checks address rules and English/Japanese labels without Electron. The graphical browser check uses local HTTP fixtures, verifies navigation/profile persistence and confirms that web pages cannot obtain the native host bridge.
 

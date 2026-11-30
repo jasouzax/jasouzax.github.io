@@ -3,6 +3,7 @@ import { spawn } from "node:child_process"
 import { createRequire } from "node:module"
 import { once } from "node:events"
 import { fileURLToPath } from "node:url"
+import { dirname } from "node:path"
 import { build_gui } from "../gui/build.ts"
 import { static_serve_command } from "./serve/static.ts"
 import type { flags } from "../cli/config.ts"
@@ -14,6 +15,7 @@ export async function gui_command(root: string, flags: flags, args: string[], re
     if (server && !server.listening) await once(server, "listening")
     const origin = flags.serve_url ? String(flags.serve_url) : `http://127.0.0.1:${(server!.address() as { port: number }).port}`
     const env: NodeJS.ProcessEnv = { ...process.env, JAZU_GUI_PROCESS: "1", JAZU_GUI_RUNTIME: directory, JAZU_APP_URL: `${origin}/desk` }
+    if(process.versions.electron)env.JAZU_HOST_PATH=dirname(dirname(process.execPath))
     delete env.JAZU_TLS_FINGERPRINT
     if (flags.tls_fingerprint) env.JAZU_TLS_FINGERPRINT = String(flags.tls_fingerprint)
     delete env.ELECTRON_RUN_AS_NODE; delete env.JAZU_PROCESS_WORKER

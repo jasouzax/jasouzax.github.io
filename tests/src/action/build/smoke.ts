@@ -7,6 +7,7 @@ import { join, resolve } from "node:path"
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
 import { _electron } from "playwright"
+import { pathToFileURL } from "node:url"
 
 const artifact = process.env.JAZU_NATIVE_APP
 if (!artifact) throw new Error("Set JAZU_NATIVE_APP to the built application directory")
@@ -42,7 +43,8 @@ test("packaged Electron opens the pinned desktop through the shared bootstrap", 
     let app: Awaited<ReturnType<typeof _electron.launch>> | undefined
     try {
         server.listen(0, "127.0.0.1"); await events.once(server, "listening")
-        const { build_gui } = await import("../../../../src/gui/build.ts"), directory = await build_gui(root)
+        if(process.platform==="win32")assert(existsSync(join(resources,"shared/host/pty_win.exe")),"native Windows terminal helper is packaged")
+        const { build_gui } = await import(pathToFileURL(join(resources,"src/gui/build.ts")).href), directory = await build_gui(root)
         const env: NodeJS.ProcessEnv = { ...process.env, JAZU_GUI_PROCESS: "1", JAZU_GUI_RUNTIME: directory, JAZU_GUI_PROFILE: join(root, "profile"), JAZU_APP_URL: `http://127.0.0.1:${(server.address() as any).port}/desk` }
         delete env.ELECTRON_RUN_AS_NODE; delete env.JAZU_PROCESS_WORKER
         app = await _electron.launch({ executablePath: process.platform === "darwin" ? join(runtime, "MacOS/jazu-runtime") : join(runtime, process.platform === "win32" ? "jazu-runtime.exe" : "jazu-runtime"), args: [join(resources, "src/main.ts"), "--disable-gpu"], env: Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined)) })
