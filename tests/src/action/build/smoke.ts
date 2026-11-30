@@ -23,6 +23,9 @@ test("native CLI starts without site files, validates arguments and preserves ex
         const plan = await promisify(execFile)(executable, ["--plan", "-mw", "-s", ":8080", "-g"], { cwd: root, windowsHide: true })
         assert.equal(JSON.parse(plan.stdout).processes.length, 4)
         assert.deepEqual(readdirSync(root), [])
+        const nodes = await promisify(execFile)(executable, ["--plan", "-ng", "staging", "-nu"], { cwd: root, windowsHide: true })
+        assert.deepEqual(JSON.parse(nodes.stdout).processes.map((node:{label:string,kind:string})=>[node.label,node.kind]),[["staging:go","task"],["staging:update","task"]])
+        assert.deepEqual(readdirSync(root), [])
     } finally { rmSync(root, { recursive: true, force: true }) }
 })
 test("native Make builds an authored site using only installed code and program artifacts", { timeout: 180000 }, async () => {
