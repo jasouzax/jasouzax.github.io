@@ -62,9 +62,12 @@ test("Electron opens the desk with isolated native IPC and rejects external navi
         // The file tree uses the same IPC-backed handles as editor save/open, rather than a separate display-only list.
         await page.locator("#head_menu").evaluate(node => node.setAttribute("open", ""))
         await page.locator("[data-native-desktop] > summary").click()
+        await app.evaluate(({clipboard})=>clipboard.writeText("JAZU clipboard baseline"))
         await page.getByRole("button", { name: "Read clipboard", exact: true }).click()
+        await page.waitForFunction(() => document.querySelector<HTMLTextAreaElement>('[data-native-desktop] textarea')?.value === "JAZU clipboard baseline")
         await page.locator('[data-native-desktop] textarea').fill("JAZU native clipboard fixture")
         await page.getByRole("button", { name: "Write clipboard", exact: true }).click()
+        for(let attempt=0;attempt<100;attempt++){if(await app.evaluate(async({clipboard})=>(await clipboard.readText())==="JAZU native clipboard fixture"))break;await new Promise(resolve=>setTimeout(resolve,25))}
         await page.locator('[data-native-desktop] textarea').fill("")
         await page.getByRole("button", { name: "Read clipboard", exact: true }).click()
         await page.waitForFunction(() => document.querySelector<HTMLTextAreaElement>('[data-native-desktop] textarea')?.value === "JAZU native clipboard fixture")
@@ -92,7 +95,7 @@ test("Electron opens the desk with isolated native IPC and rejects external navi
         await reopened.fill("file:///native.txt"); await reopened.press("Enter")
         await page.waitForFunction(() => document.querySelector<HTMLTextAreaElement>(".desk_wbox_body_text_input")?.value === "Saved from the native desk editor")
         const origin = await page.evaluate(() => location.origin)
-        await page.evaluate(() => location.assign("https://example.com"))
+        await page.evaluate(target => location.assign(target), `http://127.0.0.1:${(server.address() as {port:number}).port}/desk`)
         await page.waitForTimeout(300)
         assert.equal(await page.evaluate(() => location.origin), origin)
     } finally {
