@@ -8,7 +8,7 @@ Type=simple
 User=jason
 WorkingDirectory=/home/jason/jazu-master
 Environment=PATH=/home/jason/.local/bin:/usr/local/bin:/usr/bin:/bin
-Environment=JAZU_NODE_ID=personal
+Environment=JAZU_NODE_ID=home
 Environment=SERVER_ROOT=/
 Environment=JAZU_ENGINE_BRANCH=master
 Environment=JAZU_SERVER_CONFIG=/home/jason/jazu-master/.server/server.json

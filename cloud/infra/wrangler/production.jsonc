@@ -19,7 +19,7 @@
         "PAGES_ORIGIN": "https://jazu-1ws.pages.dev",
         "PUBLIC_PROJECTS": "[\"jazu\",\"galactic-strike\",\"hypro\",\"stesis\",\"lasortech\",\"linguachat\",\"dost-assistant\",\"eva\",\"aswang-king\",\"traffic\",\"obbo\",\"ncl-pos\",\"gdsc\",\"noble-city\"]",
         "PUBLIC_PROJECTS_MANIFEST": "/projects/git.json",
-        "PERSONAL_ORIGIN": "https://personal-server.jasouza.com",
+        "PERSONAL_ORIGIN": "https://home-server.jasouza.com",
         "PROJECT_CLONE_ORIGINS": "{\"jazu\":\"https://github.com/jasouzax/jasouzax.github.io.git\"}"
     },
     "r2_buckets": [
