@@ -1,7 +1,7 @@
 /* Runs on the managed Linux host as a standalone bundle. Tool output never enters the public response. */
 import { execFile } from "node:child_process"
 import { promisify, parseEnv } from "node:util"
-import { existsSync, mkdirSync, openSync, closeSync, unlinkSync, realpathSync, statfsSync, cpSync, mkdtempSync, readdirSync, lstatSync, readFileSync } from "node:fs"
+import { existsSync, mkdirSync, openSync, closeSync, unlinkSync, realpathSync, statfsSync, cpSync, mkdtempSync, readdirSync, lstatSync, readFileSync, writeFileSync, rmSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { validate_nodes, type Node_Config } from "../../../shared/nodes.ts"
 
@@ -16,11 +16,20 @@ export type Managed_Status = { id: string, method: string, branch: string, commi
 const capture = async (run: Command, file: string, args: string[], cwd: string) => { try { return await run(file, args, cwd) } catch { return "" } }
 
 export function site_volume(node: Node_Config, image: string): string { return `${node.deployment!.container}-site-${image.split(":").at(-1)}` }
-export const container_environment = ["ORIGIN_HMAC_SECRET", "SERVER_AGENT_SECRET", "JAZU_ORIGIN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_ADMIN_SUB", "OWNER_CLAIM_HASH", "AUTH_JWT_SECRET", "WORK_FALLBACK_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"]
+export const container_environment = ["ORIGIN_HMAC_SECRET", "SERVER_AGENT_SECRET", "JAZU_ORIGIN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_ADMIN_SUB", "OWNER_CLAIM_HASH", "AUTH_JWT_SECRET", "WORK_FALLBACK_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "JAZU_ASSETS_BUCKET"]
 export function container_args(node: Node_Config, image: string, environment: NodeJS.ProcessEnv = {}): string[] {
     const d = node.deployment!, name = d.container!
     const local = { id: node.id, roles: node.roles, ...(node.serve ? { serve: node.serve } : {}) }
-    return ["create", "--name", name, "--init", "--restart", "unless-stopped", "--label", `jazu.node=${node.id}`, "--memory", "1g", "--cpus", "1", "--pids-limit", "512", "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${name}-state,dst=/site/.server`, "--mount", `type=volume,src=${name}-home,dst=/home/jazu`, ...container_environment.filter(key => environment[key] !== undefined).flatMap(key => ["--env", key]), "--env", "JAZU_LISTEN_HOST=0.0.0.0", "--env", `JAZU_NODE_ID=${node.id}`, "--env", "SERVER_ROOT=/", ...(d.ports ?? ["127.0.0.1:8789:8788"]).flatMap(port => ["--publish", port]), image, "node", ...node.roles, `--config.servers=${JSON.stringify([local])}`, ...(d.origin ? [`--config.base_url=${d.origin}`, `--JAZU_ORIGIN=${d.origin}`] : [])]
+    return ["create", "--name", name, "--init", "--restart", "unless-stopped", "--label", `jazu.node=${node.id}`, "--memory", "1g", "--cpus", "1", "--pids-limit", "512", "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${name}-state,dst=/site/code/.server`, "--mount", `type=volume,src=${name}-home,dst=/home/jazu`, ...container_environment.filter(key => environment[key] !== undefined).flatMap(key => ["--env", key]), "--env", "JAZU_LISTEN_HOST=0.0.0.0", "--env", `JAZU_NODE_ID=${node.id}`, "--env", `JAZU_ENGINE_BRANCH=${d.branch}`, "--env", "JAZU_SERVER_CONFIG=/site/code/.server/server.json", "--workdir", "/site/code", "--env", "SERVER_ROOT=/", ...(d.ports ?? ["127.0.0.1:8789:8788"]).flatMap(port => ["--publish", port]), image, "node", ...node.roles, "--config=/site/code/.server/node-site.json", `--config.servers=${JSON.stringify([local])}`, ...(d.origin ? [`--config.base_url=${d.origin}`, `--JAZU_ORIGIN=${d.origin}`] : [])]
+}
+export function bootstrap_program(node: Node_Config, remote: string, paths = {root:"/site/code",bundle:"/tmp/source.bundle",checkout:"/tmp/checkout",programs:"/opt/jazu/runtime/resources/app/build"}): string {
+    const local = { id: node.id, roles: node.roles, ...(node.serve ? {serve:node.serve} : {}) }
+    return `import fs from 'node:fs';import {execFileSync as run} from 'node:child_process';
+const root=${JSON.stringify(paths.root)};if(!fs.existsSync(root+'/.git')){run('git',['clone','--branch',${JSON.stringify(node.deployment!.branch)},${JSON.stringify(paths.bundle)},${JSON.stringify(paths.checkout)}],{stdio:'pipe'});fs.cpSync(${JSON.stringify(paths.checkout)},root,{recursive:true});}
+run('git',['-C',root,'remote','set-url','origin',${JSON.stringify(remote)}],{stdio:'pipe'});
+fs.mkdirSync(root+'/.server',{recursive:true});const config=JSON.parse(fs.readFileSync(root+'/config.json','utf8'));config.servers=[${JSON.stringify(local)}];${node.deployment!.origin ? `config.base_url=${JSON.stringify(node.deployment!.origin)};` : ''}fs.writeFileSync(root+'/.server/node-site.json',JSON.stringify(config));
+fs.mkdirSync(root+'/.server',{recursive:true});if(!fs.existsSync(root+'/.server/server.json'))fs.writeFileSync(root+'/.server/server.json',JSON.stringify({repos_dir:root+'/.server/repos',state_dir:root+'/.server',site:{project:'jazu',dir:root,branch:${JSON.stringify(node.deployment!.branch)}}}));
+if(fs.existsSync(${JSON.stringify(paths.programs)}))fs.cpSync(${JSON.stringify(paths.programs)},root+'/build',{recursive:true});`
 }
 function stage_context(source: string): string {
     const parent = join(source, ".cache/node-update"); mkdirSync(parent, { recursive: true })
@@ -59,8 +68,14 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     const lock_path = resolve(root, await git("rev-parse", "--git-path", "jazu-update.lock"))
     let fd: number
     try { fd = openSync(lock_path, "wx", 0o600) } catch { throw new Error("Another update holds this checkout's lock; inspect it before retrying") }
-    let changed = false, stopped = false, replaced = false, backup = "", created = false, was_active = false, target_before = before
+    let changed = false, stopped = false, replaced = false, backup = "", created = false, was_active = false, target_before = before, context: string | undefined, sidecar_changed = false
+    const sidecar = join(root, ".server/node-site.json")
+    let previous_sidecar: Buffer | undefined
     try {
+        if (d.method === "script") {
+            if (existsSync(join(root, ".server")) && lstatSync(join(root, ".server")).isSymbolicLink() || existsSync(sidecar) && lstatSync(sidecar).isSymbolicLink()) throw new Error("The managed configuration path must not be a symlink")
+            previous_sidecar = existsSync(sidecar) ? readFileSync(sidecar) : undefined
+        }
         was_active = await active()
         if (await git("status", "--porcelain", "--untracked-files=no")) throw new Error("Deployment has tracked edits; commit or resolve them before updating")
         const minimum = options.minimum_mib ?? (d.method === "container" ? 4096 : 1024)
@@ -78,20 +93,29 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         if (branch !== d.branch) { await git("switch", d.branch); changed = true }
         await git("merge", "--ff-only", tip); changed = true
         if (d.method === "script") {
+            const site = JSON.parse(readFileSync(join(root, "config.json"), "utf8"))
+            site.servers = [...(site.servers ?? []).filter((item: Node_Config) => item.id !== node.id), node]
+            if (d.origin) site.base_url = d.origin
+            mkdirSync(join(root, ".server"), { recursive: true }); writeFileSync(sidecar, JSON.stringify(site)); sidecar_changed = true
             await run("npm", ["ci", "--no-audit", "--no-fund"], root)
             await run("npm", ["run", "build"], root)
-            await system("restart"); stopped = true
+            stopped = true; await system("restart")
         } else {
-            const image = `${d.image ?? `jazu-${node.id}`}:${tip.slice(0, 12)}`, context = stage_context(root)
+            const image = `${d.image ?? `jazu-${node.id}`}:${tip.slice(0, 12)}`
+            context = stage_context(root)
             const revision = await git("log", "-1", "--format=%ct", "--", "cloud")
             await run("docker", ["build", "--tag", image, "--build-arg", `JAZU_INFRA_REVISION=${revision}`, context], root)
-            // Public site input is archived from Git, never from an .env or another installation's filesystem.
-            const archive = join(context, "site.tar")
-            await git("archive", "--format=tar", `--output=${archive}`, tip, "content", "config.json")
-            // Seed via an isolated helper with the same image, without host bind mounts.
+            // The Git bundle carries committed public source; no host authored/private directory is mounted.
+            const bundle = join(context, "source.bundle")
+            await git("bundle", "create", bundle, `refs/heads/${d.branch}`)
+            const remote = await git("config", "--get", "remote.origin.url")
+            let remote_url: URL
+            try { remote_url = new URL(remote) } catch { throw new Error("The node's origin must be a credential-free HTTPS or SSH URL") }
+            if (!["https:", "ssh:"].includes(remote_url.protocol) || remote_url.password || remote_url.protocol === "https:" && remote_url.username || remote_url.search || remote_url.hash) throw new Error("The node's origin must be a credential-free HTTPS or SSH URL")
             const loader = `${d.container}-load-${process.pid}`
-            await run("docker", ["create", "--name", loader, "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--entrypoint", "tar", image, "-xf", "/tmp/site.tar", "-C", "/site"], root)
-            try { await run("docker", ["cp", archive, `${loader}:/tmp/site.tar`], root); await run("docker", ["start", "--attach", loader], root) } finally { await capture(run, "docker", ["rm", loader], root) }
+            const bootstrap = bootstrap_program(node, remote)
+            await run("docker", ["create", "--name", loader, "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${d.container}-state,dst=/site/code/.server`, "--entrypoint", "node", image, "--input-type=module", "-e", bootstrap], root)
+            try { await run("docker", ["cp", bundle, `${loader}:/tmp/source.bundle`], root); await run("docker", ["start", "--attach", loader], root) } finally { await capture(run, "docker", ["rm", loader], root) }
             if (was_active) { await run("docker", ["stop", d.container!], root); stopped = true }
             const existing = await capture(run, "docker", ["inspect", "--format", "{{.Id}}", d.container!], root)
             if (existing) { backup = `${d.container}-previous-${process.pid}`; await run("docker", ["rename", d.container!, backup], root); replaced = true }
@@ -118,19 +142,28 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         throw new Error("Updated node did not stay active")
     } catch (error) {
         let rollback_failed = false
-        try {
-            if (d.method === "container") {
-                if (created) await run("docker", ["rm", "--force", d.container!], root)
-                if (replaced) await run("docker", ["rename", backup, d.container!], root)
-                if (stopped && was_active) await run("docker", ["start", d.container!], root)
-            }
-            if (changed) {
-                await git("reset", "--keep", target_before)
-                if (branch !== d.branch && branch) await git("switch", branch)
-                if (d.method === "script") { await run("npm", ["ci", "--no-audit", "--no-fund"], root); await run("npm", ["run", "build"], root) }
-            }
-            if (d.method === "script" && stopped && was_active) await system("restart")
-        } catch { rollback_failed = true }
+        const attempt = async (restore: () => unknown) => { try { await restore() } catch { rollback_failed = true } }
+        if (d.method === "container") {
+            if (created) await attempt(() => run("docker", ["rm", "--force", d.container!], root))
+            if (replaced) await attempt(() => run("docker", ["rename", backup, d.container!], root))
+            if (stopped && was_active) await attempt(() => run("docker", ["start", d.container!], root))
+        } else if (stopped) await attempt(() => system("stop"))
+        if (changed) {
+            await attempt(() => git("reset", "--keep", target_before))
+            if (branch !== d.branch && branch) await attempt(() => git("switch", branch))
+        }
+        if (sidecar_changed) await attempt(() => { if (previous_sidecar) writeFileSync(sidecar, previous_sidecar); else unlinkSync(sidecar) })
+        if (changed && d.method === "script") {
+            await attempt(() => run("npm", ["ci", "--no-audit", "--no-fund"], root))
+            await attempt(() => run("npm", ["run", "build"], root))
+        }
+        if (d.method === "script" && stopped && was_active) await attempt(() => system("restart"))
         throw new Error(`${error instanceof Error ? error.message : "Node update failed"}${rollback_failed ? "; automatic rollback failed: inspect the node before retrying" : "; previous application retained or restored"}`)
-    } finally { closeSync(fd); unlinkSync(lock_path) }
+    } finally {
+        closeSync(fd); unlinkSync(lock_path)
+        if (context && existsSync(context)) {
+            const boundary = realpathSync(join(root, ".cache/node-update")), target = realpathSync(context)
+            if (target.startsWith(boundary + (process.platform === "win32" ? "\\" : "/")) && target === resolve(context)) rmSync(target, {recursive:true,force:true})
+        }
+    }
 }

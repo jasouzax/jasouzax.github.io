@@ -5,11 +5,15 @@ import { build } from "esbuild"
 import type { Node_Config } from "../../../shared/nodes.ts"
 import { manage_node, type Managed_Request, type Managed_Status } from "./update.ts"
 import { parse_target, ssh_execute } from "./ssh.ts"
+import { role_def } from "../../server/role.ts"
 
-export async function manage_command(nodes: Node_Config[], id: string | undefined, operation: "status" | "update", remote: boolean): Promise<Managed_Status> {
+export async function manage_command(nodes: Node_Config[], id: string | undefined, operation: "status" | "update", remote: boolean, roles: string[] = []): Promise<Managed_Status> {
     id ??= process.env.JAZU_NODE_ID ?? hostname().toLowerCase()
-    const node = nodes.find(node => node.id === id)
-    if (!node) throw new Error("The selected node is not in config.json servers; configure its deployment first")
+    const existing = nodes.find(node => node.id === id)
+    if (!existing) throw new Error("The selected node is not in config.json servers; configure its deployment first")
+    if (roles.some(role => role === "people" || role === "services")) throw new Error("The people service is not implemented; select available roles explicitly")
+    roles.forEach(role_def)
+    const node = { ...existing, roles: [...new Set([...existing.roles, ...roles])] }
     if (!node.deployment) throw new Error("Configure servers[].deployment before managing this node")
     const request: Managed_Request = { operation, node }
     if (!remote) return manage_node(request)

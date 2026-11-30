@@ -930,13 +930,13 @@
     },
     {
       "id": "staging",
-      "roles": ["api", "browser"],
+      "roles": ["repo", "pipeline", "api", "browser"],
       "serve": { "host": "0.0.0.0", "port": 8080, "static": true },
       "deployment": {
         "method": "container", "directory": "/home/jason/jazu-staging", "branch": "staging",
         "container": "jazu-node-staging", "image": "jazu-staging",
         "env_file": "/home/jason/.config/jazu/staging.env",
-        "ports": ["127.0.0.1:8789:8790", "127.0.0.1:8081:8080"],
+        "ports": ["127.0.0.1:8789:8788", "127.0.0.1:8081:8080"],
         "origin": "https://staging.jasouza.com", "health_url": "http://127.0.0.1:8789/health"
       }
     }

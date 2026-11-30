@@ -27,7 +27,7 @@ export function start_listener(root: string, flags: Record<string, string | bool
     if (!config) { console.log(`no ${file}: push and CI/CD are disabled (read-only Git API only)`); return server }
     if (roles.includes("repo")) console.log(`hooks synced for: ${sync_repositories(config).join(", ") || "(no repositories yet)"}`)
     if (!roles.includes("pipeline") || process.env.JAZU_DISABLE_RUNNER === "1") { console.log("repository polling and CI/CD disabled for these roles"); return server }
-    const runner = start_runner(config, { on_restart: () => {
+    const runner = start_runner(config, { engine_branch: typeof flags.engine_branch === "string" ? flags.engine_branch : undefined, on_restart: () => {
         watcher.close()
         server.close(() => process.exit(75))
         server.closeIdleConnections()

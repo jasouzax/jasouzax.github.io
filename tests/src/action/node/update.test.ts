@@ -4,14 +4,14 @@ import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, rmSync, existsSync
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { execFileSync } from "node:child_process"
-import { manage_node, container_args, command, type Command } from "../../../../src/action/node/update.ts"
+import { manage_node, container_args, bootstrap_program, command, type Command } from "../../../../src/action/node/update.ts"
 import type { Node_Config } from "../../../../shared/nodes.ts"
 
 function fixture() {
     const root = mkdtempSync(join(tmpdir(), "jazu-managed-")), origin = join(root, "origin"), local = join(root, "install")
     mkdirSync(origin); const git = (cwd: string, ...args: string[]) => execFileSync("git", args, {cwd, encoding:"utf8", stdio:["ignore","pipe","pipe"]}).trim()
     git(origin,"init","-b","master"); git(origin,"config","user.name","Test"); git(origin,"config","user.email","test@example.com")
-    writeFileSync(join(origin,"package.json"),'{}'); writeFileSync(join(origin,".gitignore"),'.env\n.cache/\n'); writeFileSync(join(origin,"site.txt"),'first')
+    writeFileSync(join(origin,"config.json"),'{"servers":[]}'); writeFileSync(join(origin,"package.json"),'{}'); writeFileSync(join(origin,".gitignore"),'.env\n.cache/\n'); writeFileSync(join(origin,"site.txt"),'first')
     git(origin,"add","."); git(origin,"commit","-m","feat: initial"); git(root,"clone",origin,local); const before=git(local,"rev-parse","HEAD")
     writeFileSync(join(origin,"site.txt"),'second'); git(origin,"commit","-am","feat: update"); const after=git(origin,"rev-parse","HEAD")
     writeFileSync(join(local,".env"),'SYNTHETIC_VALUE=preserve\n')
@@ -63,8 +63,60 @@ test("tracked edits, low storage and another updater fail before service changes
 })
 test("staging container has bounded resources, isolated volumes and scoped environment names",()=>{
     const node:Node_Config={id:"staging",roles:["api"],serve:{port:8080,static:true},deployment:{method:"container",directory:"/srv/staging",branch:"staging",container:"jazu-staging",ports:["127.0.0.1:8789:8790"]}}
-    const args=container_args(node,"jazu:abcdef",{SERVER_AGENT_SECRET:"synthetic",CLOUDFLARE_API_TOKEN:"must-not-pass"}),serialized=JSON.stringify(args)
-    assert(args.includes("type=volume,src=jazu-staging-site-abcdef,dst=/site"));assert(args.includes("type=volume,src=jazu-staging-state,dst=/site/.server"))
-    for(const forbidden of ["type=bind","docker.sock","--privileged","--network=host","must-not-pass","CLOUDFLARE_API_TOKEN","synthetic"])assert(!serialized.includes(forbidden))
+    const args=container_args(node,"jazu:abcdef",{SERVER_AGENT_SECRET:"synthetic",SERVER_SSH:"must-not-pass"}),serialized=JSON.stringify(args)
+    assert(args.includes("type=volume,src=jazu-staging-site-abcdef,dst=/site"));assert(args.includes("type=volume,src=jazu-staging-state,dst=/site/code/.server"))
+    for(const forbidden of ["type=bind","docker.sock","--privileged","--network=host","must-not-pass","SERVER_SSH","synthetic"])assert(!serialized.includes(forbidden))
     assert(args.includes("SERVER_AGENT_SECRET"));assert(args.includes("--memory"));assert(args.includes("--cpus"))
+})
+
+test("container bootstrap creates a real Git checkout, preserves state and keeps runtime config out of tracked files",()=>{
+    const f=fixture()
+    try{
+        writeFileSync(join(f.origin,"config.json"),JSON.stringify({base_url:"https://production.example",servers:[]}));f.git(f.origin,"add",".");f.git(f.origin,"commit","-m","feat: public config")
+        const bundle=join(f.root,"source.bundle");f.git(f.origin,"bundle","create",bundle,"refs/heads/master")
+        const site=join(f.root,"site"),programs=join(f.root,"programs");mkdirSync(join(site,".server"),{recursive:true});mkdirSync(programs)
+        writeFileSync(join(site,".server/keep"),"persistent");writeFileSync(join(programs,"public.wasm"),"fixture")
+        const node:Node_Config={id:"staging",roles:["repo","pipeline"],serve:{static:true},deployment:{method:"container",directory:"/managed/staging",branch:"master",container:"jazu-staging",origin:"https://staging.example"}}
+        execFileSync(process.execPath,["--input-type=module","-e",bootstrap_program(node,"https://example.com/public.git",{root:site,bundle,checkout:join(f.root,"clone"),programs})],{stdio:"pipe"})
+        assert.equal(f.git(site,"status","--porcelain","--untracked-files=no"),"")
+        assert.equal(JSON.parse(readFileSync(join(site,"config.json"),"utf8")).base_url,"https://production.example")
+        assert.equal(JSON.parse(readFileSync(join(site,".server/node-site.json"),"utf8")).base_url,"https://staging.example")
+        assert.equal(readFileSync(join(site,".server/keep"),"utf8"),"persistent");assert(!existsSync(join(site,".env")))
+        assert.equal(readFileSync(join(site,"build/public.wasm"),"utf8"),"fixture")
+    }finally{f.close()}
+})
+function container_fixture(f:ReturnType<typeof fixture>,failure:"build"|"health"|undefined){
+    for(const name of ["src","shared","engine","desk","cloud","extension"]){mkdirSync(join(f.origin,name));writeFileSync(join(f.origin,name,"entry.ts"),"export {}")}
+    for(const name of ["package-lock.json","tsconfig.json","Dockerfile",".dockerignore"])writeFileSync(join(f.origin,name),"fixture")
+    f.git(f.origin,"add",".");f.git(f.origin,"commit","-m","feat: container context")
+    f.git(f.local,"config",`url.${f.origin.replace(/\\/g,"/")}.insteadOf`,"https://example.test/repo.git");f.git(f.local,"remote","set-url","origin","https://example.test/repo.git")
+    const node:Node_Config={id:"staging",roles:["api"],deployment:{method:"container",directory:"/managed/staging",branch:"master",container:"jazu-staging"}}
+    const containers=new Map<string,{image:string,running:boolean}>([["jazu-staging",{image:"old",running:true}]]),calls:string[][]=[]
+    const run:Command=async(file,args,cwd)=>{
+        calls.push([file,...args]);if(file==="git")return command(file,args,cwd)
+        assert.equal(file,"docker")
+        const last=args.at(-1)!
+        if(args[0]==="version")return "1"
+        if(args[0]==="build"){if(failure==="build")throw Error("build failed");return ""}
+        if(args[0]==="inspect"){const entry=containers.get(last);if(!entry)throw Error("not found");return args.includes("{{.State.Running}}")?String(entry.running):entry.image}
+        if(args[0]==="create"){containers.set(args[args.indexOf("--name")+1],{image:"new",running:false});return "created"}
+        if(args[0]==="cp")return ""
+        if(args[0]==="stop"){containers.get(last)!.running=false;return ""}
+        if(args[0]==="rename"){const entry=containers.get(args[1])!;assert(entry);containers.delete(args[1]);containers.set(args[2],entry);return ""}
+        if(args[0]==="rm"){containers.delete(last);return ""}
+        if(args[0]==="start"){const entry=containers.get(last)!;assert(entry);entry.running=!(failure==="health"&&entry.image==="new"&&last==="jazu-staging");return ""}
+        throw Error("Unexpected Docker operation")
+    }
+    return{node,containers,calls,run}
+}
+for(const failure of [undefined,"build","health"] as const)test(`container lifecycle ${failure??"success"} retains the prior image until replacement is healthy`,async()=>{
+    const f=fixture(),h=container_fixture(f,failure),saved={agent:process.env.SERVER_AGENT_SECRET,origin:process.env.ORIGIN_HMAC_SECRET}
+    process.env.SERVER_AGENT_SECRET="a".repeat(40);process.env.ORIGIN_HMAC_SECRET="b".repeat(40)
+    try{
+        const operation=manage_node({node:h.node,operation:"update"},h.run,{directory:f.local,minimum_mib:0,wait:async()=>{}})
+        if(failure){await assert.rejects(operation,/previous application retained or restored/);assert.equal(h.containers.get("jazu-staging")?.image,"old");assert.equal(h.containers.get("jazu-staging")?.running,true);assert.equal(f.git(f.local,"rev-parse","HEAD"),f.before)}
+        else{assert.equal((await operation).active,true);assert.equal(h.containers.get("jazu-staging")?.image,"new")}
+        if(failure==="build")assert(!h.calls.some(call=>call[1]==="stop"));if(failure==="health")assert(h.calls.some(call=>call[1]==="stop"))
+        assert.equal(readFileSync(join(f.local,".env"),"utf8"),"SYNTHETIC_VALUE=preserve\n")
+    }finally{if(saved.agent===undefined)delete process.env.SERVER_AGENT_SECRET;else process.env.SERVER_AGENT_SECRET=saved.agent;if(saved.origin===undefined)delete process.env.ORIGIN_HMAC_SECRET;else process.env.ORIGIN_HMAC_SECRET=saved.origin;f.close()}
 })

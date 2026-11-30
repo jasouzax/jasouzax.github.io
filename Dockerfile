@@ -53,7 +53,7 @@ COPY --from=executable /layers/19/ ./
 RUN ln -s /opt/jazu/jazu /usr/local/bin/jazu \
     && ln -sf /opt/jazu/runtime/jazu-runtime /usr/local/bin/node \
     && chown root:root runtime/chrome-sandbox && chmod 4755 runtime/chrome-sandbox \
-    && mkdir -p /site/.server && chown -R jazu:jazu /site
+    && mkdir -p /site/code/.server && chown -R jazu:jazu /site
 USER jazu
 ENV ELECTRON_RUN_AS_NODE=1 JAZU_VIRTUAL_DISPLAY=1
 WORKDIR /site
