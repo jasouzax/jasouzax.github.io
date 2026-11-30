@@ -10,9 +10,15 @@ import type { flags } from "../cli/config.ts"
 import { electron_command } from "../cli/electron.ts"
 
 export async function node_command(root: string, flags: flags, requested: string[], ready: () => void = () => {}): Promise<void> {
-    if (flags.node_selected || requested.some(name => ["new", "go", "disable", "update"].includes(name))) throw new Error("Node provisioning and remote management are incomplete; local role execution is available")
     const config = await load_config(root, { file: flags.config_file ? String(flags.config_file) : undefined, overrides: flags.config_overrides ? JSON.parse(String(flags.config_overrides)) : undefined })
-    const id = String(flags.node_target ?? hostname().toLowerCase()), selected = select_roles(config.servers, id, requested)
+    if (requested.some(name => ["new", "disable"].includes(name))) throw new Error("Node provisioning and disabling are not implemented; configure an existing installation's deployment to update it")
+    if (flags.node_selected || requested.some(name => ["go", "update"].includes(name))) {
+        if (!requested.some(name => ["go", "update"].includes(name))) throw new Error("Remote role editing is not implemented")
+        const { manage_command } = await import("./node/manage.ts")
+        const status = await manage_command(config.servers, flags.node_selected ? String(flags.node_target) : process.env.JAZU_NODE_ID, requested.includes("update") ? "update" : "status", Boolean(flags.node_selected))
+        console.log(JSON.stringify(status, null, 2)); return
+    }
+    const id = process.env.JAZU_NODE_ID ?? String(flags.node_target ?? hostname().toLowerCase()), selected = select_roles(config.servers, id, requested)
     if (selected.includes("people")) throw new Error("The people service is not implemented; select the available node roles explicitly")
     const environment: NodeJS.ProcessEnv = { ...process.env, JAZU_ORIGIN: process.env.JAZU_ORIGIN ?? new URL(config.base_url).origin }
     if ((environment.SERVER_AGENT_SECRET ?? "").length < 32) throw new Error("Set SERVER_AGENT_SECRET to at least 32 characters for the node's Worker link")
