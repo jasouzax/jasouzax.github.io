@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.6"
+  required_version = ">= 1.10"
 
   required_providers {
     cloudflare = {
@@ -13,8 +13,8 @@ terraform {
     }
   }
 
-  # Local state by default. For team use, replace with a remote backend
-  # (for example an R2 bucket through the s3 backend); never commit state.
+  # The cloud action generates a credential-free R2/S3 backend with native lockfiles.
+  # Direct Terraform callers must configure their own backend; never commit state.
 }
 
 provider "cloudflare" {

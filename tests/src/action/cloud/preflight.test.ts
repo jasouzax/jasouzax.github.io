@@ -6,8 +6,12 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createECDH } from "node:crypto"
 import { cloud_preflight, persist_generated } from "../../../../src/action/cloud/preflight.ts"
+import { write_permissions } from "../../../../src/action/cloud/permissions.ts"
 import { cloud_command } from "../../../../src/action/cloud.ts"
 import type { site_config } from "../../../../shared/config.ts"
+
+const token_id = "c".repeat(32)
+const token_details = { policies: [{ effect: "allow", resources: { "com.cloudflare.api.account.*": "*" }, permission_groups: write_permissions.flatMap(permission => permission.alternatives[0].map(id => ({ id }))) }] }
 
 test("online preflight cannot silently become offline deployment preparation", async () => {
     await assert.rejects(cloud_command("unused", { preflight: true, dry_run: true }), /Choose --preflight/)
@@ -17,7 +21,7 @@ test("cloud preflight discovers one account, checks services and preserves gener
     const root = mkdtempSync(join(tmpdir(), "jazu-preflight-")), id = "a".repeat(32), zone = "b".repeat(32)
     const config = { base_url: "https://example.com", owner: { email: "owner@example.com" } } as site_config
     const env = { CLOUDFLARE_API_TOKEN: "synthetic", ORIGIN_HMAC_SECRET: "h".repeat(32), GOOGLE_CLIENT_ID: "client", GOOGLE_CLIENT_SECRET: "secret" } as NodeJS.ProcessEnv
-    const request = (async (url: string) => Response.json({ success: true, result: url.endsWith("/tokens/verify") ? { status: "active" } : url.includes("/accounts?") ? [{ id }] : url.includes("/zones?") ? [{ id: zone, name: "example.com" }] : [] })) as typeof fetch
+    const request = (async (url: string) => Response.json({ success: true, result: url.endsWith("/tokens/verify") ? { id: token_id, status: "active" } : url.endsWith(`/tokens/${token_id}`) ? token_details : url.includes("/accounts?") ? [{ id }] : url.includes("/zones?") ? [{ id: zone, name: "example.com" }] : [] })) as typeof fetch
     try {
         await assert.rejects(cloud_preflight(root, config, {}, request), /missing/)
         await cloud_preflight(root, config, env, request)
@@ -43,7 +47,7 @@ function fixture(t: { after: (cleanup: () => void) => void }) {
     t.after(() => rmSync(root, { recursive: true, force: true }))
     const config = { base_url: "https://example.com", owner: { email: "owner@example.com" }, deploy: { worker_name: "synthetic-worker" } } as site_config
     const env: NodeJS.ProcessEnv = { CLOUDFLARE_API_TOKEN: "synthetic", ORIGIN_HMAC_SECRET: "h".repeat(32), GOOGLE_CLIENT_ID: "client", GOOGLE_CLIENT_SECRET: "secret" }
-    const request = (async (url: string) => Response.json({ success: true, result: url.endsWith("/tokens/verify") ? { status: "active" } : url.includes("/accounts?") ? [{ id }] : url.includes("/zones?") ? [{ id: zone }] : url.endsWith("/settings") ? { bindings: [{ name: "AUTH_JWT_SECRET", type: "secret_text" }, { name: "VAPID_PRIVATE_KEY", type: "secret_text" }] } : [] })) as typeof fetch
+    const request = (async (url: string) => Response.json({ success: true, result: url.endsWith("/tokens/verify") ? { id: token_id, status: "active" } : url.endsWith(`/tokens/${token_id}`) ? token_details : url.includes("/accounts?") ? [{ id }] : url.includes("/zones?") ? [{ id: zone }] : url.endsWith("/settings") ? { bindings: [{ name: "AUTH_JWT_SECRET", type: "secret_text" }, { name: "VAPID_PRIVATE_KEY", type: "secret_text" }] } : [] })) as typeof fetch
     return { root, config, env, request }
 }
 
@@ -82,7 +86,7 @@ test("user-owned tokens fall back to user verification; inactive tokens do not c
     const user_token = (async (url: string, init?: RequestInit) => {
         calls.push(url)
         if (url.includes("/accounts/") && url.endsWith("/tokens/verify")) return new Response(null, { status: 401 })
-        if (url.endsWith("/user/tokens/verify")) return Response.json({ success: true, result: { status } })
+        if (url.endsWith("/user/tokens/verify")) return Response.json({ success: true, result: { id: token_id, status } })
         return request(url, init)
     }) as typeof fetch
     await assert.rejects(cloud_preflight(root, config, env, user_token, { persist: false }), /not active/)
@@ -174,4 +178,26 @@ test("generated configuration validates before appending and never copies existi
     assert.throws(() => persist_generated(root, { AUTH_JWT_SECRET: "ignored", NEW_VALUE: "new" }, env), /EEXIST/)
     assert.deepEqual(env, {})
     assert.equal(readFileSync(join(root, ".env"), "utf8"), source)
+})
+
+test("read-only service access cannot pass write preflight or generate replacement secrets", async t => {
+    const { root, config, env, request } = fixture(t)
+    delete env.ORIGIN_HMAC_SECRET
+    const before = { ...env }
+    const readonly = (async (url: string, init?: RequestInit) => url.endsWith(`/tokens/${token_id}`) ? Response.json({ success: true, result: { policies: [] } }) : request(url, init)) as typeof fetch
+    await assert.rejects(cloud_preflight(root, config, env, readonly), error => {
+        for (const label of ["Pages Write", "D1 Write", "Workers Scripts Write", "Workers Routes Write", "Cloudflare Tunnel Write"]) assert(String(error).includes(label))
+        return true
+    })
+    assert.deepEqual(env, before); assert(!existsSync(join(root, ".env")))
+})
+
+test("a clean account generates origin, agent and recovery keys only after preflight succeeds", async t => {
+    const { root, config, env, request } = fixture(t)
+    delete env.ORIGIN_HMAC_SECRET
+    const clean = (async (url: string, init?: RequestInit) => url.endsWith("/settings") ? new Response(null, { status: 404 }) : request(url, init)) as typeof fetch
+    await cloud_preflight(root, config, env, clean, { persist: false })
+    assert.equal(env.ORIGIN_HMAC_SECRET, undefined); assert(!existsSync(join(root, ".env")))
+    await cloud_preflight(root, config, env, clean)
+    for (const name of ["ORIGIN_HMAC_SECRET", "SERVER_AGENT_SECRET", "WORK_FALLBACK_KEY"]) assert.equal(Buffer.from(env[name]!, "base64url").length, 32)
 })

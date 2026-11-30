@@ -36,19 +36,20 @@ test("cloud plan invokes init and plan only; apply follows a successful plan and
         writeFileSync(join(root, ".cache/cloud/source/cloud/infra/terraform.tfstate"), "synthetic-state")
         writeFileSync(join(root, ".cache/cloud/source/CODE.json"), '["cloud/infra/retired.tf"]')
         writeFileSync(join(root, "package.json"), '{"jazu_build":{"infra_revision":42}}'); assert.equal(infra_revision(root), 42)
-        const result = { model: { config: resolve_config({ base_url: "https://example.com" }), objects: [] } } as unknown as build_result
+        const result = { model: { config: resolve_config({ base_url: "https://example.com", servers: [{ id: "home", roles: ["repo", "api"] }, { id: "api", roles: ["api"] }] }), objects: [] } } as unknown as build_result
         process.env.CLOUDFLARE_API_TOKEN = "synthetic-token-never-in-tfvars"; process.env.JAZU_ENV_SCOPED = "1"
         const calls: string[] = [], execute = (_root: string, command: string, args: string[]) => {
             assert.equal(command, "terraform"); assert(args[0].startsWith(`-chdir=${join(root, ".cache/cloud/source/cloud/infra")}`)); calls.push(args[1])
             const vars = args.find(arg => arg.startsWith("-var-file="))
-            if (vars) { const text = readFileSync(vars.slice(10), "utf8"); assert(!text.includes(process.env.CLOUDFLARE_API_TOKEN!)); assert.deepEqual(JSON.parse(text).migration_runner, [process.execPath]) }
+            if (vars) { const text = readFileSync(vars.slice(10), "utf8"); assert(!text.includes(process.env.CLOUDFLARE_API_TOKEN!)); const parsed = JSON.parse(text); assert.deepEqual(parsed.migration_runner, [process.execPath]); assert.deepEqual(parsed.nodes, { home: { port: 8788 }, api: { port: 8790 } }) }
+            if (args[1] === "output") return "{}"
         }
         const publish = () => { calls.push("pages") }
         const decision = deployment_decision(42, 0, 2, 1)
         await deploy(root, out, result, "all", false, { plan: true, decision, execute, publish }); assert.deepEqual(calls, ["init", "plan"])
         assert.equal(readFileSync(join(root, ".cache/cloud/source/cloud/infra/terraform.tfstate"), "utf8"), "synthetic-state")
         assert(!existsSync(join(root, ".cache/cloud/source/cloud/infra/retired.tf")))
-        calls.length = 0; await deploy(root, out, result, "all", false, { decision, execute, publish }); assert.deepEqual(calls, ["init", "plan", "apply", "pages"])
+        calls.length = 0; await deploy(root, out, result, "all", false, { decision, execute, publish }); assert.deepEqual(calls, ["init", "plan", "apply", "output", "pages"])
         calls.length = 0; await deploy(root, out, result, "all", false, { decision: deployment_decision(42, 43, 2, 1), execute, publish }); assert.deepEqual(calls, ["pages"])
         calls.length = 0
         await assert.rejects(deploy(root, out, result, "all", false, { decision, execute: (_root, _command, args) => { calls.push(args[1]); if (args[1] === "plan") throw new Error("plan rejected") }, publish }), /plan rejected/)

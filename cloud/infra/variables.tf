@@ -108,14 +108,20 @@ variable "domain" {
 }
 
 variable "infra_revision" {
-  type = string
+  type    = string
   default = "0"
 }
 
 variable "migration_runner" {
-  type = list(string)
-  default = ["node"]
+  type        = list(string)
+  default     = ["node"]
   description = "Node-capable executable used directly for D1 migrations, without a shell."
+}
+
+variable "migrations_enabled" {
+  type        = bool
+  default     = true
+  description = "Disable only for isolated infrastructure tests; normal deployments apply D1 migrations."
 }
 
 variable "public_projects" {
@@ -151,25 +157,48 @@ variable "large_assets" {
 }
 
 variable "google_client_id" {
-  type = string
+  type      = string
   sensitive = true
-  default = null
+  default   = null
 }
 
 variable "google_client_secret" {
-  type = string
+  type      = string
   sensitive = true
-  default = null
+  default   = null
 }
 
 variable "google_admin_sub" {
-  type = string
+  type      = string
   sensitive = true
-  default = null
+  default   = null
 }
 
 variable "owner_claim_hash" {
-  type = string
+  type      = string
   sensitive = true
+  default   = null
+}
+
+variable "work_owner_email" {
+  type    = string
+  default = ""
+}
+variable "work_fallback_key" {
+  type      = string
+  sensitive = true
+  default   = null
+}
+variable "vapid_public_key" {
+  type    = string
+  default = null
+}
+variable "vapid_private_key" {
+  type      = string
+  sensitive = true
+  default   = null
+}
+variable "vapid_subject" {
+  type    = string
   default = null
 }
