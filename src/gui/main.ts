@@ -1,9 +1,11 @@
 /* Electron desktop; only the pinned local document may use the native host bridge. */
-import { app, BrowserWindow, shell } from "electron"
+import { app, BrowserWindow, Menu } from "electron"
 import { join } from "node:path"
 import { mkdirSync } from "node:fs"
 import { attach_host } from "./host/ipc.ts"
 import { X509Certificate } from "node:crypto"
+import { open_browser } from "./browser.ts"
+import { browser_text } from "./browser/text.ts"
 
 export function launch_gui(address: string, directory: string): void {
     // Electron emits ready after the ESM entry finishes; awaiting it in the entry would deadlock startup.
@@ -30,12 +32,15 @@ export async function start_gui(address: string, directory: string): Promise<voi
         })
     }
     attach_host(window, url.origin, directory)
-    window.webContents.setWindowOpenHandler(({ url: target }) => { if (/^https?:/.test(target)) void shell.openExternal(target); return { action: "deny" } })
-    window.webContents.on("will-navigate", (event, target) => { if (new URL(target).origin !== url.origin) event.preventDefault() })
+    const labels=browser_text(app.getLocale())
+    Menu.setApplicationMenu(Menu.buildFromTemplate([{label:labels.workspace,submenu:[{id:"workspace-new-browser",label:labels.new_window,accelerator:"CmdOrCtrl+N",click:()=>open_browser("about:blank",directory)},{type:"separator"},{role:"close"}]},{role:"editMenu"},{role:"viewMenu"}]))
+    window.webContents.on("before-input-event",(event,input)=>{if(input.type==="keyDown"&&(input.control||input.meta)&&input.key.toLowerCase()==="n"){event.preventDefault();open_browser("about:blank",directory)}})
+    window.webContents.setWindowOpenHandler(({ url: target }) => { try {open_browser(target,directory)}catch{}return { action: "deny" } })
+    window.webContents.on("will-navigate", (event, target) => { if (new URL(target).origin !== url.origin) {event.preventDefault();try{open_browser(target,directory)}catch{}} })
     window.webContents.on("will-redirect", (event, target) => { if (new URL(target).origin !== url.origin) event.preventDefault() })
     window.webContents.on("will-attach-webview", event => event.preventDefault())
     window.webContents.session.setPermissionRequestHandler((contents, permission, callback, details) => callback(contents === window.webContents && details.isMainFrame && new URL(details.requestingUrl).origin === url.origin && ["media", "clipboard-sanitized-write"].includes(permission)))
-    app.on("second-instance", () => { if (window.isMinimized()) window.restore(); window.focus() })
+    app.on("second-instance", () => {const current=window.isDestroyed()?BrowserWindow.getAllWindows()[0]:window;if(current){if(current.isMinimized())current.restore();current.focus()}})
     await window.loadURL(url.href)
     process.send?.({ type: "ready" })
 }

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url"
 export async function build_gui(root: string): Promise<string> {
     const directory = join(root, ".cache/gui"), source = fileURLToPath(new URL("../../", import.meta.url))
     mkdirSync(directory, { recursive: true })
-    for (const [entry, name] of [["src/gui/host/preload.ts", "preload"], ["shared/host/main.ts", "host"]]) await build({ entryPoints: [join(source, entry)], outfile: join(directory, `${name}.cjs`), bundle: true, platform: "node", format: "cjs", target: "node22", external: ["electron"], logLevel: "error" })
+    for (const [entry, name] of [["src/gui/host/preload.ts", "preload"], ["src/gui/browser/preload.ts", "browser"], ["shared/host/main.ts", "host"]]) await build({ entryPoints: [join(source, entry)], outfile: join(directory, `${name}.cjs`), bundle: true, platform: "node", format: "cjs", target: "node22", external: ["electron"], logLevel: "error" })
     copyFileSync(join(source, "shared/host/pty_shim.py"), join(directory, "pty_shim.py"))
     return directory
 }

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "app:build": "node --import tsx src/gui/build.ts",
-    "test:app": "node --import tsx tests/src/gui/smoke.ts",
+    "test:app": "node --import tsx --test --test-concurrency=1 tests/src/gui/smoke.ts tests/src/gui/browser.smoke.ts",
     "build": "node src/main.ts make",
     "pkgbuild": "node --import tsx src/tools/pkgbuild.ts",
     "check": "node --import tsx src/tools/main.ts check",
