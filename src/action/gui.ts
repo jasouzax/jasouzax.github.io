@@ -21,7 +21,7 @@ export async function gui_command(root: string, flags: flags, args: string[], re
     delete env.ELECTRON_RUN_AS_NODE; delete env.JAZU_PROCESS_WORKER
     const executable = process.versions.electron ? process.execPath : createRequire(import.meta.url)("electron") as string
     const command = electron_command(executable, [fileURLToPath(new URL("../main.ts", import.meta.url)), ...args], env)
-    const child = spawn(command.executable, command.args, { cwd: root, env, stdio: ["ignore", "inherit", "inherit", "ipc"], windowsHide: true })
+    const child = spawn(command.executable, command.args, { cwd: root, env, stdio: ["ignore", "inherit", "inherit", "ipc"], windowsHide: false })
     child.on("message", (message: any) => { if (message?.type === "ready") ready() })
     try {
         const [code] = await once(child, "exit")
