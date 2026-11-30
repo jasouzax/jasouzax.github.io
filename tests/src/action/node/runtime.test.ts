@@ -1,43 +1,41 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs"
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { createRequire } from "node:module"
-import { runInNewContext } from "node:vm"
-import { runtime_inputs, runtime_check_program, runtime_dockerfile } from "../../../../src/action/node/runtime.ts"
-import { stream_command } from "../../../../src/action/node/command.ts"
+import { fileURLToPath } from "node:url"
+import { spawn, execFile } from "node:child_process"
+import { promisify } from "node:util"
+import { createServer } from "node:http"
+import { once } from "node:events"
 
-test("runtime reuse checks dependencies, native sources, recipe and every packaged program", () => {
-    const root = mkdtempSync(join(tmpdir(), "jazu-runtime-"))
-    const put = (name: string, content: string) => { mkdirSync(join(root, name, ".."), { recursive: true }); writeFileSync(join(root, name), content) }
+test("one node serves the LAN while its cloud is unavailable and starts its roles in one process", async () => {
+    const root = mkdtempSync(join(tmpdir(), "jazu-node-lan-")), entry = new URL("../../../../src/action/node.ts", import.meta.url).href
+    mkdirSync(join(root,"dist")); writeFileSync(join(root,"dist/index.html"),"<h1>Independent LAN website</h1>");writeFileSync(join(root,"dist/.jazu_output.json"),"{}")
+    writeFileSync(join(root,"config.json"),JSON.stringify({base_url:"https://example.com",servers:[{id:"personal",roles:["repo","api"],serve:{host:"127.0.0.1",port:0,static:true}}]}))
+    const offline = createServer((_request,response)=>{response.writeHead(503);response.end()});let upgrades=0
+    offline.on("upgrade",(_request,socket)=>{upgrades++;socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n")})
+    offline.listen(0,"127.0.0.1");await once(offline,"listening")
+    const origin=`http://127.0.0.1:${(offline.address() as {port:number}).port}`
+    const program=`import {node_command} from ${JSON.stringify(entry)}; await node_command(${JSON.stringify(root)}, {port:'0'}, ['repo','api'],()=>console.log('NODE_READY')).catch(error=>{console.error(error.message);process.exit(1)});`
+    const loader = new URL("../../../../node_modules/tsx/dist/loader.mjs",import.meta.url).href
+    const child=spawn(process.execPath,["--import",loader,"--input-type=module","-e",program],{cwd:root,env:{PATH:process.env.PATH,SYSTEMROOT:process.env.SYSTEMROOT,USERPROFILE:process.env.USERPROFILE,HOME:process.env.HOME,JAZU_NODE_ID:"personal",JAZU_ORIGIN:origin,SERVER_AGENT_SECRET:"a".repeat(40),ORIGIN_HMAC_SECRET:"b".repeat(40)},stdio:["ignore","pipe","pipe"],windowsHide:true})
+    let output="";child.stdout.on("data",bytes=>{output+=bytes.toString()});child.stderr.on("data",bytes=>{output+=bytes.toString()})
     try {
-        put("package.json", JSON.stringify({ dependencies: { electron: "40.0.0", example: "1.0.0" } }))
-        put("package-lock.json", JSON.stringify({ packages: { "node_modules/electron": { version: "40.0.0" }, "node_modules/example": { version: "1.0.0" } } }))
-        put("node_modules/example/package.json", '{"version":"1.0.0"}')
-        put("Dockerfile", "ARG NODE_IMAGE=node:24-bookworm-slim\nARG TERRAFORM_IMAGE=hashicorp/terraform:1.17.2\nUSER jazu\n")
-        for (const file of ["src/cli/launcher.c", "src/action/build/native.ts", "src/tools/container/layers.ts", "build/app/app.js"]) put(file, "verified")
-        const expected = runtime_inputs(root)!, require = createRequire(import.meta.url)
-        const check = (electron = "40.0.0") => {
-            let result: any
-            runInNewContext(runtime_check_program(expected, root), { process, console: { log(value: string) { result = JSON.parse(value) } }, require(name: string) { return name === "node:child_process" ? { execFileSync: () => electron } : require(name) } })
-            return result.compatible
-        }
-        assert.equal(check(), true)
-        assert.equal(check("41.0.0"), false)
-        for (const [file, value] of [["node_modules/example/package.json", '{"version":"2.0.0"}'], ["src/cli/launcher.c", "changed"], ["Dockerfile", "different"], ["build/app/app.js", "changed"]]) {
-            const original = readFileSync(join(root, file), "utf8"); put(file, value); assert.equal(check(), false, file); put(file, original)
-        }
-        const file = runtime_dockerfile(root, "sha256:abc")
-        const dockerfile = readFileSync(file, "utf8")
-        assert.match(dockerfile, /FROM sha256:abc/)
-        assert.match(dockerfile, /rmSync/)
-        assert.doesNotMatch(dockerfile, /COPY \.env/)
-        assert.match(dockerfile, /USER jazu/)
-    } finally { rmSync(root, { recursive: true, force: true }) }
+        await new Promise<void>((resolve,reject)=>{const timer=setTimeout(()=>{clearInterval(poll);reject(Error(output||"node readiness timed out"))},15000);const poll=setInterval(()=>{if(output.includes("NODE_READY")){clearTimeout(timer);clearInterval(poll);resolve()}else if(child.exitCode!==null){clearTimeout(timer);clearInterval(poll);reject(Error(output))}},25)})
+        const address=/Node personal LAN site: (http:\/\/[^;]+);/.exec(output)?.[1]
+        assert(address,output);assert.equal(await (await fetch(address)).text(),"<h1>Independent LAN website</h1>")
+        await new Promise(resolve=>setTimeout(resolve,100));assert.equal(upgrades,1);assert.equal((output.match(/personal node listening/g)||[]).length,1)
+    }finally{child.kill();await once(child,"exit").catch(()=>{});offline.close();offline.closeAllConnections();rmSync(root,{recursive:true,force:true})}
 })
 
-test("long build output stays bounded and errors omit private diagnostics", async () => {
-    await stream_command(process.execPath, ["-e", "process.stderr.write('x'.repeat(5*1024*1024))"], process.cwd(), process.env, 10000)
-    await assert.rejects(stream_command(process.execPath, ["-e", "process.stderr.write('private-token: no space left on device');process.exit(1)"], process.cwd(), process.env, 10000), error => error instanceof Error && error.message.includes("storage exhausted") && !error.message.includes("private-token"))
+test("per-node Tor settings reach startup and a missing system binary fails without leaving listeners alive", async () => {
+    const root=mkdtempSync(join(tmpdir(),"jazu-node-tor-")),onion="a".repeat(56)+".onion"
+    mkdirSync(join(root,"dist"));writeFileSync(join(root,"dist/.jazu_output.json"),"{}");writeFileSync(join(root,"dist/index.html"),"LAN")
+    mkdirSync(join(root,onion));writeFileSync(join(root,onion,"hostname"),onion);writeFileSync(join(root,onion,"hs_ed25519_secret_key"),"synthetic fixture")
+    writeFileSync(join(root,"config.json"),JSON.stringify({servers:[{id:"personal",roles:["repo"],serve:{host:"127.0.0.1",port:0,static:true,onion}}]}))
+    const program=`import {node_command} from ${JSON.stringify(new URL("../../../../src/action/node.ts",import.meta.url).href)};await node_command(${JSON.stringify(root)},{port:'0'},['repo']).catch(error=>{console.error(error.message);process.exitCode=1})`
+    try{
+        await assert.rejects(promisify(execFile)(process.execPath,["--import",new URL("../../../../node_modules/tsx/dist/loader.mjs",import.meta.url).href,"--input-type=module","-e",program],{cwd:root,timeout:15000,windowsHide:true,env:{PATH:process.env.PATH,SYSTEMROOT:process.env.SYSTEMROOT,USERPROFILE:process.env.USERPROFILE,HOME:process.env.HOME,JAZU_NODE_ID:"personal",JAZU_ORIGIN:"http://127.0.0.1:9",SERVER_AGENT_SECRET:"a".repeat(40),ORIGIN_HMAC_SECRET:"b".repeat(40),TOR_BIN:join(root,"missing-tor")}}),(error:any)=>error.code===1&&/install Tor/.test(error.stderr))
+    }finally{rmSync(root,{recursive:true,force:true})}
 })
