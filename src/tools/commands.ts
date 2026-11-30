@@ -1,29 +1,29 @@
-import { publish_command } from "./tools/publish.ts"
-import { cloud_command } from "./action/cloud.ts"
-import { make_command } from "./action/make.ts"
-import { check_command } from "./action/test.ts"
-import { serve_command } from "./action/serve.ts"
-import { watch_command } from "./step/watch.ts"
-import { clean_command } from "./tools/clean.ts"
-import { graph_command } from "./tools/graph.ts"
+import { publish_command } from "./publish.ts"
+import { cloud_command } from "../action/cloud.ts"
+import { make_command } from "../action/make.ts"
+import { check_command } from "../action/test.ts"
+import { serve_command } from "../action/serve.ts"
+import { watch_command } from "../step/watch.ts"
+import { clean_command } from "./clean.ts"
+import { graph_command } from "./graph.ts"
 /* CLI responsibilities for commands. */
-import { resolve, dirname } from "node:path"
+import { resolve } from "node:path"
 
 import { fileURLToPath } from "node:url"
 
-import { server_command } from "./tools/server.ts"
-import { api_command } from "./tools/api.ts"
-import { parse_args } from "./tools/args.ts"
+import { server_command } from "./server.ts"
+import { api_command } from "./api.ts"
+import { parse_args } from "./args.ts"
 
-import { icons_audit, icons_command } from "./tools/icons.ts"
-import { pack_command } from "./tools/pack.ts"
+import { icons_audit, icons_command } from "./icons.ts"
+import { pack_command } from "./pack.ts"
 
 export async function run_command(args = process.argv.slice(2)): Promise<void> {
     const { words, flags } = parse_args(args)
     const root = resolve(String(flags.root ?? process.cwd()))
     const command = words[0] ?? "build"
     if (command === "node") {
-        (await import("./server/main.ts")).start_listener(root, flags)
+        (await import("../server/main.ts")).start_listener(root, flags)
         return
     }
     if (command === "server") {
@@ -45,8 +45,8 @@ export async function run_command(args = process.argv.slice(2)): Promise<void> {
     }
     if (command === "graph") { await graph_command(root, flags); return }
     if (command === "pack") {
-        // project dir is the parent of src/ (where this file lives), unless --root is given
-        const project = flags.root ? root : dirname(dirname(fileURLToPath(import.meta.url)))
+        // project dir is the repository root relative to the operator tools, unless --root is given
+        const project = flags.root ? root : fileURLToPath(new URL("../../", import.meta.url))
         await pack_command(project, String(flags.out_file ?? "codebase.zip"), words.slice(1))
         return
     }

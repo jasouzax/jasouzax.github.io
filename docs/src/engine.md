@@ -4,9 +4,9 @@ Back to [site developer guide](README.md). Status: [../feat/engine.md](../feat/e
 
 Project research printing is owned by `engine/tags/print/research.tsx` (public language-matched content) and `engine/style/print/research.ts` (print-only paper geometry/typography). `engine/style/print.ts` includes the built-in CSS before author styles/fonts when the selected layout is `research`. `engine/tags/page.tsx` places the paper in both HTML and SPA payloads. The project `print` attribute selects the existing named/language-matched template; it does not implicitly publish private projects or another translation's research.
 
-## CLI (`src/commands.ts`, launched by `src/main.ts`)
+## CLI (`src/cli`, launched by `src/main.ts`)
 
-`main.ts` registers `tsx` (so `.ts`/`.tsx` run directly, with `tsconfig.json` using `jsxFactory: jsx`) and imports `commands.ts`. Run `node src/main.ts <command>` or the npm scripts.
+`src/main.ts` runs the public action grammar through `src/cli`. Repository operator utilities use `node src/tools/main.ts <command>` and dispatch through `src/tools/commands.ts`; both entries register the TypeScript loader. Run the npm scripts for their configured entry points.
 
 `make` is owned by `src/action/make.ts`. Run `node /path/to/jazu/src/main.ts make` from any directory containing `content/` and `config.json`; the result is that directory's `dist/`. Browser runtime sources, WASM packages and PWA sources come from the installed JAZU codebase (`engine/build/source.ts`), while authored resources and the build cache belong to the working directory. Watch observes content/configuration there and engine sources in their installed location.
 
