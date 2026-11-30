@@ -1,3 +1,4 @@
+import { transfer_content } from "./content.ts"
 /* Runs on the managed Linux host as a standalone bundle. Tool output never enters the public response. */
 import { execFile } from "node:child_process"
 import { promisify, parseEnv } from "node:util"
@@ -59,7 +60,7 @@ function stage_context(source: string, programs = true): string {
     }
     return context
 }
-export async function manage_node(request: Managed_Request, run: Command = command, options: { minimum_mib?: number, wait?: () => Promise<void>, directory?: string } = {}): Promise<Managed_Status> {
+export async function manage_node(request: Managed_Request, run: Command = command, options: { minimum_mib?: number, wait?: () => Promise<void>, directory?: string, transfer?: typeof transfer_content } = {}): Promise<Managed_Status> {
     validate_nodes([request.node])
     const node = request.node, d = node.deployment
     if (!d) throw new Error("Configure servers[].deployment before managing this node")
@@ -134,12 +135,6 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             // The Git bundle carries committed public source; no host authored/private directory is mounted.
             const bundle = join(context, "source.bundle")
             await git("bundle", "create", bundle, `refs/heads/${d.branch}`)
-            let content: string | undefined
-            if (existsSync(join(root, "content"))) {
-                cpSync(join(root, "content"), join(context, "content"), {recursive:true,filter:allowed_input})
-                content = join(context, "content.tar")
-                await run("tar", ["-cf", content, "-C", context, "content"], root)
-            }
             const remote = await git("config", "--get", "remote.origin.url")
             let remote_url: URL
             try { remote_url = new URL(remote) } catch { throw new Error("The node's origin must be a credential-free HTTPS or SSH URL") }
@@ -149,8 +144,8 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             await run("docker", ["create", "--name", loader, "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${d.container}-state,dst=/site/code/.server`, "--entrypoint", "node", image, "--input-type=module", "-e", bootstrap], root)
             try {
                 await run("docker", ["cp", bundle, `${loader}:/tmp/source.bundle`], root)
-                if (content) await run("docker", ["cp", content, `${loader}:/tmp/content.tar`], root)
                 await run("docker", ["start", "--attach", loader], root)
+                if (existsSync(join(root, "content"))) await (options.transfer ?? transfer_content)(root, context, loader, allowed_input)
             } finally { await capture(run, "docker", ["rm", loader], root) }
             if (was_active) { await run("docker", ["stop", d.container!], root); stopped = true }
             const existing = await capture(run, "docker", ["inspect", "--format", "{{.Id}}", d.container!], root)
