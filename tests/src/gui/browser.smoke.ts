@@ -9,6 +9,7 @@ import { createServer } from "node:http"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { build_gui } from "../../../src/gui/build.ts"
+import { pathToFileURL } from "node:url"
 
 test("local browser navigates and retains its profile without receiving the desktop bridge",{timeout:60000},async()=>{
     const root=process.cwd(),profile=await mkdtemp(join(tmpdir(),"jazu-browser-")),require=createRequire(resolve(root,"package.json"))
@@ -17,11 +18,14 @@ test("local browser navigates and retains its profile without receiving the desk
     const origin=`http://127.0.0.1:${(remote.address() as {port:number}).port}`
     const desk=createServer((_request,response)=>{response.setHeader("content-type","text/html");response.end(`<title>Local workspace</title><a id="open" href="${origin}/" target="_blank">Open</a>`)})
     desk.listen(0,"127.0.0.1");await once(desk,"listening")
-    const directory=await build_gui(root),env:NodeJS.ProcessEnv={...process.env,JAZU_GUI_PROCESS:"1",JAZU_GUI_RUNTIME:directory,JAZU_GUI_PROFILE:profile,JAZU_APP_ROOT:profile,JAZU_APP_URL:`http://127.0.0.1:${(desk.address() as {port:number}).port}/desk`}
+    const runtime=process.env.JAZU_NATIVE_APP?join(resolve(process.env.JAZU_NATIVE_APP),process.platform==="darwin"?"runtime/jazu-runtime.app/Contents":"runtime"):undefined
+    const source=runtime?join(runtime,process.platform==="darwin"?"Resources/app":"resources/app"):root
+    const installed_build=runtime?(await import(pathToFileURL(join(source,"src/gui/build.ts")).href)).build_gui:build_gui
+    const directory=await installed_build(profile),env:NodeJS.ProcessEnv={...process.env,JAZU_GUI_PROCESS:"1",JAZU_GUI_RUNTIME:directory,JAZU_GUI_PROFILE:profile,JAZU_APP_ROOT:profile,JAZU_APP_URL:`http://127.0.0.1:${(desk.address() as {port:number}).port}/desk`}
     delete env.ELECTRON_RUN_AS_NODE
     let app:Awaited<ReturnType<typeof _electron.launch>>|undefined
     try{
-        app=await _electron.launch({executablePath:require("electron"),args:[resolve(root,"src/main.ts")],env:Object.fromEntries(Object.entries(env).filter((item):item is [string,string]=>item[1]!==undefined))})
+        app=await _electron.launch({executablePath:runtime?join(runtime,process.platform==="darwin"?"MacOS/jazu-runtime":process.platform==="win32"?"jazu-runtime.exe":"jazu-runtime"):require("electron"),args:[resolve(source,"src/main.ts")],env:Object.fromEntries(Object.entries(env).filter((item):item is [string,string]=>item[1]!==undefined))})
         const workspace=await app.firstWindow();await workspace.locator("#open").waitFor()
         const browser_open=app.waitForEvent("window");await workspace.locator("#open").click();const toolbar=await browser_open;await toolbar.locator("#address").waitFor()
         const remote_value=async(expression:string)=>app!.evaluate(async({webContents},{origin,expression})=>{const page=webContents.getAllWebContents().find(page=>page.getURL().startsWith(origin));return page?await page.executeJavaScript(expression):null},{origin,expression})
