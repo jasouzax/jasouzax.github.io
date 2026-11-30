@@ -25,6 +25,7 @@ test("Electron opens the desk with isolated native IPC and rejects external navi
     const directory = await build_gui(root)
     const env: NodeJS.ProcessEnv = { ...process.env, JAZU_GUI_PROCESS: "1", JAZU_GUI_RUNTIME: directory, JAZU_GUI_PROFILE: join(native_root, "profile"), JAZU_APP_ROOT: native_root, JAZU_APP_URL: `http://localhost:${(server.address() as { port: number }).port}/desk` }
     delete env.ELECTRON_RUN_AS_NODE
+    if(process.platform==="win32")env.JAZU_HOST_SHELL=join(process.env.SYSTEMROOT??"C:\\Windows","System32/cmd.exe")
     let app: Awaited<ReturnType<typeof _electron.launch>> | undefined, old_clipboard: string | undefined
     try {
         app = await _electron.launch({ executablePath: require("electron"), args: [resolve(root, "src/main.ts")], env: Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined)), timeout: 30000 })
@@ -105,7 +106,7 @@ test("Electron opens the desk with isolated native IPC and rejects external navi
     }
 })
 
-test("the public GUI action launches the same source entry and reports scheduler readiness", { timeout: 30000 }, async () => {
+test("the public GUI action launches a visible window before reporting scheduler readiness", { timeout: 30000 }, async () => {
     const root = await mkdtemp(join(tmpdir(), "jazu-gui-action-"))
     let child: Awaited<ReturnType<ReturnType<typeof process_launcher>>> | undefined
     try {
@@ -115,7 +116,7 @@ test("the public GUI action launches the same source entry and reports scheduler
         await writeFile(join(root, "dist/desk/index.html"), '<div id="desk">GUI action fixture</div>')
         const invocation = parse_cli(["-g", `--user-data-dir=${join(root, "profile")}`, "--disable-gpu"]), loaded = await load_cli_config(invocation, root, root)
         child = await process_launcher(invocation, loaded)(process_graph(invocation)[0], new Map())
-        await child.ready
+        await Promise.race([child.ready,child.done.then(code=>{throw new Error(`GUI exited before visible readiness (${code})`)})])
         await child.stop(); await child.done
     } finally { await child?.stop(); await rm(root, { recursive: true, force: true }) }
 })

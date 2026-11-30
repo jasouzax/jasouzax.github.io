@@ -52,5 +52,6 @@ test("packaged Electron opens the pinned desktop through the shared bootstrap", 
         delete env.ELECTRON_RUN_AS_NODE; delete env.JAZU_PROCESS_WORKER
         app = await _electron.launch({ executablePath: process.platform === "darwin" ? join(runtime, "MacOS/jazu-runtime") : join(runtime, process.platform === "win32" ? "jazu-runtime.exe" : "jazu-runtime"), args: [join(resources, "src/main.ts"), "--disable-gpu"], env: Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined)) })
         const page = await app.firstWindow(); await page.waitForSelector("#desk"); assert.equal(await page.locator("#desk").textContent(), "Packaged desktop")
+        assert.equal(await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].isVisible()),true)
     } finally { await app?.close(); await new Promise<void>(resolve => { server.close(() => resolve()); server.closeAllConnections() }); rmSync(root, { recursive: true, force: true }) }
 })
