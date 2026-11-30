@@ -81,6 +81,45 @@ test("local host login requires HTTPS and same-origin intent, persists identity 
     } finally { await server.close(); f.close() }
 })
 
+test("local cloud owns offline files and a durable child-process API supervisor", { timeout: 60000 }, async () => {
+    const f = fixture(), config = resolve_config({ base_url: "https://example.com" })
+    const identity = { subject: "host:1001", username: "local-owner", email: "local-owner@localhost", name: "Local owner" }
+    const options = { identity, verify_password: async () => true }
+    let server: Awaited<ReturnType<typeof cloud_serve>> | undefined
+    let socket: any
+    const source = join(f.root, "local.auto.js")
+    writeFileSync(source, "const api = new API({ id: 'local-test', version: 1, access: 'public' }); api.get('/', () => { const count = api.store.get('count') || 0; api.store.set('count', count + 1); return { count: count + 1, pid: process.pid } });")
+    try {
+        server = await cloud_serve(f.root, f.out, config, "127.0.0.1", 0, options)
+        const dispatch = (path: string, init?: RequestInit) => server!.miniflare.dispatchFetch(`https://localhost${path}`, init as any)
+        const intent = { origin: "https://localhost", "content-type": "application/json", "x-jazu-work": "1" }
+        const login = await dispatch("/api/_/auth/host", { method: "POST", headers: intent, body: JSON.stringify({ username: identity.username, password: "synthetic" }) })
+        const cookie = login.headers.get("set-cookie")!.split(";")[0]
+        const session = await (await dispatch("/api/_/session", { headers: { cookie } })).json() as any
+        const headers = { ...intent, cookie, "x-jazu-csrf": session.csrf }
+        assert.equal((await dispatch("/api/_/apis")).status, 404)
+        const deployed = await dispatch("/api/_/apis/deploy", { method: "POST", headers, body: JSON.stringify({ source }) })
+        assert.equal(deployed.status, 200, await deployed.clone().text())
+        const first = await (await dispatch("/api/local-test/v1/")).json() as any
+        assert.equal(first.data.count, 1); assert.notEqual(first.data.pid, process.pid)
+        const upgrade = await dispatch("/api/_/server/ws", { headers: { cookie, origin: "https://localhost", upgrade: "websocket" } })
+        assert.equal(upgrade.status, 101)
+        socket = upgrade.webSocket!; socket.accept()
+        const file = join(f.root, "fixture.txt"); writeFileSync(file, "Offline file")
+        const message = new Promise<any>((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error("Local file channel timed out")), 5000)
+            socket.addEventListener("message", (event: MessageEvent) => { const value = JSON.parse(String(event.data)); if (value.t === "fs_ok" && value.id === 1) { clearTimeout(timer); resolve(value) } })
+        })
+        socket.send(JSON.stringify({ t: "fs", id: 1, op: "read", path: file.replace(/\\/g, "/"), offset: 0, length: 100 }))
+        assert.equal(Buffer.from((await message).result.data, "base64").toString(), "Offline file")
+        socket.close(); socket = undefined
+        await server.close(); server = undefined
+        server = await cloud_serve(f.root, f.out, config, "127.0.0.1", 0, options)
+        const restored = await (await dispatch("/api/local-test/v1/")).json() as any
+        assert.equal(restored.data.count, 2)
+    } finally { socket?.close(); await server?.close(); f.close() }
+})
+
 test("TLS reuses a matched certificate, proxies bodies and reconstructs only authenticated local HTTPS origins", { timeout: 10000 }, async () => {
     const f = fixture(), tls = await serve_tls(f.root, "127.0.0.1")
     const backend = createServer(async (incoming, response) => {
