@@ -1,0 +1,18 @@
+[Unit]
+Description=Jazu isolated staging node resource limits and boot startup
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/usr/bin/grep -qw memory /sys/fs/cgroup/cgroup.controllers
+ExecStart=/usr/bin/docker update --memory 1g --memory-swap 2g --cpus 1 --pids-limit 512 jazu-node-staging
+ExecStart=/usr/bin/docker start jazu-node-staging
+ExecStop=/usr/bin/docker stop jazu-node-staging
+TimeoutStartSec=120
+TimeoutStopSec=45
+
+[Install]
+WantedBy=multi-user.target

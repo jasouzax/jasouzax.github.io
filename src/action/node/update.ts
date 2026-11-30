@@ -93,7 +93,10 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             const state = await run("systemctl", [...(d.service_scope === "user" ? ["--user"] : []), "show", "--property=LoadState", "--value", d.service!], root)
             if (state !== "loaded") throw new Error("The configured systemd service is not installed")
         }
-        else await run("docker", ["version", "--format", "{{.Server.Version}}"], root)
+        else {
+            await run("docker", ["version", "--format", "{{.Server.Version}}"], root)
+            if (await run("docker", ["info", "--format", "{{.MemoryLimit}}"], root) !== "true") throw new Error("Docker memory limits are unavailable; enable the host memory cgroup controller and reboot before updating staging")
+        }
         await git("fetch", "--no-tags", "origin", d.branch)
         const tip = await git("rev-parse", "FETCH_HEAD")
         target_before = await git("rev-parse", `refs/heads/${d.branch}`)

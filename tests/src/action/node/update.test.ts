@@ -107,6 +107,7 @@ function container_fixture(f:ReturnType<typeof fixture>,failure:"build"|"health"
         assert.equal(file,"docker")
         const last=args.at(-1)!
         if(args[0]==="version")return "1"
+        if(args[0]==="info")return "true"
         if(args[0]==="build"){if(failure==="build")throw Error("build failed");return ""}
         if(args[0]==="inspect"){const entry=containers.get(last);if(!entry)throw Error("not found");return args.includes("{{.State.Running}}")?String(entry.running):entry.image}
         if(args[0]==="create"){containers.set(args[args.indexOf("--name")+1],{image:"new",running:false});return "created"}
@@ -128,6 +129,17 @@ for(const failure of [undefined,"build","health"] as const)test(`container lifec
         else{assert.equal((await operation).active,true);assert.equal(h.containers.get("jazu-staging")?.image,"new")}
         if(failure==="build")assert(!h.calls.some(call=>call[1]==="stop"));if(failure==="health")assert(h.calls.some(call=>call[1]==="stop"))
         assert.equal(readFileSync(join(f.local,".env"),"utf8"),"SYNTHETIC_VALUE=preserve\n")
+    }finally{if(saved.agent===undefined)delete process.env.SERVER_AGENT_SECRET;else process.env.SERVER_AGENT_SECRET=saved.agent;if(saved.origin===undefined)delete process.env.ORIGIN_HMAC_SECRET;else process.env.ORIGIN_HMAC_SECRET=saved.origin;f.close()}
+})
+
+test("unsupported kernel memory limits refuse a container update before fetching or changing services",async()=>{
+    const f=fixture(),h=container_fixture(f,undefined),saved={agent:process.env.SERVER_AGENT_SECRET,origin:process.env.ORIGIN_HMAC_SECRET}
+    process.env.SERVER_AGENT_SECRET="a".repeat(40);process.env.ORIGIN_HMAC_SECRET="b".repeat(40)
+    const run:Command=async(file,args,cwd,env)=>file==="docker"&&args[0]==="info"?"false":h.run(file,args,cwd,env)
+    try{
+        await assert.rejects(manage_node({node:h.node,operation:"update"},run,{directory:f.local,minimum_mib:0}),/memory limits are unavailable/)
+        assert(!h.calls.some(c=>c.includes("fetch")||c[1]==="build"||c[1]==="stop"))
+        assert.equal(f.git(f.local,"rev-parse","HEAD"),f.before);assert.equal(h.containers.get("jazu-staging")?.running,true)
     }finally{if(saved.agent===undefined)delete process.env.SERVER_AGENT_SECRET;else process.env.SERVER_AGENT_SECRET=saved.agent;if(saved.origin===undefined)delete process.env.ORIGIN_HMAC_SECRET;else process.env.ORIGIN_HMAC_SECRET=saved.origin;f.close()}
 })
 
