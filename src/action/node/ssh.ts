@@ -62,7 +62,7 @@ export async function ssh_execute(target: SSH_Target, program: string, pin?: str
             })
         })
         try {
-            client.connect({ host: target.host, port: target.port, username: target.username, password: target.password, privateKey: target.key ? readFileSync(target.key.startsWith("~/") ? join(homedir(), target.key.slice(2)) : target.key) : undefined, agent: process.env.SSH_AUTH_SOCK, readyTimeout: 20_000, keepaliveInterval: 15_000, keepaliveCountMax: 4, hostVerifier(key: Buffer) { const accepted = trusted_key(target, key, known_hosts, pin); host_rejected = !accepted; return accepted } })
+            client.connect({ host: target.host, port: target.port, username: target.username, password: target.password, passphrase: target.password, privateKey: target.key ? readFileSync(target.key.startsWith("~/") ? join(homedir(), target.key.slice(2)) : target.key) : undefined, agent: process.env.SSH_AUTH_SOCK, readyTimeout: 20_000, keepaliveInterval: 15_000, keepaliveCountMax: 4, hostVerifier(key: Buffer) { const accepted = trusted_key(target, key, known_hosts, pin); host_rejected = !accepted; return accepted } })
         } catch { finish(new Error("Cannot read the SSH identity or connect to the selected host")) }
     })
 }

@@ -1,3 +1,5 @@
+import { once } from "node:events"
+import { personal_server } from "../../../../src/server/repo/index.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, rmSync, existsSync } from "node:fs"
@@ -37,6 +39,7 @@ test("script update fast-forwards real Git, builds before restarting, and preser
         const result=await manage_node({node:f.node,operation:"update"},h.run,{directory:f.local,minimum_mib:0,wait:async()=>{}})
         assert.equal(result.commit,f.after);assert.equal(result.active,true);assert.equal(result.updated,true)
         assert.equal(readFileSync(join(f.local,".env"),"utf8"),'SYNTHETIC_VALUE=preserve\n')
+        assert.deepEqual(JSON.parse(readFileSync(join(f.local,".server/node-site.json"),"utf8")).servers[0].roles,f.node.roles)
         assert(h.calls.findIndex(c=>c.includes("stop")) < h.calls.findIndex(c=>c[0]==="npm"))
         assert(!existsSync(join(f.local,".git/jazu-update.lock")))
     } finally {f.close()}
@@ -63,9 +66,9 @@ test("tracked edits, low storage and another updater fail before service changes
 })
 test("staging container has bounded resources, isolated volumes and scoped environment names",()=>{
     const node:Node_Config={id:"staging",roles:["api"],serve:{port:8080,static:true},deployment:{method:"container",directory:"/srv/staging",branch:"staging",container:"jazu-staging",ports:["127.0.0.1:8789:8790"]}}
-    const args=container_args(node,"jazu:abcdef",{SERVER_AGENT_SECRET:"synthetic",SERVER_SSH:"must-not-pass"}),serialized=JSON.stringify(args)
+    const args=container_args(node,"jazu:abcdef",{SERVER_AGENT_SECRET:"synthetic",SERVER_SSH:"must-not-pass",CLOUDFLARE_API_TOKEN:"not-for-api"}),serialized=JSON.stringify(args)
     assert(args.includes("type=volume,src=jazu-staging-site-abcdef,dst=/site"));assert(args.includes("type=volume,src=jazu-staging-state,dst=/site/code/.server"))
-    for(const forbidden of ["type=bind","docker.sock","--privileged","--network=host","must-not-pass","SERVER_SSH","synthetic"])assert(!serialized.includes(forbidden))
+    for(const forbidden of ["type=bind","docker.sock","--privileged","--network=host","must-not-pass","SERVER_SSH","CLOUDFLARE_API_TOKEN","not-for-api","synthetic"])assert(!serialized.includes(forbidden))
     assert(args.includes("SERVER_AGENT_SECRET"));assert(args.includes("--memory"));assert(args.includes("--cpus"))
 })
 
@@ -119,4 +122,16 @@ for(const failure of [undefined,"build","health"] as const)test(`container lifec
         if(failure==="build")assert(!h.calls.some(call=>call[1]==="stop"));if(failure==="health")assert(h.calls.some(call=>call[1]==="stop"))
         assert.equal(readFileSync(join(f.local,".env"),"utf8"),"SYNTHETIC_VALUE=preserve\n")
     }finally{if(saved.agent===undefined)delete process.env.SERVER_AGENT_SECRET;else process.env.SERVER_AGENT_SECRET=saved.agent;if(saved.origin===undefined)delete process.env.ORIGIN_HMAC_SECRET;else process.env.ORIGIN_HMAC_SECRET=saved.origin;f.close()}
+})
+
+for(const stale of [false,true])test(`signed readiness ${stale?"rejects the old application":"accepts the expected commit and roles"}`,async()=>{
+    const f=fixture(),h=runner(f),secret="h".repeat(40),old={agent:process.env.SERVER_AGENT_SECRET,origin:process.env.ORIGIN_HMAC_SECRET}
+    process.env.SERVER_AGENT_SECRET="a".repeat(40);process.env.ORIGIN_HMAC_SECRET=secret
+    const server=personal_server({secret,repositories:{},port:0,host:"127.0.0.1",management:{id:"personal",commit:stale?f.before:f.after,roles:f.node.roles,ready:true}})
+    if(!server.listening)await once(server,"listening")
+    f.node.deployment!.health_url=`http://127.0.0.1:${(server.address() as {port:number}).port}/health`
+    try{
+        const operation=manage_node({node:f.node,operation:"update"},h.run,{directory:f.local,minimum_mib:0,wait:async()=>{}})
+        if(stale){await assert.rejects(operation,/expected commit and roles/);assert.equal(f.git(f.local,"rev-parse","HEAD"),f.before)}else assert.equal((await operation).commit,f.after)
+    }finally{if(old.agent===undefined)delete process.env.SERVER_AGENT_SECRET;else process.env.SERVER_AGENT_SECRET=old.agent;if(old.origin===undefined)delete process.env.ORIGIN_HMAC_SECRET;else process.env.ORIGIN_HMAC_SECRET=old.origin;await new Promise<void>(resolve=>{server.close(()=>resolve());server.closeAllConnections()});f.close()}
 })

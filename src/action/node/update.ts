@@ -4,6 +4,7 @@ import { promisify, parseEnv } from "node:util"
 import { existsSync, mkdirSync, openSync, closeSync, unlinkSync, realpathSync, statfsSync, cpSync, mkdtempSync, readdirSync, lstatSync, readFileSync, writeFileSync, rmSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { validate_nodes, type Node_Config } from "../../../shared/nodes.ts"
+import { sign_origin } from "../../../shared/sign.ts"
 
 const execute = promisify(execFile)
 export type Command = (file: string, args: string[], cwd: string, environment?: NodeJS.ProcessEnv) => Promise<string>
@@ -17,34 +18,36 @@ const capture = async (run: Command, file: string, args: string[], cwd: string) 
 
 export function site_volume(node: Node_Config, image: string): string { return `${node.deployment!.container}-site-${image.split(":").at(-1)}` }
 export const container_environment = ["ORIGIN_HMAC_SECRET", "SERVER_AGENT_SECRET", "JAZU_ORIGIN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_ADMIN_SUB", "OWNER_CLAIM_HASH", "AUTH_JWT_SECRET", "WORK_FALLBACK_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "JAZU_ASSETS_BUCKET"]
+const environment_names = (node: Node_Config) => container_environment.filter(key => node.roles.includes("pipeline") || !["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "JAZU_ASSETS_BUCKET"].includes(key))
 export function container_args(node: Node_Config, image: string, environment: NodeJS.ProcessEnv = {}): string[] {
     const d = node.deployment!, name = d.container!
     const local = { id: node.id, roles: node.roles, ...(node.serve ? { serve: node.serve } : {}) }
-    return ["create", "--name", name, "--init", "--restart", "unless-stopped", "--label", `jazu.node=${node.id}`, "--memory", "1g", "--cpus", "1", "--pids-limit", "512", "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${name}-state,dst=/site/code/.server`, "--mount", `type=volume,src=${name}-home,dst=/home/jazu`, ...container_environment.filter(key => environment[key] !== undefined).flatMap(key => ["--env", key]), "--env", "JAZU_LISTEN_HOST=0.0.0.0", "--env", `JAZU_NODE_ID=${node.id}`, "--env", `JAZU_ENGINE_BRANCH=${d.branch}`, "--env", "JAZU_SERVER_CONFIG=/site/code/.server/server.json", "--workdir", "/site/code", "--env", "SERVER_ROOT=/", ...(d.ports ?? ["127.0.0.1:8789:8788"]).flatMap(port => ["--publish", port]), image, "node", ...node.roles, "--config=/site/code/.server/node-site.json", `--config.servers=${JSON.stringify([local])}`, ...(d.origin ? [`--config.base_url=${d.origin}`, `--JAZU_ORIGIN=${d.origin}`] : [])]
+    return ["create", "--name", name, "--init", "--restart", "unless-stopped", "--label", `jazu.node=${node.id}`, "--memory", "1g", "--cpus", "1", "--pids-limit", "512", "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${name}-state,dst=/site/code/.server`, "--mount", `type=volume,src=${name}-home,dst=/home/jazu`, ...environment_names(node).filter(key => environment[key] !== undefined).flatMap(key => ["--env", key]), "--env", "JAZU_LISTEN_HOST=0.0.0.0", "--env", `JAZU_NODE_ID=${node.id}`, "--env", `JAZU_ENGINE_BRANCH=${d.branch}`, "--env", "JAZU_SERVER_CONFIG=/site/code/.server/server.json", "--workdir", "/site/code", "--env", "SERVER_ROOT=/", ...(d.ports ?? ["127.0.0.1:8789:8788"]).flatMap(port => ["--publish", port]), image, "node", ...node.roles, "--config=/site/code/.server/node-site.json", `--config.servers=${JSON.stringify([local])}`, ...(d.origin ? [`--config.base_url=${d.origin}`, `--JAZU_ORIGIN=${d.origin}`] : [])]
 }
-export function bootstrap_program(node: Node_Config, remote: string, paths = {root:"/site/code",bundle:"/tmp/source.bundle",checkout:"/tmp/checkout",programs:"/opt/jazu/runtime/resources/app/build"}): string {
+export function bootstrap_program(node: Node_Config, remote: string, paths: {root:string,bundle:string,checkout:string,programs:string,content?:string} = {root:"/site/code",bundle:"/tmp/source.bundle",checkout:"/tmp/checkout",programs:"/opt/jazu/runtime/resources/app/build"}): string {
     const local = { id: node.id, roles: node.roles, ...(node.serve ? {serve:node.serve} : {}) }
     return `import fs from 'node:fs';import {execFileSync as run} from 'node:child_process';
 const root=${JSON.stringify(paths.root)};if(!fs.existsSync(root+'/.git')){run('git',['clone','--branch',${JSON.stringify(node.deployment!.branch)},${JSON.stringify(paths.bundle)},${JSON.stringify(paths.checkout)}],{stdio:'pipe'});fs.cpSync(${JSON.stringify(paths.checkout)},root,{recursive:true});}
 run('git',['-C',root,'remote','set-url','origin',${JSON.stringify(remote)}],{stdio:'pipe'});
+if(fs.existsSync(${JSON.stringify(paths.content ?? "/tmp/content.tar")}))run('tar',['-xf',${JSON.stringify(paths.content ?? "/tmp/content.tar")},'-C',root],{stdio:'pipe'});
 fs.mkdirSync(root+'/.server',{recursive:true});const config=JSON.parse(fs.readFileSync(root+'/config.json','utf8'));config.servers=[${JSON.stringify(local)}];${node.deployment!.origin ? `config.base_url=${JSON.stringify(node.deployment!.origin)};` : ''}fs.writeFileSync(root+'/.server/node-site.json',JSON.stringify(config));
 fs.mkdirSync(root+'/.server',{recursive:true});if(!fs.existsSync(root+'/.server/server.json'))fs.writeFileSync(root+'/.server/server.json',JSON.stringify({repos_dir:root+'/.server/repos',state_dir:root+'/.server',site:{project:'jazu',dir:root,branch:${JSON.stringify(node.deployment!.branch)}}}));
 if(fs.existsSync(${JSON.stringify(paths.programs)}))fs.cpSync(${JSON.stringify(paths.programs)},root+'/build',{recursive:true});`
 }
-function stage_context(source: string): string {
-    const parent = join(source, ".cache/node-update"); mkdirSync(parent, { recursive: true })
-    const context = mkdtempSync(join(parent, "context-"))
-    const allowed = (path: string): boolean => {
+const allowed_input = (path: string): boolean => {
         const name = path.split(/[\\/]/).at(-1)!
         if (/^\.env|^\.dev\.vars|^\.npmrc$|\.onion$|\.tfstate|\.tfvars|\.tfplan|^server\.json$/.test(name) || [".git", ".cache", ".terraform", "node_modules"].includes(name)) return false
         if (lstatSync(path).isSymbolicLink()) throw new Error("Container source contains a symlink; refusing to include outside files")
         return true
-    }
-    for (const name of ["src", "shared", "engine", "desk", "cloud", "extension"]) cpSync(join(source, name), join(context, name), { recursive: true, filter: allowed })
+}
+function stage_context(source: string): string {
+    const parent = join(source, ".cache/node-update"); mkdirSync(parent, { recursive: true })
+    const context = mkdtempSync(join(parent, "context-"))
+    for (const name of ["src", "shared", "engine", "desk", "cloud", "extension"]) cpSync(join(source, name), join(context, name), { recursive: true, filter: allowed_input })
     for (const name of ["package.json", "package-lock.json", "tsconfig.json", "Dockerfile", ".dockerignore"]) cpSync(join(source, name), join(context, name))
     mkdirSync(join(context, "build"))
     if (existsSync(join(source, "build"))) for (const dir of readdirSync(join(source, "build"), { withFileTypes: true })) if (dir.isDirectory()) {
-        for (const file of readdirSync(join(source, "build", dir.name), { withFileTypes: true })) if (file.isFile() && allowed(join(source, "build", dir.name, file.name))) {
+        for (const file of readdirSync(join(source, "build", dir.name), { withFileTypes: true })) if (file.isFile() && allowed_input(join(source, "build", dir.name, file.name))) {
             mkdirSync(join(context, "build", dir.name), { recursive: true }); cpSync(join(source, "build", dir.name, file.name), join(context, "build", dir.name, file.name))
         }
     }
@@ -80,6 +83,10 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         if (await git("status", "--porcelain", "--untracked-files=no")) throw new Error("Deployment has tracked edits; commit or resolve them before updating")
         const minimum = options.minimum_mib ?? (d.method === "container" ? 4096 : 1024)
         if (available_mib < minimum) throw new Error(`Update requires at least ${minimum} MiB free; ${available_mib} MiB available`)
+        const files = d.env_files ?? (d.env_file ? [d.env_file] : []), default_env = join(root, ".env")
+        const private_values = files.length ? Object.assign({}, ...files.map(file => parseEnv(readFileSync(file, "utf8")))) : { ...process.env, ...(existsSync(default_env) ? parseEnv(readFileSync(default_env, "utf8")) : {}) }
+        const environment: NodeJS.ProcessEnv = Object.fromEntries(environment_names(node).filter(key => private_values[key] !== undefined).map(key => [key, private_values[key]]))
+        if ((d.health_url || d.method === "container") && (environment.ORIGIN_HMAC_SECRET ?? "").length < 32 || d.method === "container" && (environment.SERVER_AGENT_SECRET ?? "").length < 32) throw new Error("The selected host environment requires its node agent and origin secrets")
         if (d.method === "script") {
             const state = await run("systemctl", [...(d.service_scope === "user" ? ["--user"] : []), "show", "--property=LoadState", "--value", d.service!], root)
             if (state !== "loaded") throw new Error("The configured systemd service is not installed")
@@ -108,6 +115,12 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             // The Git bundle carries committed public source; no host authored/private directory is mounted.
             const bundle = join(context, "source.bundle")
             await git("bundle", "create", bundle, `refs/heads/${d.branch}`)
+            let content: string | undefined
+            if (existsSync(join(root, "content"))) {
+                cpSync(join(root, "content"), join(context, "content"), {recursive:true,filter:allowed_input})
+                content = join(context, "content.tar")
+                await run("tar", ["-cf", content, "-C", context, "content"], root)
+            }
             const remote = await git("config", "--get", "remote.origin.url")
             let remote_url: URL
             try { remote_url = new URL(remote) } catch { throw new Error("The node's origin must be a credential-free HTTPS or SSH URL") }
@@ -115,13 +128,14 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             const loader = `${d.container}-load-${process.pid}`
             const bootstrap = bootstrap_program(node, remote)
             await run("docker", ["create", "--name", loader, "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${d.container}-state,dst=/site/code/.server`, "--entrypoint", "node", image, "--input-type=module", "-e", bootstrap], root)
-            try { await run("docker", ["cp", bundle, `${loader}:/tmp/source.bundle`], root); await run("docker", ["start", "--attach", loader], root) } finally { await capture(run, "docker", ["rm", loader], root) }
+            try {
+                await run("docker", ["cp", bundle, `${loader}:/tmp/source.bundle`], root)
+                if (content) await run("docker", ["cp", content, `${loader}:/tmp/content.tar`], root)
+                await run("docker", ["start", "--attach", loader], root)
+            } finally { await capture(run, "docker", ["rm", loader], root) }
             if (was_active) { await run("docker", ["stop", d.container!], root); stopped = true }
             const existing = await capture(run, "docker", ["inspect", "--format", "{{.Id}}", d.container!], root)
             if (existing) { backup = `${d.container}-previous-${process.pid}`; await run("docker", ["rename", d.container!, backup], root); replaced = true }
-            const private_values = d.env_file ? parseEnv(readFileSync(d.env_file, "utf8")) : process.env
-            const environment = Object.fromEntries(container_environment.filter(key => private_values[key] !== undefined).map(key => [key, private_values[key]]))
-            if ((environment.SERVER_AGENT_SECRET ?? "").length < 32 || (environment.ORIGIN_HMAC_SECRET ?? "").length < 32) throw new Error("The container environment requires its node agent and origin secrets")
             await run("docker", container_args(node, image, environment), root, environment); created = true
             await run("docker", ["start", d.container!], root)
         }
@@ -132,14 +146,20 @@ export async function manage_node(request: Managed_Request, run: Command = comma
                 await (options.wait ?? (() => new Promise<void>(resolve => setTimeout(resolve, 2000))))()
                 if (await active()) {
                     if (d.health_url) {
-                        try { const response = await fetch(d.health_url, { signal: AbortSignal.timeout(2000), redirect: "error" }); if (![200, 401].includes(response.status)) continue; await response.body?.cancel() } catch { continue }
+                        try {
+                            const headers = await sign_origin(new Request(d.health_url), environment.ORIGIN_HMAC_SECRET!, "node-management")
+                            const response = await fetch(d.health_url, { headers, signal: AbortSignal.timeout(2000), redirect: "error" })
+                            if (response.status !== 200) { await response.body?.cancel(); continue }
+                            const info = await response.json() as {id?:string,commit?:string,roles?:string[],ready?:boolean}
+                            if (info.id !== node.id || info.commit !== tip || !info.ready || JSON.stringify(info.roles?.toSorted()) !== JSON.stringify(node.roles.toSorted())) continue
+                        } catch { continue }
                     }
                     if (backup) await run("docker", ["rm", backup], root)
                     return status(tip !== before)
                 }
             }
         }
-        throw new Error("Updated node did not stay active")
+        throw new Error("Updated node did not become ready at the expected commit and roles")
     } catch (error) {
         let rollback_failed = false
         const attempt = async (restore: () => unknown) => { try { await restore() } catch { rollback_failed = true } }

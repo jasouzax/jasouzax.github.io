@@ -1,7 +1,7 @@
 /* Select local node roles without importing Electron; only browser relaunches the common entry in Electron. */
 import { hostname } from "node:os"
 import { once } from "node:events"
-import { spawn } from "node:child_process"
+import { spawn, execFileSync } from "node:child_process"
 import { createRequire } from "node:module"
 import { fileURLToPath } from "node:url"
 import { load_config } from "../../shared/config.ts"
@@ -31,16 +31,19 @@ export async function node_command(root: string, flags: flags, requested: string
     if ((environment.SERVER_AGENT_SECRET ?? "").length < 32) throw new Error("Set SERVER_AGENT_SECRET to at least 32 characters for the node's Worker link")
     let server: import("node:http").Server | undefined, channels: { close(): void } | undefined, lan: import("./serve.ts").Serve_Handle | undefined
     const descriptor = config.servers.find(node => node.id === id)
+    let commit = "unknown"
+    try { commit = execFileSync("git", ["rev-parse", "HEAD"], {cwd: root, encoding:"utf8", stdio:["ignore","pipe","ignore"]}).trim() } catch {}
+    const health = { id, commit, roles: selected, ready: false }, mark_ready = () => { health.ready = true; ready() }
     try {
         const http_roles = selected.filter(name => ["repo", "api", "pipeline"].includes(name))
         if (http_roles.length) {
             const port = 8788 + Math.min(...http_roles.map(name => roles.findIndex(role => role.name === name)))
-            server = (await import("../server/main.ts")).start_listener(root, { ...flags, port: flags.port ?? String(port), ...(descriptor?.deployment || process.env.JAZU_ENGINE_BRANCH ? { engine_branch: descriptor?.deployment?.branch ?? process.env.JAZU_ENGINE_BRANCH! } : {}) }, http_roles)
+            server = (await import("../server/main.ts")).start_listener(root, { ...flags, port: flags.port ?? String(port), ...(descriptor?.deployment || process.env.JAZU_ENGINE_BRANCH ? { engine_branch: descriptor?.deployment?.branch ?? process.env.JAZU_ENGINE_BRANCH! } : {}) }, http_roles, health)
             if (!server.listening) await once(server, "listening")
         }
         if (descriptor?.serve) {
             const { serve_command } = await import("./serve.ts")
-            lan = await serve_command(root, { ...flags, ...config.serve, ...descriptor.serve, port: String(descriptor.serve.port ?? config.serve.port) })
+            lan = await serve_command(root, { ...flags, ...config.serve, ...descriptor.serve, ...(descriptor.serve.onion ? {tor:descriptor.serve.onion} : {}), port: String(descriptor.serve.port ?? config.serve.port) })
             console.log(`Node ${id} LAN site: ${lan.url.origin}; cloud data remains separate`)
         }
         if (selected.includes("browser")) {
@@ -49,12 +52,12 @@ export async function node_command(root: string, flags: flags, requested: string
             delete env.ELECTRON_RUN_AS_NODE; delete env.JAZU_PROCESS_WORKER
             const command = electron_command(executable, [fileURLToPath(new URL("../main.ts", import.meta.url))], env)
             const child = spawn(command.executable, command.args, { cwd: root, env, stdio: ["ignore", "inherit", "inherit", "ipc"], windowsHide: true })
-            child.on("message", (message: any) => { if (message?.type === "ready") ready() })
+            child.on("message", (message: any) => { if (message?.type === "ready") mark_ready() })
             const [code] = await once(child, "exit")
             if (code !== 0) throw new Error(`Browser role exited ${code}`)
         } else {
             channels = (await import("../server/link/main.ts")).start_channels(root, environment)
-            ready()
+            mark_ready()
             await new Promise<void>(resolve => { const stop = () => resolve(); process.once("SIGINT", stop); process.once("SIGTERM", stop) })
         }
     } finally { channels?.close(); await lan?.close(); server?.close(); server?.closeAllConnections() }
