@@ -124,6 +124,23 @@ for(const failure of [undefined,"build","health"] as const)test(`container lifec
     }finally{if(saved.agent===undefined)delete process.env.SERVER_AGENT_SECRET;else process.env.SERVER_AGENT_SECRET=saved.agent;if(saved.origin===undefined)delete process.env.ORIGIN_HMAC_SECRET;else process.env.ORIGIN_HMAC_SECRET=saved.origin;f.close()}
 })
 
+test("a cold container keeps its previous application until delayed signed readiness",async()=>{
+    const f=fixture(),h=container_fixture(f,undefined),secret="h".repeat(40),old={agent:process.env.SERVER_AGENT_SECRET,origin:process.env.ORIGIN_HMAC_SECRET}
+    process.env.SERVER_AGENT_SECRET="a".repeat(40);process.env.ORIGIN_HMAC_SECRET=secret
+    const health={id:"staging",commit:f.git(f.origin,"rev-parse","HEAD"),roles:h.node.roles,ready:false}
+    const server=personal_server({secret,repositories:{},port:0,host:"127.0.0.1",management:health})
+    if(!server.listening)await once(server,"listening")
+    h.node.deployment!.health_url=`http://127.0.0.1:${(server.address() as {port:number}).port}/health`
+    let waits=0
+    try{
+        const result=await manage_node({node:h.node,operation:"update"},h.run,{directory:f.local,minimum_mib:0,wait:async()=>{
+            if(++waits===80){assert([...h.containers.values()].some(c=>c.image==="old"));health.ready=true}
+        }})
+        assert.equal(result.commit,health.commit);assert(waits>=80)
+        assert(![...h.containers.values()].some(c=>c.image==="old"))
+    }finally{if(old.agent===undefined)delete process.env.SERVER_AGENT_SECRET;else process.env.SERVER_AGENT_SECRET=old.agent;if(old.origin===undefined)delete process.env.ORIGIN_HMAC_SECRET;else process.env.ORIGIN_HMAC_SECRET=old.origin;await new Promise<void>(resolve=>{server.close(()=>resolve());server.closeAllConnections()});f.close()}
+})
+
 for(const stale of [false,true])test(`signed readiness ${stale?"rejects the old application":"accepts the expected commit and roles"}`,async()=>{
     const f=fixture(),h=runner(f),secret="h".repeat(40),old={agent:process.env.SERVER_AGENT_SECRET,origin:process.env.ORIGIN_HMAC_SECRET}
     process.env.SERVER_AGENT_SECRET="a".repeat(40);process.env.ORIGIN_HMAC_SECRET=secret
