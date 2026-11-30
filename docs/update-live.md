@@ -1,7 +1,19 @@
 # Application updates
 
-Cloud deployment is owned by `jazu cloud plan`, `jazu cloud` and `jazu cloud force`; public revision metadata prevents an older executable from overwriting newer infrastructure. See [Cloud](feat/cloud.md) for the remaining bootstrap limitations. Private configuration stays with the host; published application artifacts contain no authored site or secrets.
+Production and staging have separate node installations. See [managed node updates](src/action/node.md) for public settings, first migration, rollback and isolation details.
 
-Build the host application with `jazu build`, or the Linux image with `jazu build container`. Test the generated artifact before replacing a running application or selecting a new image tag. Container publishing is an explicit operator task through `src/tools/container/release.sh`; the public image hostname is `repo.jasouza.com`.
+From the codebase (or use the same arguments with the compiled `jazu`):
 
-Remote node provisioning and `node go`, `node disable`, and `node update` remain incomplete. Until their implementation, replacing deployed native applications or images is managed by the operator. The old source/image mutation scripts and their `ops/` entry selector are retired.
+```sh
+node src/main.ts node go personal
+node src/main.ts node update personal
+node src/main.ts node update staging
+```
+
+`personal` fast-forwards `master`, installs dependencies, rebuilds the website and restarts the Pi's script service. Its real filesystem and LAN website belong to the Pi. `staging` fast-forwards its separate `staging` checkout, builds its image and replaces its isolated Docker node; its checkout, pipelines and state live in named volumes. The production engine runner refuses staging jobs. Publishing is performed by each branch's pipeline in its own environment.
+
+On this host, `node src/main.ts build` produces a native application. From an authored workspace run `jazu gui` to open the Electron desktop with its local native filesystem/terminal bridge; it does not need a personal server. Use the entire application directory, including its adjacent runtime, when moving it. The CLI retains the same node management commands.
+
+Worker deployment is separate: `node src/main.ts cloud plan` / `cloud` for production, `npm run tf:staging -- plan` / `apply` for staging. Reconcile production's existing Terraform state with the new `.cache/cloud/source/cloud/infra` workspace before applying. Pages pipelines do not deploy Worker code or database migrations.
+
+The updater does not provision absent checkouts or install systemd units. `node new` and `node disable` remain incomplete. The old `ops/` selectors and source/image mutation scripts are retired. Do not use old `src/main.ts server ...` commands; operator queue/status commands use `node --env-file=PRIVATE_FILE src/tools/main.ts server ...`.
