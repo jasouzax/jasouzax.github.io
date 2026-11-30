@@ -133,6 +133,7 @@ The codebase has these directories (each is a component; the generated ones `{co
         - [?] **Host Bridge** `{codebase}/src/gui/host` - `ipc.ts`, `preload.ts`, `desktop.ts`: the same protocol as the extension host (from `{codebase}/shared/host`) so `{codebase}/desk/host` uses one interface.
         - [/] **Input / Audio / Clipboard / Terminal** `{codebase}/src/gui/io.ts` - Native files (editor open/save, browser files restored when leaving /desk), async system clipboard, PipeWire volume/mute, X11 keys, native PTYs.
             > Missing: full audio capture, Wayland input and native-window projection.
+        - [ ] **Windows terminal** `{codebase}/shared/host/pty_win.c` - A packaged ConPTY helper runs the host user's interactive Windows shell with UTF-8 input/output, resizing, exit status and process-tree cleanup. The trusted desktop uses the existing bounded terminal protocol; web browser pages never receive this bridge. Native builds include the helper so the installed application needs no compiler. Achieves `obj:/work/desk`.
 - [/] **Public configuration** `{codebase}/config.json` - Public settings that are safe to share, validated by `{codebase}/shared/config.ts`.
     - [?] `base_url`, `site_name`, `owner` (`name`, `email`, `location`, `github`) - Identity.
     - [?] `languages`, `default_language` - UI strings per language (`en`, `ja`); every UI string exists in every language.
