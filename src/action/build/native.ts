@@ -42,20 +42,23 @@ export function stage_application(source: string, stage: string, revision: numbe
     const manifest = JSON.parse(readFileSync(join(source, "package.json"), "utf8"))
     writeFileSync(join(stage, "package.json"), JSON.stringify({ name: "jazu", version: manifest.version, private: true, type: "module", main: "src/cli/bootstrap.cjs", dependencies: manifest.dependencies, optionalDependencies: manifest.optionalDependencies, jazu_build: { infra_revision: revision } }, null, 2))
 }
-export function compile_launcher(source: string, output: string, compiler?: string): void {
+export function compile_program(source: string, input: string, output: string, compiler?: string, flags: string[] = []): void {
     const local = join(source, ".cache/toolchain")
     const candidates = compiler ? [compiler] : [...(existsSync(local) ? readdirSync(local).map(name => join(local, name, process.platform === "win32" ? "zig.exe" : "zig")) : []), "zig", "cc", "clang"]
     const selected = candidates.find(candidate => spawnSync(candidate, basename(candidate).startsWith("zig") ? ["version"] : ["--version"], { stdio: "ignore", windowsHide: true }).status === 0)
     if (!selected) throw new Error("Install a C compiler (Zig, clang or cc) to build the native jazu launcher")
-    const args = [...(basename(selected).startsWith("zig") ? ["cc"] : []), "-O2", "-s", join(source, "src/cli/launcher.c"), "-o", output]
+    const args = [...(basename(selected).startsWith("zig") ? ["cc"] : []), "-O2", "-s", ...flags, join(source, input), "-o", output]
     const result = spawnSync(selected, args, { stdio: "inherit", windowsHide: true })
     if (result.status !== 0) throw new Error("Native launcher compilation failed")
 }
+export function compile_launcher(source: string, output: string, compiler?: string): void { compile_program(source, "src/cli/launcher.c", output, compiler) }
+export function compile_windows_pty(source: string, output: string, compiler?: string): void { compile_program(source, "shared/host/pty_win.c", output, compiler, ["-municode"]) }
 export async function native_build(root: string, options: { source?: string, compiler?: string } = {}): Promise<string> {
     const source = resolve(options.source ?? source_root), directory = join(root, ".cache/native")
     mkdirSync(directory, { recursive: true })
     const work = mkdtempSync(join(directory, "build-")), stage = join(work, "app"), artifact = join(work, "jazu")
     stage_application(source, stage, infra_revision(source)); mkdirSync(artifact)
+    if (process.platform === "win32") compile_windows_pty(source, join(stage, "shared/host/pty_win.exe"), options.compiler)
     const manifest = JSON.parse(readFileSync(join(source, "package.json"), "utf8")), version = manifest.dependencies.electron
     const applications = await packager({ dir: stage, out: join(work, "package"), name: "jazu-runtime", executableName: "jazu-runtime", electronVersion: version, platform: process.platform as "win32" | "linux" | "darwin", arch: process.arch as "x64" | "arm64", asar: false, prune: true, overwrite: false })
     if (applications.length !== 1) throw new Error("Native build must produce exactly one host application")

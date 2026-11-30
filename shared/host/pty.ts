@@ -14,9 +14,9 @@ import { accessSync, constants } from "node:fs"
 import { delimiter, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
-export type Pty_Backend = "python" | "script"
+export type Pty_Backend = "python" | "script" | "conpty"
 
-export type Pty_Options = { cols: number, rows: number, cwd: string, shell: string, env: NodeJS.ProcessEnv, backend: Pty_Backend }
+export type Pty_Options = { cols: number, rows: number, cwd: string, shell: string, env: NodeJS.ProcessEnv, backend: Pty_Backend, helper?: string }
 
 export type Pty_Events = { on_data: (chunk: Buffer) => void, on_exit: (code: number) => void }
 
@@ -37,6 +37,7 @@ function on_path(program: string): boolean {
 }
 
 export function pick_backend(): Pty_Backend {
+    if (process.platform === "win32") return "conpty"
     const forced = process.env.JAZU_HOST_PTY
     if (forced === "python" || forced === "script") return forced
     if (on_path("python3")) return "python"
@@ -49,6 +50,7 @@ function quote(word: string): string {
 }
 
 function launch(options: Pty_Options): ChildProcess {
+    if (options.backend === "conpty") return spawn(options.helper ?? join(dirname(shim), "pty_win.exe"), [String(options.cols), String(options.rows), options.shell], {cwd:options.cwd,env:options.env,stdio:["pipe","pipe","pipe"],windowsHide:true})
     const spawn_options = { cwd: options.cwd, env: options.env, stdio: ["pipe", "pipe", "pipe", "pipe"] as ["pipe", "pipe", "pipe", "pipe"] }
     if (options.backend === "python") return spawn("python3", [shim, String(options.cols), String(options.rows), options.shell], spawn_options)
     // script cannot be resized later; the size is applied once, before the shell takes over
@@ -71,11 +73,20 @@ export function open_pty(options: Pty_Options, events: Pty_Events): Pty_Session 
     child.on("error", error => { process.stderr.write(`[pty] ${error.message}\n`); finish(127) })
     // "close" (not "exit") so every byte the shell printed has been read first
     child.on("close", (code, signal) => finish(code ?? (signal ? 129 : 1)))
+    const packet = (type: string, data: Buffer): void => {
+        const header=Buffer.alloc(5);header[0]=type.charCodeAt(0);header.writeUInt32LE(data.length,1)
+        child.stdin!.write(Buffer.concat([header,data]))
+    }
     return {
-        write: data => { if (!ended) child.stdin!.write(data) },
-        resize: (cols, rows) => { if (!ended && options.backend === "python") (child.stdio[3] as NodeJS.WritableStream).write(`R ${rows} ${cols}\n`) },
+        write: data => { if (!ended) {if(options.backend==="conpty"){for(let offset=0;offset<data.length;offset+=65536)packet("I",data.subarray(offset,offset+65536))}else child.stdin!.write(data)} },
+        resize: (cols, rows) => { if(ended)return;if(options.backend==="conpty"){const data=Buffer.alloc(4);data.writeUInt16LE(cols,0);data.writeUInt16LE(rows,2);packet("R",data)}else if (options.backend === "python") (child.stdio[3] as NodeJS.WritableStream).write(`R ${rows} ${cols}\n`) },
         pause: () => child.stdout!.pause(),
         resume: () => child.stdout!.resume(),
-        close: () => { if (!ended) child.kill("SIGHUP") },
+        close: () => {
+            if(ended)return
+            if(options.backend!=="conpty"){child.kill("SIGHUP");return}
+            packet("C",Buffer.alloc(0));child.stdin!.end()
+            const timer=setTimeout(()=>{if(!ended)child.kill("SIGTERM")},2000);timer.unref();child.once("close",()=>clearTimeout(timer))
+        },
     }
 }

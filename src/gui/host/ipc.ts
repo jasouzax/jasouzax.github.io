@@ -26,7 +26,7 @@ export function attach_host(window: BrowserWindow, origin: string, directory: st
             if (value?.type === "hello") {
                 send({ type: "hello", extension: "electron", timeout_ms: 8000 })
                 if (host) return
-                const child = host = spawn(process.execPath, [join(directory, "host.cjs")], { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" }, stdio: "pipe", windowsHide: true })
+                const child = host = spawn(process.execPath, [join(directory, "host.cjs")], { env: { ...process.env, JAZU_HOST_CWD:process.cwd(), ELECTRON_RUN_AS_NODE: "1" }, stdio: "pipe", windowsHide: true })
                 const reader = new Frame_Reader()
                 child.stdin.on("error", () => { if (host === child) close() })
                 child.stdout.on("data", bytes => { if (host !== child) return; try { for (const reply of reader.push(bytes)) send(reply) } catch { close(); send({ type: "host_error", message: "Invalid native host frame" }) } })
