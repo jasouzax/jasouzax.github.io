@@ -20,7 +20,7 @@ import { api_error } from "../security/headers.ts"
 import { Rate_Limit } from "./limits.ts"
 import { Public_Renderer, type Render_Env } from "../render/status.ts"
 
-type Attachment = { peer?: string, watching?: boolean, subject?: string, session?: string, node?: string, roles?: string[], apis?: Api_Info[] }
+type Attachment = { peer?: string, watching?: boolean, subject?: string, session?: string, node?: string, roles?: string[], registration?: string, apis?: Api_Info[] }
 type Socket = WebSocket & { serializeAttachment(value: unknown): void, deserializeAttachment(): Attachment | null }
 type State = {
     acceptWebSocket(ws: WebSocket, tags?: string[]): void
@@ -46,6 +46,8 @@ function send(ws: WebSocket, data: string | ArrayBuffer | Uint8Array): boolean {
 
 export class Server_Hub {
     #apis: Api_Info[] | null = null
+    readonly #node_apis = new Map<string, Api_Info[]>()
+    #hydrating: Promise<void> | null = null
     #snapshot: Snapshot | null | undefined
     #refreshing: Promise<Snapshot | null> | null = null
     #next_id = 1
@@ -63,6 +65,7 @@ export class Server_Hub {
     // ---- entry ------------------------------------------------------------------------------------------------------------------------
 
     async fetch(request: Request): Promise<Response> {
+        await this.#hydrate()
         const path = new URL(request.url).pathname
         const role = request.headers.get("x-jazu-role")
         if (path === "/render/server" && request.method === "GET" && role === "worker") {
@@ -90,7 +93,7 @@ export class Server_Hub {
     #identity(ws: Socket): string { return ws.deserializeAttachment()?.node ?? "personal" }
     #agent(id?: string): Socket | undefined { return this.#agents().find(ws => !id || this.#identity(ws) === id) }
     #selected(ws: Socket): string | undefined { return ws.deserializeAttachment()?.node ?? this.#agents().map(ws => this.#identity(ws))[0] }
-    #registry(): object[] { return this.#agents().map(ws => ({ id: this.#identity(ws), roles: ws.deserializeAttachment()?.roles ?? [], apis: ws.deserializeAttachment()?.apis ?? [], online: true })) }
+    #registry(): object[] { return this.#agents().map(ws => ({ id: this.#identity(ws), roles: ws.deserializeAttachment()?.roles ?? [], apis: this.#apis_for(ws), online: true })) }
     #registry_changed(): void {
         const first = this.#agents()[0]
         if (first) for (const owner of this.#owners()) if (!owner.deserializeAttachment()?.node) owner.serializeAttachment({ ...owner.deserializeAttachment(), node: this.#identity(first) })
@@ -109,7 +112,7 @@ export class Server_Hub {
         const holder = node.roles.includes("people") && this.#agents().find(ws => ws.deserializeAttachment()?.roles?.includes("people"))
         if (holder) return api_error("role_conflict", `Exclusive role people is held by node ${this.#identity(holder)}`, 409)
         const { client, server } = this.#upgrade()
-        ;(server as Socket).serializeAttachment({ node: node.id, roles: node.roles, apis: [] })
+        ;(server as Socket).serializeAttachment({ node: node.id, roles: node.roles, registration: crypto.randomUUID() })
         this.ctx.acceptWebSocket(server, ["agent"])
         // Preserve the initial viewer notice before sending registry updates.
         this.#registry_changed()
@@ -153,6 +156,7 @@ export class Server_Hub {
     // ---- sockets ----------------------------------------------------------------------------------------------------------------------
 
     async webSocketMessage(ws: Socket, message: string | ArrayBuffer): Promise<void> {
+        await this.#hydrate()
         if (ws.readyState !== 1) return
         const is_agent = this.ctx.getWebSockets("agent").includes(ws)
         if (typeof message !== "string") {
@@ -193,6 +197,7 @@ export class Server_Hub {
     }
 
     async webSocketClose(ws: Socket): Promise<void> {
+        await this.#hydrate()
         const attachment = ws.deserializeAttachment()
         if (attachment?.peer) {
             const agent = this.#agent(this.#selected(ws))
@@ -200,6 +205,8 @@ export class Server_Hub {
             this.#viewers(ws)
             return
         }
+        const registration = attachment?.registration
+        if (registration) { this.#node_apis.delete(registration); await this.ctx.storage.delete(`node-apis:${registration}`) }
         for (const map of [this.#calls, this.#snapshots] as Map<number, Waiting<null>>[]) for (const [id, pending] of map) if (pending.agent === ws) this.#settle(map, id, null)
         this.#broadcast(JSON.stringify({ t: "status", online: false }), false, ws)
         this.#registry_changed()
@@ -230,6 +237,21 @@ export class Server_Hub {
 
     // ---- endpoint map -----------------------------------------------------------------------------------------------------------------
 
+    #apis_for(ws: Socket): Api_Info[] {
+        const metadata = ws.deserializeAttachment()
+        return metadata?.registration ? this.#node_apis.get(metadata.registration) ?? [] : metadata?.apis ?? []
+    }
+
+    async #hydrate(): Promise<void> {
+        return this.#hydrating ??= Promise.all(this.#agents().map(async ws => {
+            const id = ws.deserializeAttachment()?.registration
+            if (id && !this.#node_apis.has(id)) {
+                const apis = await this.ctx.storage.get<Api_Info[]>(`node-apis:${id}`) ?? []
+                if (!this.#node_apis.has(id) && ws.readyState === 1) this.#node_apis.set(id, apis)
+            }
+        })).then(() => {}).finally(() => { this.#hydrating = null })
+    }
+
     async #load_apis(): Promise<Api_Info[]> {
         return this.#apis ??= await this.ctx.storage.get<Api_Info[]>("apis") ?? []
     }
@@ -243,16 +265,21 @@ export class Server_Hub {
             apis.push({ name, public: (item as Api_Info).public === true })
         }
         for (const api of apis) {
-            const holder = this.#agents().find(other => other !== ws && other.deserializeAttachment()?.apis?.some(known => known.name === api.name))
+            const holder = this.#agents().find(other => other !== ws && this.#apis_for(other).some(known => known.name === api.name))
             if (holder) { send(ws, JSON.stringify({ t: "registration_error", message: `API ${api.name} is held by node ${this.#identity(holder)}` })); return }
         }
-        ws.serializeAttachment({ ...ws.deserializeAttachment(), apis })
+        const attachment = ws.deserializeAttachment()!, registration = attachment.registration ?? crypto.randomUUID()
+        if (JSON.stringify(apis) === JSON.stringify(this.#apis_for(ws))) return
+        this.#node_apis.set(registration, apis)
+        await this.ctx.storage.put(`node-apis:${registration}`, apis)
+        const { apis: _legacy, ...metadata } = attachment
+        ws.serializeAttachment({ ...metadata, registration })
         this.#registry_changed()
         await this.#aggregate_apis()
     }
 
     async #aggregate_apis(): Promise<void> {
-        const apis = this.#agents().flatMap(ws => ws.deserializeAttachment()?.apis ?? []).filter((api, index, all) => all.findIndex(other => other.name === api.name) === index)
+        const apis = this.#agents().flatMap(ws => this.#apis_for(ws)).filter((api, index, all) => all.findIndex(other => other.name === api.name) === index)
         if (JSON.stringify(apis) === JSON.stringify(await this.#load_apis())) return
         this.#apis = apis
         await this.ctx.storage.put("apis", apis)
@@ -262,7 +289,7 @@ export class Server_Hub {
         const known = (await this.#load_apis()).find(api => api.name === call.name)
         // Unknown and private-for-strangers are the same answer, so visitors cannot list the endpoints
         if (!known || (!known.public && !call.owner)) return api_error("not_found", "Not found", 404)
-        const agent = this.#agents().find(ws => ws.deserializeAttachment()?.apis?.some(api => api.name === call.name && (api.public || call.owner)))
+        const agent = this.#agents().find(ws => this.#apis_for(ws).some(api => api.name === call.name && (api.public || call.owner)))
         if (!agent) return api_error("origin_offline", "The server is offline", 503)
         if (!call.owner) {
             const verdict = this.#limit.take(call.ip || "unknown", this.#now())
