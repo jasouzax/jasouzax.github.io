@@ -55,3 +55,12 @@ test("soft dependencies do not invent actions and cyclic plans cannot hang", asy
     const node: Process_Node = { id: 1, request: parse_cli(["version"]).actions[0], label: "version", kind: "task", needs: [{ id: 1, when: "done" }] }
     await assert.rejects(run_graph([node], harness().launch), /Invalid process dependency/)
 })
+
+ test("named updates work in word and flag forms and wait for selection", () => {
+    for (const args of [["node", "update", "personal"], ["node", "go", "personal", "update"], ["-ng", "personal", "-nu"]]) {
+        const graph = process_graph(parse_cli(args)), update = graph.at(-1)!
+        assert.equal(update.target, "personal"); assert.equal(update.selected, true); assert.equal(update.kind, "task"); assert.deepEqual(update.request.modifiers, ["update"])
+        if (graph.length > 1) assert.deepEqual(update.needs, [{id: graph[0].id, when: "done"}])
+    }
+    assert.equal(process_graph(parse_cli(["node", "update"]))[0].selected, false)
+})

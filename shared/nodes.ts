@@ -1,6 +1,32 @@
 /* Public node settings and deterministic tunnel origins; no credentials or process ownership live here. */
 export type Serve_Config = { host: string, port: number, static: boolean, onion?: string, cert?: string, key?: string }
-export type Node_Config = { id: string, roles: string[], serve?: Partial<Serve_Config>, [key: string]: unknown }
+export type Deployment_Config = {
+    method: "script" | "container"
+    directory: string
+    branch: string
+    service?: string
+    service_scope?: "system" | "user"
+    container?: string
+    image?: string
+    env_file?: string
+    ports?: string[]
+    ssh_fingerprint?: string
+}
+export type Node_Config = { id: string, roles: string[], serve?: Partial<Serve_Config>, deployment?: Deployment_Config, [key: string]: unknown }
+export function validate_deployment(value: unknown): asserts value is Deployment_Config {
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("deployment must be an object")
+    const d = value as Deployment_Config
+    if (!["script", "container"].includes(d.method)) throw new Error("deployment.method must be script or container")
+    if (typeof d.directory !== "string" || !d.directory.startsWith("/") || d.directory === "/" || /[\x00-\x1f]/.test(d.directory) || d.directory.split("/").includes("..")) throw new Error("deployment.directory must be an absolute POSIX installation path")
+    if (typeof d.branch !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9/_-]*$/.test(d.branch) || d.branch.includes("//") || d.branch.endsWith("/")) throw new Error("deployment.branch must be a Git branch name")
+    if (d.method === "script" && (!d.service || !/^[a-zA-Z0-9][a-zA-Z0-9_.@-]*$/.test(d.service))) throw new Error("Script deployments require a systemd service name")
+    if (d.service_scope !== undefined && !["system", "user"].includes(d.service_scope)) throw new Error("deployment.service_scope must be system or user")
+    if (d.method === "container" && (!d.container || !/^[a-z0-9][a-z0-9_-]*$/.test(d.container))) throw new Error("Container deployments require a container name")
+    if (d.image !== undefined && !/^[a-z0-9][a-z0-9/_.:-]*$/.test(d.image)) throw new Error("Invalid container image name")
+    if (d.env_file !== undefined && (!d.env_file.startsWith("/") || /[\x00-\x1f]/.test(d.env_file))) throw new Error("deployment.env_file must be an absolute path on the node")
+    if (d.ports !== undefined && (!Array.isArray(d.ports) || d.ports.some(p => typeof p !== "string" || !/^(?:127\.0\.0\.1:|0\.0\.0\.0:)?\d{1,5}:\d{1,5}$/.test(p) || p.split(":").slice(-2).some(n => Number(n) < 1 || Number(n) > 65535)))) throw new Error("Invalid container port mapping")
+    if (d.ssh_fingerprint !== undefined && !/^SHA256:[A-Za-z0-9+/]{43}$/.test(d.ssh_fingerprint)) throw new Error("Invalid SSH host fingerprint")
+}
 export const serve_defaults: Serve_Config = { host: "0.0.0.0", port: 8080, static: false }
 export function validate_serve(value: unknown): asserts value is Partial<Serve_Config> {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("serve must be an object")
@@ -20,6 +46,7 @@ export function validate_nodes(value: unknown): asserts value is Node_Config[] {
         ids.add(node.id)
         if (!Array.isArray(node.roles) || node.roles.some((role: unknown) => typeof role !== "string" || !/^[a-z][a-z0-9-]*$/.test(role)) || new Set(node.roles).size !== node.roles.length) throw new Error(`Node ${node.id} requires a list of distinct role names`)
         if (node.serve !== undefined) validate_serve(node.serve)
+        if (node.deployment !== undefined) validate_deployment(node.deployment)
     }
 }
 export function node_origin(base_url: string, id: string): string { validate_nodes([{ id, roles: [] }]); return `https://${id}-server.${new URL(base_url).hostname}` }

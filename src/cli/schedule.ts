@@ -39,9 +39,9 @@ export function process_graph(invocation: Invocation): Process_Node[] {
         if (request.action !== "node") { add(request, request.action); continue }
         const operation = request.modifiers.find(word => management.includes(word))
         const first = graph.length
-        if (operation === "new" || operation === "go") {
+        if (operation === "new" || operation === "go" || operation === "update" && request.operands.length) {
             selected = request.operands[0]
-            if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(selected)) throw new Syntax_Error("Node names must be lowercase DNS labels")
+            if (!/^[a-z0-9](?:[a-z0-9-]{0,54}[a-z0-9])?$/.test(selected)) throw new Syntax_Error("Node names must be lowercase DNS labels")
         }
         const target = selected ?? hostname().toLowerCase(), remote = selected !== undefined
         const roles = request.modifiers.filter(word => !management.includes(word))
