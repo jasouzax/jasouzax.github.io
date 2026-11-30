@@ -5,13 +5,17 @@ import { existsSync, mkdirSync, openSync, closeSync, unlinkSync, realpathSync, s
 import { join, resolve } from "node:path"
 import { validate_nodes, type Node_Config } from "../../../shared/nodes.ts"
 import { sign_origin } from "../../../shared/sign.ts"
+import { command_failure, stream_command } from "./command.ts"
+import { reusable_runtime, runtime_dockerfile } from "./runtime.ts"
 
 const execute = promisify(execFile)
 export type Command = (file: string, args: string[], cwd: string, environment?: NodeJS.ProcessEnv) => Promise<string>
 export const command: Command = async (file, args, cwd, environment) => {
     const timeout = file === "docker" && args[0] === "build" ? 60 * 60_000 : 20 * 60_000
-    try { return (await execute(file, args, { cwd, encoding: "utf8", maxBuffer: 4 * 1024 * 1024, timeout, env: { ...process.env, ...environment, GIT_TERMINAL_PROMPT: "0" } })).stdout.trim() }
-    catch { throw new Error(`${file} failed; inspect the node locally for tool diagnostics`) }
+    const env = { ...process.env, ...environment, GIT_TERMINAL_PROMPT: "0" }
+    if (file === "docker" && args[0] === "build") return stream_command(file, args, cwd, env, timeout)
+    try { return (await execute(file, args, { cwd, encoding: "utf8", maxBuffer: 4 * 1024 * 1024, timeout, env })).stdout.trim() }
+    catch (error) { throw command_failure(file, error as NodeJS.ErrnoException & { stderr?: string, killed?: boolean }) }
 }
 export type Managed_Request = { operation: "status" | "update", node: Node_Config }
 export type Managed_Status = { id: string, method: string, branch: string, commit: string, roles: string[], version: string, active: boolean, updated?: boolean, available_mib: number }
@@ -42,13 +46,13 @@ const allowed_input = (path: string): boolean => {
         if (lstatSync(path).isSymbolicLink()) throw new Error("Container source contains a symlink; refusing to include outside files")
         return true
 }
-function stage_context(source: string): string {
+function stage_context(source: string, programs = true): string {
     const parent = join(source, ".cache/node-update"); mkdirSync(parent, { recursive: true })
     const context = mkdtempSync(join(parent, "context-"))
     for (const name of ["src", "shared", "engine", "desk", "cloud", "extension"]) cpSync(join(source, name), join(context, name), { recursive: true, filter: allowed_input })
     for (const name of ["package.json", "package-lock.json", "tsconfig.json", "Dockerfile", ".dockerignore"]) cpSync(join(source, name), join(context, name))
     mkdirSync(join(context, "build"))
-    if (existsSync(join(source, "build"))) for (const dir of readdirSync(join(source, "build"), { withFileTypes: true })) if (dir.isDirectory()) {
+    if (programs && existsSync(join(source, "build"))) for (const dir of readdirSync(join(source, "build"), { withFileTypes: true })) if (dir.isDirectory()) {
         for (const file of readdirSync(join(source, "build", dir.name), { withFileTypes: true })) if (file.isFile() && allowed_input(join(source, "build", dir.name, file.name))) {
             mkdirSync(join(context, "build", dir.name), { recursive: true }); cpSync(join(source, "build", dir.name, file.name), join(context, "build", dir.name, file.name))
         }
@@ -74,6 +78,8 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     let fd: number
     try { fd = openSync(lock_path, "wx", 0o600) } catch { throw new Error("Another update holds this checkout's lock; inspect it before retrying") }
     let changed = false, stopped = false, replaced = false, backup = "", created = false, was_active = false, target_before = before, context: string | undefined, sidecar_changed = false
+    let reserve: string | undefined
+    const release_reserve = () => { if (reserve && existsSync(reserve)) unlinkSync(reserve); reserve = undefined }
     const sidecar = join(root, ".server/node-site.json")
     let previous_sidecar: Buffer | undefined
     try {
@@ -83,7 +89,7 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         }
         was_active = await active()
         if (await git("status", "--porcelain", "--untracked-files=no")) throw new Error("Deployment has tracked edits; commit or resolve them before updating")
-        const minimum = options.minimum_mib ?? (d.method === "container" ? 4096 : 1024)
+        const minimum = options.minimum_mib ?? 1024
         if (available_mib < minimum) throw new Error(`Update requires at least ${minimum} MiB free; ${available_mib} MiB available`)
         const files = d.env_files ?? (d.env_file ? [d.env_file] : []), default_env = join(root, ".env")
         const private_values = files.length ? Object.assign({}, ...files.map(file => parseEnv(readFileSync(file, "utf8")))) : { ...process.env, ...(existsSync(default_env) ? parseEnv(readFileSync(default_env, "utf8")) : {}) }
@@ -116,9 +122,15 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             stopped = true; await system("restart")
         } else {
             const image = `${d.image ?? `jazu-${node.id}`}:${tip.slice(0, 12)}`
-            context = stage_context(root)
+            const base = was_active ? await reusable_runtime(root, d.container!, run) : undefined
+            const disk = statfsSync(root), free = Math.floor(Number(disk.bavail) * Number(disk.bsize) / 1048576), minimum = options.minimum_mib ?? (base ? 2048 : 8192)
+            if (free < minimum) throw new Error(`Container update requires at least ${minimum} MiB free for ${base ? "verified runtime reuse" : "a full native rebuild"}; ${free} MiB available`)
+            context = stage_context(root, !base)
+            reserve = join(root, ".cache/node-update", `rollback-${process.pid}.reserve`)
+            writeFileSync(reserve, Buffer.alloc(64 * 1024 * 1024), { flag: "wx", mode: 0o600 })
             const revision = await git("log", "-1", "--format=%ct", "--", "cloud")
-            await run("docker", ["build", "--tag", image, "--build-arg", `JAZU_INFRA_REVISION=${revision}`, context], root)
+            const dockerfile = base ? runtime_dockerfile(context, base) : undefined
+            await run("docker", ["build", "--tag", image, "--build-arg", `JAZU_INFRA_REVISION=${revision}`, ...(dockerfile ? ["--file", dockerfile] : []), context], root)
             // The Git bundle carries committed public source; no host authored/private directory is mounted.
             const bundle = join(context, "source.bundle")
             await git("bundle", "create", bundle, `refs/heads/${d.branch}`)
@@ -171,6 +183,7 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         }
         throw new Error("Updated node did not become ready at the expected commit and roles")
     } catch (error) {
+        release_reserve()
         let rollback_failed = false
         const attempt = async (restore: () => unknown) => { try { await restore() } catch { rollback_failed = true } }
         if (d.method === "container") {
@@ -190,6 +203,7 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         if (d.method === "script" && stopped && was_active) await attempt(() => system("restart"))
         throw new Error(`${error instanceof Error ? error.message : "Node update failed"}${rollback_failed ? "; automatic rollback failed: inspect the node before retrying" : "; previous application retained or restored"}`)
     } finally {
+        release_reserve()
         closeSync(fd); unlinkSync(lock_path)
         if (context && existsSync(context)) {
             const boundary = realpathSync(join(root, ".cache/node-update")), target = realpathSync(context)
