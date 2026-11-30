@@ -4,7 +4,7 @@ import { valid_subdomain_id } from "../../../shared/content/ids.ts"
 
 export function persist_cloud_outputs(root: string, outputs: Record<string, { value?: unknown }>, env: NodeJS.ProcessEnv = process.env): string[] {
     const values: Record<string, string> = {}
-    for (const [output, name] of [["assets_bucket", "JAZU_ASSETS_BUCKET"], ["access_client_id", "ACCESS_CLIENT_ID"], ["access_client_secret", "ACCESS_CLIENT_SECRET"], ["access_service_token_id", "ACCESS_SERVICE_TOKEN_ID"]]) {
+    for (const [output, name] of [["assets_bucket", "JAZU_ASSETS_BUCKET"], ["state_bucket", "JAZU_TF_STATE_BUCKET"], ["access_client_id", "ACCESS_CLIENT_ID"], ["access_client_secret", "ACCESS_CLIENT_SECRET"], ["access_service_token_id", "ACCESS_SERVICE_TOKEN_ID"]]) {
         const value = outputs[output]?.value
         if (value === null || value === undefined) continue
         if (typeof value !== "string" || !value || /[\r\n\0]/.test(value)) throw new Error(`Invalid generated Terraform output ${output}`)

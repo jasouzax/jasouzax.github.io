@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url"
 import type { Deployment_Decision } from "./revision.ts"
 import { persist_cloud_outputs } from "./outputs.ts"
 import { roles } from "../../server/role.ts"
+import { activate_state, finish_state_migration, type Remote_State } from "./state.ts"
 
 export type asset_upload = Asset_Upload
 
@@ -62,7 +63,7 @@ function run(root: string, command: string, args: string[], env: NodeJS.ProcessE
     if (capture) return result.stdout
 }
 
-function terraform(root: string, args: string[], execute = run, capture = false): string | void {
+function terraform(root: string, args: string[], execute = run, capture = false, env: NodeJS.ProcessEnv = {}): string | void {
     const source = fileURLToPath(new URL("../../../cloud/", import.meta.url)), workspace = join(root, ".cache/cloud/source"), copied: string[] = []
     const copy = (relative: string): void => {
         const directory = join(source, relative)
@@ -83,7 +84,7 @@ function terraform(root: string, args: string[], execute = run, capture = false)
         if (existsSync(target)) unlinkSync(target)
     }
     writeFileSync(manifest, JSON.stringify(copied))
-    return execute(root, "terraform", [`-chdir=${join(workspace, "cloud/infra")}`, ...args], {}, capture)
+    return execute(root, "terraform", [`-chdir=${join(workspace, "cloud/infra")}`, ...args], env, capture)
 }
 
 // Terraform resources each target covers (dependencies such as the R2 bucket come along automatically).
@@ -92,7 +93,7 @@ const targets: Record<string, string[]> = {
     worker: ["cloudflare_workers_script.router", "cloudflare_workers_script_subdomain.router", "cloudflare_workers_route.router", "terraform_data.d1_migrations"],
 }
 
-export async function deploy(root: string, out: string, result: build_result, target: string, dry_run: boolean, options: { plan?: boolean, decision?: Deployment_Decision, execute?: typeof run, publish?: typeof wrangler_pages_deploy } = {}): Promise<void> {
+export async function deploy(root: string, out: string, result: build_result, target: string, dry_run: boolean, options: { plan?: boolean, decision?: Deployment_Decision, execute?: typeof run, publish?: typeof wrangler_pages_deploy, state?: Remote_State } = {}): Promise<void> {
     if (!["pages", "worker", "all"].includes(target)) throw new Error("target must be pages, worker or all")
     load_env(root)
     if (!options.plan && options.decision && !options.decision.apply && (!options.decision.publish || target === "worker")) { console.log("Infrastructure and Pages are already current"); return }
@@ -105,11 +106,13 @@ export async function deploy(root: string, out: string, result: build_result, ta
     if (!process.env.CLOUDFLARE_API_TOKEN) throw new Error("CLOUDFLARE_API_TOKEN is not set (shell or .env)")
     const flags = target === "all" ? [] : targets[target].map(item => `-target=${item}`)
     if (options.plan || options.decision?.apply !== false) {
-        terraform(root, ["init", "-input=false"], options.execute)
-        terraform(root, ["plan", "-input=false", `-var-file=${stage.var_file}`, ...flags], options.execute)
+        const backend = options.state ? await activate_state(options.state) : undefined
+        terraform(root, backend?.init ?? ["init", "-input=false"], options.execute, false, backend?.env)
+        if (backend?.migrate) { terraform(root, ["state", "push", "-lock=true", backend.migrate], options.execute, false, backend.env); finish_state_migration(root) }
+        terraform(root, ["plan", "-input=false", `-var-file=${stage.var_file}`, ...flags], options.execute, false, backend?.env)
         if (options.plan) return
-        terraform(root, ["apply", "-auto-approve", "-input=false", `-var-file=${stage.var_file}`, ...flags], options.execute)
-        const outputs = terraform(root, ["output", "-json"], options.execute, true)
+        terraform(root, ["apply", "-auto-approve", "-input=false", `-var-file=${stage.var_file}`, ...flags], options.execute, false, backend?.env)
+        const outputs = terraform(root, ["output", "-json"], options.execute, true, backend?.env)
         if (typeof outputs !== "string") throw new Error("Terraform outputs could not be read; no generated credentials were written")
         persist_cloud_outputs(root, JSON.parse(outputs))
     } else console.log("Skipped infrastructure: deployed revision is equal or newer (use cloud force to override)")

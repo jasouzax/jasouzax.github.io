@@ -32,7 +32,7 @@ function append_generated(file: string, values: Record<string, string>, env: Nod
     return added
 }
 
-export async function cloud_preflight(root: string, config: site_config, env: NodeJS.ProcessEnv = process.env, request: typeof fetch = fetch, options: { persist?: boolean } = {}): Promise<{ account: string, zone: string, access_service_token_id?: string }> {
+export async function cloud_preflight(root: string, config: site_config, env: NodeJS.ProcessEnv = process.env, request: typeof fetch = fetch, options: { persist?: boolean } = {}): Promise<{ account: string, zone: string, token_id: string, access_service_token_id?: string }> {
     const required = ["CLOUDFLARE_API_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]
     const problems = required.filter(name => !env[name]?.trim()).map(name => `missing ${name}`)
     const origin_secret = env.ORIGIN_HMAC_SECRET || env.TF_VAR_origin_hmac_secret
@@ -134,7 +134,7 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     }
     if (options.persist === false) {
         console.log("Cloud preflight passed token, account, zone, service reads and scoped write-policy checks. Configuration and infrastructure unchanged; Google consent is not exercised.")
-        return { account, zone: zones[0].id, ...(access_service_token_id ? { access_service_token_id } : {}) }
+        return { account, zone: zones[0].id, token_id: token.id, ...(access_service_token_id ? { access_service_token_id } : {}) }
     }
     const generated: Record<string, string> = { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_ZONE_ID: zones[0].id, VAPID_SUBJECT: `mailto:${config.owner.email}`, AUTH_JWT_SECRET: jwt || randomBytes(32).toString("base64url") }
     for (const [name, alias] of [["ORIGIN_HMAC_SECRET", "origin_hmac_secret"], ["SERVER_AGENT_SECRET", "server_agent_secret"], ["WORK_FALLBACK_KEY", "work_fallback_key"]]) generated[name] = env[name] || env[`TF_VAR_${alias}`] || randomBytes(32).toString("base64url")
@@ -152,5 +152,5 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     persist_generated(root, generated, env)
     env.TF_VAR_account_id ||= account; env.TF_VAR_zone_id ||= zones[0].id
     console.log("Cloud preflight passed account, zone, service reads and scoped write-policy checks.")
-    return { account, zone: zones[0].id, ...(access_service_token_id ? { access_service_token_id } : {}) }
+    return { account, zone: zones[0].id, token_id: token.id, ...(access_service_token_id ? { access_service_token_id } : {}) }
 }
