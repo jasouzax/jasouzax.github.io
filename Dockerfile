@@ -50,6 +50,7 @@ COPY --from=executable /layers/16/ ./
 COPY --from=executable /layers/17/ ./
 COPY --from=executable /layers/18/ ./
 COPY --from=executable /layers/19/ ./
+COPY --chmod=0755 src/tools/container/xvfb-run.sh /usr/local/bin/xvfb-run
 RUN ln -s /opt/jazu/jazu /usr/local/bin/jazu \
     && ln -sf /opt/jazu/runtime/jazu-runtime /usr/local/bin/node \
     && chown root:root runtime/chrome-sandbox && chmod 4755 runtime/chrome-sandbox \
