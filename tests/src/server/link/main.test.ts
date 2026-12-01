@@ -2,6 +2,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { WebSocketServer } from "ws"
+import { createServer } from "node:http"
 import { once } from "node:events"
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
@@ -27,4 +28,16 @@ test("headless channels sign the Worker connection and keep files available whil
         assert.equal(Buffer.from(messages.find(message => message.t === "fs_ok").result.data, "base64").toString(), "headless file")
         assert.match(messages.find(message => message.t === "auto_error").message, /browser role/)
     } finally { channels?.close(); for (const client of server.clients) client.terminate(); await new Promise<void>(resolve => server.close(() => resolve())); rmSync(root, { recursive: true, force: true }) }
+})
+
+
+test("a real Worker upgrade conflict rejects headless startup with the holder's name", async () => {
+    const server = createServer(), root = mkdtempSync(join(tmpdir(), "jazu-node-conflict-"))
+    server.on("upgrade", (_request, socket) => { const body = JSON.stringify({ error: { message: "Exclusive role people is held by node home" } }); socket.end(`HTTP/1.1 409 Conflict\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n${body}`) })
+    server.listen(0, "127.0.0.1"); await once(server, "listening")
+    let channels: ReturnType<typeof start_channels> | undefined
+    try {
+        channels = start_channels(root, { SERVER_AGENT_SECRET: "s".repeat(40), JAZU_ORIGIN: `http://127.0.0.1:${(server.address() as any).port}`, SERVER_ROOT: root })
+        await assert.rejects(channels.failure, /people.*home/)
+    } finally { channels?.close(); await new Promise<void>(resolve => server.close(() => resolve())); rmSync(root, { recursive: true, force: true }) }
 })

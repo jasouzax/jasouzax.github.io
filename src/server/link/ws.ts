@@ -17,8 +17,16 @@ export const open_ws: Open_Socket = (url, headers) => {
             else if (event === 'rejected') {
                 // With a listener ws no longer aborts the handshake by itself
                 socket.on('unexpected-response', (request, response) => {
-                    handler(response.statusCode ?? 0);
-                    request.destroy();
+                    let body = '', settled = false
+                    const finish = () => {
+                        if (settled) return; settled = true; clearTimeout(timer)
+                        let reason: string | undefined
+                        try { const value = JSON.parse(body).error?.message; if (typeof value === 'string' && value.length <= 255 && !/[\x00-\x1f]/.test(value)) reason = value } catch {}
+                        handler(response.statusCode ?? 0, reason); request.destroy()
+                    }
+                    const timer = setTimeout(finish, 1000); timer.unref()
+                    response.on('data', bytes => { body += bytes.toString(); if (body.length > 4096) { body = ''; finish() } })
+                    response.on('end', finish); response.on('error', finish); response.resume()
                 });
             }
             else socket.on(event, handler);

@@ -26,7 +26,7 @@ export interface Socket_Like {
     on(event: 'close', handler: (code: number) => void): void;
     on(event: 'error', handler: (error: Error) => void): void;
     // The upgrade was answered with an HTTP status instead of 101 (401 = wrong secret)
-    on(event: 'rejected', handler: (status: number) => void): void;
+    on(event: 'rejected', handler: (status: number, reason?: string) => void): void;
 }
 
 export type Incoming = Relayed<Client_Message> | Hub_To_Agent;
@@ -61,6 +61,7 @@ export class Hub_Link {
     on_message: (message: Incoming) => void = () => {};
     on_open: () => void = () => {};
     on_close: () => void = () => {};
+    on_refused: (message: string) => void = () => {};
 
     constructor(options: Link_Options) {
         this.#options = { heartbeat_ms: 25_000, silence_ms: 75_000, backoff_min_ms: 1_000, backoff_max_ms: 60_000, log: () => {}, ...options };
@@ -130,8 +131,9 @@ export class Hub_Link {
         let rejected = false;
         socket.on('open', () => this.#on_open(socket));
         socket.on('message', (data, is_binary) => this.#on_data(socket, data, is_binary));
-        socket.on('rejected', (status) => {
+        socket.on('rejected', (status, reason) => {
             rejected = true;
+            if (status === 409) { this.#stopped = true; const message = reason || 'Node identity or exclusive role is already held by another connection'; log(message); this.on_refused(message); return; }
             log(status === 401 || status === 403 ? `the Worker refused the agent (${status}): check SERVER_AGENT_SECRET` : `the Worker answered ${status}`);
         });
         socket.on('error', (error) => log(`socket error: ${error.message}`));

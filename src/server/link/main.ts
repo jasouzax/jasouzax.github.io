@@ -28,7 +28,7 @@ class Headless_Windows extends EventEmitter implements Windows_Port {
     async paste() { throw new Error("Browser role required") }
     track() { throw new Error("Browser role required") }
 }
-export function start_channels(root: string, env: NodeJS.ProcessEnv, open: Open_Socket = open_ws): { ready: Promise<void>, close(): void } {
+export function start_channels(root: string, env: NodeJS.ProcessEnv, open: Open_Socket = open_ws): { ready: Promise<void>, failure: Promise<void>, close(): void } {
     const config = parse_config(env, root), apis = new Api_Registry(), windows = new Headless_Windows()
     class No_Browser extends EventEmitter { static keep_alive = true; static pages = []; static async close_all() { return 0 }; constructor() { super(); throw new Error("Browser role required") } }
     const runner = new Script_Runner({ root, apis, web_class: No_Browser as unknown as typeof Web, read_source: async () => { throw new Error("Browser role required") } })
@@ -38,7 +38,8 @@ export function start_channels(root: string, env: NodeJS.ProcessEnv, open: Open_
     const agent = new Agent({ mounts: () => node_mounts(root, env), link, runner, windows, sites, apis, pty, fs_root: config.fs_root, snapshot: () => take_snapshot(config.fastfetch_structure), browser: false })
     let connected!: () => void
     const ready = new Promise<void>(resolve => { connected = resolve })
+    const failure = new Promise<void>((_resolve, reject) => { link.on_refused = message => reject(new Error(message)) })
     link.on_message = message => agent.handle(message); link.on_open = () => { agent.publish_apis(); connected() }; link.on_close = () => agent.on_link_closed()
     link.start()
-    return { ready, close() { link.stop(); pty.close_all(); void runner.shutdown() } }
+    return { ready, failure, close() { link.stop(); pty.close_all(); void runner.shutdown() } }
 }

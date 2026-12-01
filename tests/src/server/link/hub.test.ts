@@ -112,3 +112,14 @@ test('a refused upgrade is logged with the likely cause and retried slowly; stop
         assert.equal(sockets.length, count, 'no retry after stop');
     } finally { mock.timers.reset(); }
 });
+
+
+test('a node ownership conflict names its holder and stops reconnecting', () => {
+    const { link, sockets } = setup();
+    try {
+        let refused = ''; link.on_refused = message => { refused = message };
+        link.start(); sockets[0].emit('rejected', 409, 'Exclusive role people is held by node home'); sockets[0].emit('close', 1006);
+        mock.timers.tick(120000);
+        assert.match(refused, /people.*home/); assert.equal(sockets.length, 1);
+    } finally { link.stop(); mock.timers.reset() }
+});
