@@ -1,3 +1,4 @@
+import { node_mounts } from "../net/mounts.ts"
 import { agent_url } from "../../../shared/protocol/nodes.ts"
 /* The always-on Worker/file/terminal channels do not depend on Electron or a display. */
 import { EventEmitter } from "node:events"
@@ -34,7 +35,7 @@ export function start_channels(root: string, env: NodeJS.ProcessEnv, open: Open_
     const sites = new Site_Registry({ make_web: () => { throw new Error("Browser role required") }, windows })
     const link = new Hub_Link({ url: agent_url(config.origin, env), sign: url => sign_upgrade(config.secret, url), open, app: "jazu", platform: `${process.platform}-${process.arch}`, log: line => console.log(`[node] ${line}`) })
     const pty = new Pty_Channel({ shim: fileURLToPath(new URL("../assets/pty_shim.py", import.meta.url)), helper: env.JAZU_PTY_HELPER, send: (message, to) => link.send(message, to), buffered: () => link.buffered })
-    const agent = new Agent({ link, runner, windows, sites, apis, pty, fs_root: config.fs_root, snapshot: () => take_snapshot(config.fastfetch_structure), browser: false })
+    const agent = new Agent({ mounts: () => node_mounts(root, env), link, runner, windows, sites, apis, pty, fs_root: config.fs_root, snapshot: () => take_snapshot(config.fastfetch_structure), browser: false })
     let connected!: () => void
     const ready = new Promise<void>(resolve => { connected = resolve })
     link.on_message = message => agent.handle(message); link.on_open = () => { agent.publish_apis(); connected() }; link.on_close = () => agent.on_link_closed()

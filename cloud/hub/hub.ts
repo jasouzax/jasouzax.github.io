@@ -20,7 +20,7 @@ import { api_error } from "../security/headers.ts"
 import { Rate_Limit } from "./limits.ts"
 import { Public_Renderer, type Render_Env } from "../render/status.ts"
 
-type Attachment = { peer?: string, watching?: boolean, subject?: string, session?: string, node?: string, roles?: string[], registration?: string, apis?: Api_Info[] }
+type Attachment = { platform?: string, tab?: string, peer?: string, watching?: boolean, subject?: string, session?: string, node?: string, roles?: string[], registration?: string, mounts_revision?: string, apis?: Api_Info[] }
 type Socket = WebSocket & { serializeAttachment(value: unknown): void, deserializeAttachment(): Attachment | null }
 type State = {
     acceptWebSocket(ws: WebSocket, tags?: string[]): void
@@ -72,6 +72,13 @@ export class Server_Hub {
             const rendered = await this.#renderer.render()
             return rendered ? Response.json(rendered) : api_error("origin_unavailable", "Public server snapshot unavailable", 503)
         }
+        if (path.startsWith("/nodes/") && request.method === "GET" && role === "owner") {
+            const id = path.slice("/nodes/".length), agent = this.#agent(id)
+            if (!node_id(id)) return api_error("invalid_node", "Invalid node", 400)
+            if (!agent) return api_error("node_offline", "The selected node is offline", 503)
+            const registration = agent.deserializeAttachment()?.registration
+            return Response.json({ id, mounts: registration ? await this.ctx.storage.get(`node-mounts:${registration}`) ?? {} : {} }, { headers: { "cache-control": "no-store" } })
+        }
         if (path === "/connect-agent" && role === "agent") return this.#connect_agent(request)
         if (path === "/connect-owner" && role === "owner") return this.#connect_owner(request)
         if (path === "/revoke-owner" && role === "worker" && request.method === "POST") return this.#revoke_owner(request)
@@ -93,7 +100,7 @@ export class Server_Hub {
     #identity(ws: Socket): string { return ws.deserializeAttachment()?.node ?? "personal" }
     #agent(id?: string): Socket | undefined { return this.#agents().find(ws => !id || this.#identity(ws) === id) }
     #selected(ws: Socket): string | undefined { return ws.deserializeAttachment()?.node ?? this.#agents().map(ws => this.#identity(ws))[0] }
-    #registry(): object[] { return this.#agents().map(ws => ({ id: this.#identity(ws), roles: ws.deserializeAttachment()?.roles ?? [], apis: this.#apis_for(ws), online: true })) }
+    #registry(): object[] { return this.#agents().map(ws => ({ id: this.#identity(ws), roles: ws.deserializeAttachment()?.roles ?? [], platform: ws.deserializeAttachment()?.platform, mounts_revision: ws.deserializeAttachment()?.mounts_revision, apis: this.#apis_for(ws), online: true })) }
     #registry_changed(): void {
         const first = this.#agents()[0]
         if (first) for (const owner of this.#owners()) if (!owner.deserializeAttachment()?.node) owner.serializeAttachment({ ...owner.deserializeAttachment(), node: this.#identity(first) })
@@ -122,12 +129,15 @@ export class Server_Hub {
     }
 
     #connect_owner(request: Request): Response {
-        if (this.#owners().length >= max_owners) return api_error("too_many", "Too many open pages", 429)
+        const tab = request.headers.get("x-jazu-tab") || undefined
+        if (tab && !/^[a-f0-9]{32}$/.test(tab)) return api_error("invalid_tab", "Invalid page identity", 400)
+        const tabs = new Set(this.#owners().map(ws => { const data = ws.deserializeAttachment(); return data?.tab || data?.peer }))
+        if (this.#owners().length >= 256 || (!tab || !tabs.has(tab)) && tabs.size >= max_owners) return api_error("too_many", "Too many open pages", 429)
         const node = request.headers.get("x-jazu-node") || (this.#agent() ? this.#identity(this.#agent()!) : undefined)
         if (node && !node_id(node)) return api_error("invalid_node", "Invalid node selection", 400)
         const { client, server } = this.#upgrade()
         const peer = crypto.randomUUID().replaceAll("-", "").slice(0, 12)
-        ;(server as Socket).serializeAttachment({ peer, watching: false, ...(node ? { node } : {}), subject: request.headers.get("x-jazu-subject") ?? undefined, session: request.headers.get("x-jazu-session") ?? undefined })
+        ;(server as Socket).serializeAttachment({ peer, ...(tab ? { tab } : {}), watching: false, ...(node ? { node } : {}), subject: request.headers.get("x-jazu-subject") ?? undefined, session: request.headers.get("x-jazu-session") ?? undefined })
         this.ctx.acceptWebSocket(server, ["owner"])
         send(server, JSON.stringify({ t: "welcome", peer, node, online: Boolean(this.#agent(node)) }))
         send(server, JSON.stringify({ t: "servers", servers: this.#registry(), selected: node }))
@@ -172,7 +182,10 @@ export class Server_Hub {
         const message = parse_message(frame, new Set([...agent_message_types, ...agent_direct_types]))
         if (!message) return
         switch (message.t) {
-            case "agent_hello": return
+            case "agent_hello":
+                if (typeof message.platform === "string" && /^[a-z0-9-]{1,40}$/.test(message.platform)) { ws.serializeAttachment({ ...ws.deserializeAttachment(), platform: message.platform }); this.#registry_changed() }
+                return
+            case "node_mounts": return this.#set_mounts(ws, message.mounts)
             case "api_set": return this.#set_apis(ws, message.apis)
             case "api_res": if (this.#calls.get(Number(message.id))?.agent !== ws) return; return this.#settle(this.#calls, Number(message.id), message as unknown as Api_Answer)
             case "fastfetch_res": if (this.#snapshots.get(Number(message.id))?.agent !== ws) return; return this.#got_snapshot(Number(message.id), message)
@@ -206,7 +219,7 @@ export class Server_Hub {
             return
         }
         const registration = attachment?.registration
-        if (registration) { this.#node_apis.delete(registration); await this.ctx.storage.delete(`node-apis:${registration}`) }
+        if (registration) { this.#node_apis.delete(registration); await this.ctx.storage.delete(`node-apis:${registration}`); await this.ctx.storage.delete(`node-mounts:${registration}`) }
         for (const map of [this.#calls, this.#snapshots] as Map<number, Waiting<null>>[]) for (const [id, pending] of map) if (pending.agent === ws) this.#settle(map, id, null)
         this.#broadcast(JSON.stringify({ t: "status", online: false }), false, ws)
         this.#registry_changed()
@@ -236,6 +249,20 @@ export class Server_Hub {
     }
 
     // ---- endpoint map -----------------------------------------------------------------------------------------------------------------
+
+    async #set_mounts(ws: Socket, value: unknown): Promise<void> {
+        const metadata = ws.deserializeAttachment()
+        if (!metadata?.registration || !metadata.roles?.includes("repo")) return
+        if (!value || typeof value !== "object" || Array.isArray(value) || JSON.stringify(value).length > 96000 || Object.entries(value).some(([key, path]) => !/^\/srv\/projects\/[a-z0-9][a-z0-9-]{0,62}$/.test(key) || typeof path !== "string" || path.length > 2048 || !/^(\/|[A-Za-z]:[\\\\/])/.test(path) || /[\0\r\n]/.test(path))) {
+            send(ws, JSON.stringify({ t: "registration_error", message: "Invalid or oversized logical mount registration" })); return
+        }
+        const key = `node-mounts:${metadata.registration}`
+        if (JSON.stringify(await this.ctx.storage.get(key)) === JSON.stringify(value)) return
+        await this.ctx.storage.put(key, value)
+        if (ws.readyState !== 1) { await this.ctx.storage.delete(key); return }
+        ws.serializeAttachment({ ...ws.deserializeAttachment(), mounts_revision: crypto.randomUUID() })
+        this.#registry_changed()
+    }
 
     #apis_for(ws: Socket): Api_Info[] {
         const metadata = ws.deserializeAttachment()

@@ -1,3 +1,4 @@
+import { node_mounts } from "../net/mounts.ts"
 import { agent_url } from "../../../shared/protocol/nodes.ts"
 /*
  * Electron entry of the Pi agent: builds the collaborators once and connects them to the Worker.
@@ -49,7 +50,7 @@ export async function start_browser(root = process.cwd()): Promise<void> {
         log,
     })
     const pty = new Pty_Channel({ shim: path.join(assets, "pty_shim.py"), helper: process.env.JAZU_PTY_HELPER, send: (message, to) => link.send(message, to), buffered: () => link.buffered })
-    const agent = new Agent({ link, runner, windows, sites, apis, pty, fs_root: config.fs_root, snapshot: () => take_snapshot(config.fastfetch_structure) })
+    const agent = new Agent({ mounts: () => node_mounts(root, process.env), link, runner, windows, sites, apis, pty, fs_root: config.fs_root, snapshot: () => take_snapshot(config.fastfetch_structure) })
     link.on_message = message => agent.handle(message)
     let connected!: () => void
     const ready = new Promise<void>(resolve => { connected = resolve })

@@ -95,7 +95,7 @@ export type Input_Event =
 
 export type Client_Message =
     | ({ t: "fs", id: number } & Fs_Request)
-    | { t: "pty_open", id: number, cols: number, rows: number, cwd?: string }
+    | { t: "pty_open", id: number, cols: number, rows: number, cwd?: string, command?: string }
     // `data` of pty_input and pty_out is base64 of the raw bytes: a shell may emit or accept any byte sequence
     | { t: "pty_input", id: number, data: string }
     | { t: "pty_resize", id: number, cols: number, rows: number }
@@ -166,6 +166,7 @@ export type Hub_To_Agent =
 export type Agent_To_Hub =
     | { t: "agent_hello", version: number, app: string, platform: string }
     | { t: "api_set", apis: Api_Info[] }
+    | { t: "node_mounts", mounts: Record<string, string> }
     | ({ t: "api_res" } & Api_Answer)
     | { t: "fastfetch_res", id: number, text: string, taken_at: number }
 
@@ -189,7 +190,7 @@ export const agent_message_types: ReadonlySet<string> = new Set([
     "fastfetch", "windows", "window_added", "window_updated", "window_removed", "window_hover", "clipboard",
 ])
 // What the hub consumes from the agent itself
-export const agent_direct_types: ReadonlySet<string> = new Set(["agent_hello", "api_set", "api_res", "fastfetch_res"])
+export const agent_direct_types: ReadonlySet<string> = new Set(["agent_hello", "node_mounts", "api_set", "api_res", "fastfetch_res"])
 
 // Parses a text frame into a plain object whose `t` is in `allowed`; null for anything else (never throws)
 export function parse_message(frame: string, allowed: ReadonlySet<string>): { t: string, [key: string]: unknown } | null {

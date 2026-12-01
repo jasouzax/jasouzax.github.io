@@ -58,6 +58,13 @@ export async function server_route(request: Request, env: Server_Env, cache: Edg
     const hub = hub_of(env)
     if (!hub) return api_error("server_unconfigured", "The server desk is not configured", 503)
     if (url.pathname === "/api/_/server") return status_route(request, env, hub, cache)
+    if (url.pathname.startsWith("/api/_/server/nodes/")) {
+        if (request.method !== "GET") return api_error("method_not_allowed", "Use GET", 405)
+        if (!await is_owner(request, env)) return api_error("not_found", "Not found", 404)
+        const id = url.pathname.slice("/api/_/server/nodes/".length)
+        if (!node_id(id)) return api_error("invalid_node", "Invalid node", 400)
+        return hub.fetch(internal(`/nodes/${id}`, "owner"))
+    }
     if (url.pathname === "/api/_/server/ws") return owner_socket(request, env, hub)
     if (url.pathname === "/api/_/server/agent") return agent_socket(request, env, hub)
     return api_error("not_found", "Unknown route", 404)
@@ -84,9 +91,10 @@ async function owner_socket(request: Request, env: Server_Env, hub: { fetch(requ
     if (request.headers.get("origin") !== new URL(request.url).origin) return api_error("forbidden", "Use this site's page", 403)
     const session = await read_session(request, env).catch(() => null)
     if (session?.role !== "owner" || session.passkey_pending) return api_error("forbidden", "Only the owner can open the server", 403)
-    const node = new URL(request.url).searchParams.get("node")
+    const query = new URL(request.url).searchParams, node = query.get("node"), tab = query.get("tab")
+    if (tab && !/^[a-f0-9]{32}$/.test(tab)) return api_error("invalid_tab", "Invalid page identity", 400)
     if (node && !node_id(node)) return api_error("invalid_node", "Invalid node selection", 400)
-    return hub.fetch(internal("/connect-owner", "owner", { ...(node ? { "x-jazu-node": node } : {}), upgrade: "websocket", "x-jazu-subject": session.subject, "x-jazu-session": await auth_hash(session_token(request)) }))
+    return hub.fetch(internal("/connect-owner", "owner", { ...(node ? { "x-jazu-node": node } : {}), ...(tab ? { "x-jazu-tab": tab } : {}), upgrade: "websocket", "x-jazu-subject": session.subject, "x-jazu-session": await auth_hash(session_token(request)) }))
 }
 
 async function agent_socket(request: Request, env: Server_Env, hub: { fetch(request: Request): Promise<Response> }): Promise<Response> {
