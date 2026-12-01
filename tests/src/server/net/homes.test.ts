@@ -19,6 +19,7 @@ test("client homes confine paths, isolate accounts, publish logical mounts and c
         await assert.rejects(client_home(base, bob, { op: "read", path: "/source.txt", offset: 0, length: 10 }), { code: "ENOENT" })
         for (const path of ["/../alice/source.txt", "/.. /source", "/a\\b", "/C:/data"]) await assert.rejects(client_home(base, home, { op: "stat", path }), { code: "EACCES" })
         await assert.rejects(client_home(base, home, { op: "rename", path: "/source.txt", to: "/" }), { code: "EACCES" })
+        await assert.rejects(client_home(base, home, { op: "remove", path: "/", recursive: true }), { code: "EACCES" })
         await assert.rejects(client_home(base, home, { op: "write", path: "/large", offset: 32 * 1024 * 1024, data: btoa("x") }), { code: "EFBIG" })
         const outside = join(root, "outside"); await mkdir(outside)
         await symlink(outside, join(base, home.key, "home/escape"), process.platform === "win32" ? "junction" : "dir")

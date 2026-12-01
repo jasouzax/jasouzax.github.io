@@ -52,7 +52,7 @@ export async function client_home(base: string, home: Home, operation: Fs_Reques
         if (!operation || typeof operation !== "object" || !["stat", "list", "read", "write", "mkdir", "remove", "rename", "copy"].includes(operation.op)) throw new Fs_Error("EINVAL", "Invalid filesystem operation")
         const native = (value: unknown): string => {
             if (typeof value !== "string" || !value.startsWith("/") || value.length > 2048 || /[\\\0:]/.test(value) || value.split("/").some(part => part === "." || part === ".." || /[. ]$/.test(part))) throw new Fs_Error("EACCES", "Invalid client path")
-            return join(root, value)
+            return resolve(root, `.${value}`)
         }
         const path = native(operation.path)
         if (path === root && ["remove", "rename", "write", "copy"].includes(operation.op)) throw new Fs_Error("EACCES", "The client home is managed")
