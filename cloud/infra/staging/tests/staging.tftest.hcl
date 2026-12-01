@@ -39,6 +39,23 @@ run "inherit_optional_secrets_without_local_copies" {
   }
 }
 
+run "preserve_owner_identity_and_database_defaults" {
+  command = plan
+  variables {
+    inherited_secret_names = ["GOOGLE_ADMIN_SUB", "OWNER_CLAIM_HASH"]
+    google_admin_sub       = ""
+    owner_claim_hash       = ""
+  }
+  assert {
+    condition     = alltrue([for name in ["GOOGLE_ADMIN_SUB", "OWNER_CLAIM_HASH"] : one([for binding in cloudflare_workers_script.router.bindings : binding.type if binding.name == name]) == "inherit"])
+    error_message = "An update must retain the deployed owner identity when local copies are unavailable."
+  }
+  assert {
+    condition     = cloudflare_d1_database.work.read_replication.mode == "disabled"
+    error_message = "The existing staging database replication mode must be explicit."
+  }
+}
+
 variables {
   work_migrations_enabled = false
   account_id              = "test-account"
