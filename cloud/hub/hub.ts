@@ -260,7 +260,7 @@ export class Server_Hub {
     async #set_mounts(ws: Socket, value: unknown): Promise<void> {
         const metadata = ws.deserializeAttachment()
         if (!metadata?.registration || !metadata.roles?.includes("repo")) return
-        if (!value || typeof value !== "object" || Array.isArray(value) || JSON.stringify(value).length > 96000 || Object.entries(value).some(([key, path]) => !/^\/(?:srv\/projects\/[a-z0-9][a-z0-9-]{0,62}|home\/[a-z0-9_-]{1,32}_[a-f0-9]{10})$/.test(key) || typeof path !== "string" || path.length > 2048 || !/^(\/|[A-Za-z]:[\\\\/])/.test(path) || /[\0\r\n]/.test(path))) {
+        if (!value || typeof value !== "object" || Array.isArray(value) || new TextEncoder().encode(JSON.stringify(value)).byteLength > 96000 || Object.entries(value).some(([key, path]) => !/^\/(?:srv\/projects\/[a-z0-9][a-z0-9-]{0,62}|home\/[a-z0-9_-]{1,32}_[a-f0-9]{10})$/.test(key) || typeof path !== "string" || path.length > 2048 || !/^(\/|[A-Za-z]:[\\\\/])/.test(path) || /[\0\r\n]/.test(path))) {
             send(ws, JSON.stringify({ t: "registration_error", message: "Invalid or oversized logical mount registration" })); return
         }
         const key = `node-mounts:${metadata.registration}`
