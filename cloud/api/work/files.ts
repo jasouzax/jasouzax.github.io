@@ -17,8 +17,9 @@ async function command(env: Work_Env, home: Home, operation: unknown, upstream: 
 }
 export async function erase_client_homes(env: Work_Env, upstream: typeof fetch = fetch): Promise<void> {
     if (!env.DB) return
-    const { results } = await env.DB.prepare("SELECT home_key, username, node_id FROM work_home_erasures LIMIT 25").all<Home>()
+    const { results } = await env.DB.prepare("SELECT home_key, username, node_id FROM work_home_erasures ORDER BY attempted_at, home_key LIMIT 25").all<Home>()
     await Promise.allSettled(results.map(async home => {
+        await env.DB!.prepare("UPDATE work_home_erasures SET attempted_at = ? WHERE home_key = ?").bind(Date.now(), home.home_key).run()
         const response = await command(env, home, "erase", upstream)
         if (response.ok && (await response.json() as { result?: { erased?: boolean } }).result?.erased === true) await env.DB!.prepare("DELETE FROM work_home_erasures WHERE home_key = ?").bind(home.home_key).run()
     }))

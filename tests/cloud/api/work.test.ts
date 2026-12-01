@@ -94,6 +94,19 @@ test("client files authenticate the room, pin storage and durably erase offline 
     } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); f.db.close(); await rm(root, { recursive: true, force: true }) }
 })
 
+test("offline erasure targets cannot starve another node's pending deletions", async () => {
+    const f = await fixture()
+    Object.assign(f.env, { ORIGIN_HMAC_SECRET: random(), NODE_ORIGINS: JSON.stringify({ offline: "http://127.0.0.1:1", online: "http://127.0.0.1:2" }) })
+    try {
+        for (let i = 0; i < 26; i++) f.db.prepare("INSERT INTO work_home_erasures (home_key, username, node_id) VALUES (?, 'client_0123456789', ?)").run(i.toString(16).padStart(64, "0"), i < 25 ? "offline" : "online")
+        const upstream = (async request => new URL((request as Request).url).port === "2" ? Response.json({ result: { erased: true } }) : new Response(null, { status: 503 })) as typeof fetch
+        await erase_client_homes(f.env, upstream)
+        await erase_client_homes(f.env, upstream)
+        assert.equal(f.db.prepare("SELECT count(*) AS n FROM work_home_erasures WHERE node_id = 'online'").get()!.n, 0)
+        assert.equal(f.db.prepare("SELECT count(*) AS n FROM work_home_erasures WHERE node_id = 'offline'").get()!.n, 25)
+    } finally { f.db.close() }
+})
+
 test("client fallback keys are immutable, sealed outside D1 and isolated from guests, owners and other accounts", async () => {
     const f = await fixture(), path = "/api/_/work/unstored-key"
     try {

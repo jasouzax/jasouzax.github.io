@@ -8,5 +8,6 @@ CREATE TABLE work_homes (
 CREATE TABLE work_home_erasures (
     home_key TEXT PRIMARY KEY,
     username TEXT NOT NULL,
-    node_id TEXT NOT NULL
+    node_id TEXT NOT NULL,
+    attempted_at INTEGER NOT NULL DEFAULT 0
 );
