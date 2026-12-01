@@ -1,13 +1,16 @@
 import { transfer_content } from "./content.ts"
 /* Runs on the managed Linux host as a standalone bundle. Tool output never enters the public response. */
-import { execFile } from "node:child_process"
+import { execFile, execFileSync } from "node:child_process"
+import { createHash } from "node:crypto"
 import { promisify, parseEnv } from "node:util"
 import { existsSync, mkdirSync, openSync, closeSync, unlinkSync, realpathSync, statfsSync, cpSync, mkdtempSync, readdirSync, lstatSync, readFileSync, writeFileSync, rmSync } from "node:fs"
-import { join, resolve } from "node:path"
+import { join, resolve, dirname, sep } from "node:path"
 import { validate_nodes, type Node_Config } from "../../../shared/nodes.ts"
 import { sign_origin } from "../../../shared/sign.ts"
 import { command_failure, stream_command } from "./command.ts"
 import { reusable_runtime, runtime_dockerfile } from "./runtime.ts"
+import { container_build_mib } from "./storage.ts"
+import { source_roots, source_files, public_source_name, source_layer_supported, source_layer } from "./source.ts"
 
 const execute = promisify(execFile)
 export type Command = (file: string, args: string[], cwd: string, environment?: NodeJS.ProcessEnv) => Promise<string>
@@ -33,34 +36,50 @@ export function container_args(node: Node_Config, image: string, environment: No
 export function bootstrap_program(node: Node_Config, remote: string, paths: {root:string,bundle:string,checkout:string,programs:string,content?:string,modules?:string} = {root:"/site/code",bundle:"/tmp/source.bundle",checkout:"/tmp/checkout",programs:"/opt/jazu/runtime/resources/app/build"}): string {
     const local = { id: node.id, roles: node.roles, ...(node.serve ? {serve:node.serve} : {}) }
     return `import fs from 'node:fs';import {execFileSync as run} from 'node:child_process';
-const root=${JSON.stringify(paths.root)};if(!fs.existsSync(root+'/.git')){run('git',['clone','--branch',${JSON.stringify(node.deployment!.branch)},${JSON.stringify(paths.bundle)},${JSON.stringify(paths.checkout)}],{stdio:'pipe'});fs.cpSync(${JSON.stringify(paths.checkout)},root,{recursive:true});}
+const root=${JSON.stringify(paths.root)};if(!fs.existsSync(root+'/.git')){run('git',['clone','--no-checkout','--branch',${JSON.stringify(node.deployment!.branch)},${JSON.stringify(paths.bundle)},${JSON.stringify(paths.checkout)}],{stdio:'pipe'});fs.cpSync(${JSON.stringify(paths.checkout)}+'/.git',root+'/.git',{recursive:true});fs.rmSync(${JSON.stringify(paths.checkout)},{recursive:true,force:true});run('git',['-C',root,'reset','--hard','HEAD'],{stdio:'pipe'});}
 run('git',['-C',root,'remote','set-url','origin',${JSON.stringify(remote)}],{stdio:'pipe'});
 const modules=${JSON.stringify(paths.modules ?? "/opt/jazu/runtime/resources/app/node_modules")};if(!fs.existsSync(modules))throw Error('Installed runtime dependencies are missing');if(!fs.existsSync(root+'/node_modules'))fs.symlinkSync(modules,root+'/node_modules',process.platform==='win32'?'junction':'dir');
 if(fs.existsSync(${JSON.stringify(paths.content ?? "/tmp/content.tar")}))run('tar',['-xf',${JSON.stringify(paths.content ?? "/tmp/content.tar")},'-C',root],{stdio:'pipe'});
 fs.mkdirSync(root+'/.server',{recursive:true});const config=JSON.parse(fs.readFileSync(root+'/config.json','utf8'));config.servers=[${JSON.stringify(local)}];${node.deployment!.origin ? `config.base_url=${JSON.stringify(node.deployment!.origin)};` : ''}fs.writeFileSync(root+'/.server/node-site.json',JSON.stringify(config));
 fs.mkdirSync(root+'/.server',{recursive:true});if(!fs.existsSync(root+'/.server/server.json'))fs.writeFileSync(root+'/.server/server.json',JSON.stringify({repos_dir:root+'/.server/repos',state_dir:root+'/.server',site:{project:'jazu',dir:root,branch:${JSON.stringify(node.deployment!.branch)}}}));
-if(fs.existsSync(${JSON.stringify(paths.programs)}))fs.cpSync(${JSON.stringify(paths.programs)},root+'/build',{recursive:true});`
+if(fs.existsSync(${JSON.stringify(paths.programs)})){${paths.programs === "/opt/jazu/runtime/resources/app/build" ? `if(!fs.existsSync(root+'/build'))fs.symlinkSync(${JSON.stringify(paths.programs)},root+'/build','dir');` : `fs.cpSync(${JSON.stringify(paths.programs)},root+'/build',{recursive:true});`}}`
 }
 const allowed_input = (path: string): boolean => {
         const name = path.split(/[\\/]/).at(-1)!
-        if (/^\.env|^\.dev\.vars|^\.npmrc$|\.onion$|\.tfstate|\.tfvars|\.tfplan|^server\.json$/.test(name) || [".git", ".cache", ".terraform", "node_modules"].includes(name)) return false
+        if (!public_source_name(name)) return false
         if (lstatSync(path).isSymbolicLink()) throw new Error("Container source contains a symlink; refusing to include outside files")
         return true
 }
 function stage_context(source: string, programs = true): string {
     const parent = join(source, ".cache/node-update"); mkdirSync(parent, { recursive: true })
     const context = mkdtempSync(join(parent, "context-"))
-    for (const name of ["src", "shared", "engine", "desk", "cloud", "extension"]) cpSync(join(source, name), join(context, name), { recursive: true, filter: allowed_input })
-    for (const name of ["package.json", "package-lock.json", "tsconfig.json", "Dockerfile", ".dockerignore"]) cpSync(join(source, name), join(context, name))
-    mkdirSync(join(context, "build"))
-    if (programs && existsSync(join(source, "build"))) for (const dir of readdirSync(join(source, "build"), { withFileTypes: true })) if (dir.isDirectory()) {
-        for (const file of readdirSync(join(source, "build", dir.name), { withFileTypes: true })) if (file.isFile() && allowed_input(join(source, "build", dir.name, file.name))) {
-            mkdirSync(join(context, "build", dir.name), { recursive: true }); cpSync(join(source, "build", dir.name, file.name), join(context, "build", dir.name, file.name))
+    try {
+        for (const name of source_roots) mkdirSync(join(context, name))
+        const tracked = execFileSync("git", ["ls-tree", "-r", "-z", "HEAD", "--", ...source_roots, ...source_files], { cwd: source, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 }).split("\0").filter(Boolean)
+        const copied = new Set<string>()
+        for (const entry of tracked) {
+            const split = entry.indexOf("\t"), [mode, type, oid] = entry.slice(0, split).split(" "), name = entry.slice(split + 1)
+            if (!name.split("/").every(public_source_name)) continue
+            if (type !== "blob" || !["100644", "100755"].includes(mode) || !allowed_input(join(source, name))) throw new Error("Container source must contain only regular committed files")
+            const bytes = readFileSync(join(source, name)), digest = createHash(oid.length === 64 ? "sha256" : "sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex")
+            if (digest !== oid) throw new Error("Committed source changed during container packaging")
+            const target = join(context, name); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, bytes, { mode: parseInt(mode, 8) & 0o777 }); copied.add(name)
         }
+        if (source_files.some(name => !copied.has(name))) throw new Error("Container metadata files must be committed")
+        mkdirSync(join(context, "build"))
+        if (programs && existsSync(join(source, "build"))) for (const dir of readdirSync(join(source, "build"), { withFileTypes: true })) if (dir.isDirectory()) {
+            for (const file of readdirSync(join(source, "build", dir.name), { withFileTypes: true })) if (file.isFile() && allowed_input(join(source, "build", dir.name, file.name))) {
+                mkdirSync(join(context, "build", dir.name), { recursive: true }); cpSync(join(source, "build", dir.name, file.name), join(context, "build", dir.name, file.name))
+            }
+        }
+        return context
+    } catch (error) {
+        const boundary = realpathSync(parent), target = realpathSync(context)
+        if (target.startsWith(boundary + sep) && target === resolve(context)) rmSync(target, { recursive: true, force: true })
+        throw error
     }
-    return context
 }
-export async function manage_node(request: Managed_Request, run: Command = command, options: { minimum_mib?: number, wait?: () => Promise<void>, directory?: string, transfer?: typeof transfer_content } = {}): Promise<Managed_Status> {
+export async function manage_node(request: Managed_Request, run: Command = command, options: { minimum_mib?: number, wait?: () => Promise<void>, directory?: string, transfer?: typeof transfer_content, free_mib?: (root: string) => number } = {}): Promise<Managed_Status> {
     validate_nodes([request.node])
     const node = request.node, d = node.deployment
     if (!d) throw new Error("Configure servers[].deployment before managing this node")
@@ -69,7 +88,8 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     if (root === "/" || realpathSync(await run("git", ["rev-parse", "--show-toplevel"], root)) !== root) throw new Error("Deployment directory must be the root of its own Git checkout")
     const git = (...args: string[]) => run("git", args, root)
     const before = await git("rev-parse", "HEAD"), branch = await git("branch", "--show-current")
-    const disk = statfsSync(root), available_mib = Math.floor(Number(disk.bavail) * Number(disk.bsize) / 1048576)
+    const space = () => { if (options.free_mib) return options.free_mib(root); const disk = statfsSync(root); return Math.floor(Number(disk.bavail) * Number(disk.bsize) / 1048576) }
+    const available_mib = space()
     const system = (action: string) => d.service_scope === "user" ? run("systemctl", ["--user", action, d.service!], root) : run("sudo", ["-n", "systemctl", action, d.service!], root)
     const active = async () => d.method === "script" ? (await capture(run, "systemctl", [...(d.service_scope === "user" ? ["--user"] : []), "is-active", d.service!], root)) === "active" : (await capture(run, "docker", ["inspect", "--format", "{{.State.Running}}", d.container!], root)) === "true"
     const status = async (updated = false): Promise<Managed_Status> => ({ id: node.id, method: d.method, branch: await git("branch", "--show-current"), commit: await git("rev-parse", "HEAD"), roles: node.roles, version: JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version ?? "unknown", active: await active(), available_mib, updated })
@@ -124,14 +144,24 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         } else {
             const image = `${d.image ?? `jazu-${node.id}`}:${tip.slice(0, 12)}`
             const base = was_active ? await reusable_runtime(root, d.container!, run) : undefined
-            const disk = statfsSync(root), free = Math.floor(Number(disk.bavail) * Number(disk.bsize) / 1048576), minimum = options.minimum_mib ?? (base ? 2048 : 8192)
+            const delta = Boolean(base && await source_layer_supported(root, d.container!, run))
+            const runtime_size = base ? Number(await capture(run, "docker", ["image", "inspect", "--format", "{{.Size}}", base], root)) : undefined
+            const free = space(), minimum = options.minimum_mib ?? (delta ? 2048 : container_build_mib(runtime_size))
             if (free < minimum) throw new Error(`Container update requires at least ${minimum} MiB free for ${base ? "verified runtime reuse" : "a full native rebuild"}; ${free} MiB available`)
             context = stage_context(root, !base)
             reserve = join(root, ".cache/node-update", `rollback-${process.pid}.reserve`)
             writeFileSync(reserve, Buffer.alloc(64 * 1024 * 1024), { flag: "wx", mode: 0o600 })
             const revision = await git("log", "-1", "--format=%ct", "--", "cloud")
-            const dockerfile = base ? runtime_dockerfile(context, base) : undefined
-            await run("docker", ["build", "--tag", image, "--build-arg", `JAZU_INFRA_REVISION=${revision}`, ...(dockerfile ? ["--file", dockerfile] : []), context], root)
+            if (delta) await source_layer(root, context, base!, image, revision, run)
+            else {
+                const dockerfile = base ? runtime_dockerfile(context, base) : undefined
+                await run("docker", ["build", "--tag", image, "--build-arg", `JAZU_INFRA_REVISION=${revision}`, ...(dockerfile ? ["--file", dockerfile] : []), context], root)
+            }
+            for (const name of [...source_roots, ...source_files, "build", "Dockerfile.runtime"]) {
+                const target = resolve(context, name)
+                if (!target.startsWith(resolve(context) + sep)) throw new Error("Container context cleanup escaped its directory")
+                rmSync(target, { recursive: true, force: true })
+            }
             // The Git bundle carries committed public source; no host authored/private directory is mounted.
             const bundle = join(context, "source.bundle")
             await git("bundle", "create", bundle, `refs/heads/${d.branch}`)
@@ -172,14 +202,14 @@ export async function manage_node(request: Managed_Request, run: Command = comma
                         } catch { continue }
                     }
                     if (backup) await run("docker", ["rm", backup], root)
-                    return status(tip !== before)
+                    return status(true)
                 }
             }
         }
         throw new Error("Updated node did not become ready at the expected commit and roles")
     } catch (error) {
         release_reserve()
-        let rollback_failed = false
+        let rollback_failed = false, source_deferred = false
         const attempt = async (restore: () => unknown) => { try { await restore() } catch { rollback_failed = true } }
         if (d.method === "container") {
             if (created) await attempt(() => run("docker", ["rm", "--force", d.container!], root))
@@ -187,8 +217,11 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             if (stopped && was_active) await attempt(() => run("docker", ["start", d.container!], root))
         } else if (stopped) await attempt(() => system("stop"))
         if (changed) {
-            await attempt(() => git("reset", "--keep", target_before))
-            if (branch !== d.branch && branch) await attempt(() => git("switch", branch))
+            if (d.method === "container" && space() < 256) { rollback_failed = true; source_deferred = true }
+            else {
+                await attempt(() => git("reset", "--keep", target_before))
+                if (branch !== d.branch && branch) await attempt(() => git("switch", branch))
+            }
         }
         if (sidecar_changed) await attempt(() => { if (previous_sidecar) writeFileSync(sidecar, previous_sidecar); else unlinkSync(sidecar) })
         if (changed && d.method === "script") {
@@ -196,7 +229,7 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             await attempt(() => run("npm", ["run", "build"], root))
         }
         if (d.method === "script" && stopped && was_active) await attempt(() => system("restart"))
-        throw new Error(`${error instanceof Error ? error.message : "Node update failed"}${rollback_failed ? "; automatic rollback failed: inspect the node before retrying" : "; previous application retained or restored"}`)
+        throw new Error(`${error instanceof Error ? error.message : "Node update failed"}${rollback_failed ? source_deferred ? "; previous container retained or restored; source rollback deferred until 256 MiB is free" : "; automatic rollback failed: inspect the node before retrying" : "; previous application retained or restored"}`)
     } finally {
         release_reserve()
         closeSync(fd); unlinkSync(lock_path)

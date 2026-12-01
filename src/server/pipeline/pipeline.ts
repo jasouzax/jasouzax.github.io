@@ -16,6 +16,7 @@ import { enqueue } from "./queue.ts"
 import type { Server_Config } from "../config/repositories.ts"
 import { push_upstream } from "./sync.ts"
 import { child_environment, run_command } from "./process.ts"
+import { detach_runtime_dependencies, prepare_dependency_command } from "./dependencies.ts"
 
 export type Step_Command = { name: string, command: string, args: string[], timeout_ms?: number, credentials?: string[], continue?: boolean }
 export type Pipeline_Steps = { install?: Step_Command, ci: Step_Command[], build?: Step_Command[], deploy?: Step_Command[], publish?: Step_Command }
@@ -60,6 +61,7 @@ async function ensure_dependencies(dir: string, steps: Pipeline_Steps, env: Node
     const hash = createHash("sha256").update(readFileSync(lock)).digest("hex")
     const marker = join(dir, "node_modules", ".jazu_lock")
     if (existsSync(marker) && readFileSync(marker, "utf8") === hash) return true
+    detach_runtime_dependencies(dir)
     const { result } = await run_command(steps.install, dir, env, log)
     record.steps.push(result)
     if (!result.ok) return false
@@ -83,7 +85,7 @@ function checkout_for_ci(config: Server_Config, commit: string, env: NodeJS.Proc
     // Restore them after clean so a fresh CI clone has the same build inputs as the deployment checkout.
     for (const entry of ["build", "content/media"]) {
         const source = join(config.site.dir, entry)
-        if (existsSync(source)) cpSync(source, join(dir, entry), { recursive: true, force: false, filter: file => file !== join(source, "build.zip") })
+        if (existsSync(source)) cpSync(source, join(dir, entry), { recursive: true, force: false, dereference: entry === "build", filter: file => file !== join(source, "build.zip") })
     }
     return dir
 }
@@ -132,6 +134,7 @@ async function run_ci(config: Server_Config, commit: string, steps: Pipeline_Ste
     try {
         if (!await ensure_dependencies(dir, steps, env, log, record)) return false
         for (const step of steps.ci) {
+            prepare_dependency_command(dir, step)
             const { result } = await run_command(expand_command(step, config, commit), dir, env, log)
             record.steps.push(result)
             if (!result.ok && !step.continue) return false
@@ -174,6 +177,7 @@ async function run_cd(config: Server_Config, job: Job, steps: Pipeline_Steps, se
     if (!await ensure_dependencies(config.site.dir, steps, env, log, record)) throw new Error("dependency install failed in the working copy")
     const head = git(["log", "-1", "--format=%H%x09%s"], config.site.dir, env, log).stdout.split("\t")
     for (const step of steps.build ?? []) {
+        prepare_dependency_command(config.site.dir, step)
         const { result } = await run_command(expand_command(step, config, head[0] ?? ""), config.site.dir, env, log)
         record.steps.push(result)
         if (!result.ok && !step.continue) throw new Error(`build failed at "${step.name}"`)

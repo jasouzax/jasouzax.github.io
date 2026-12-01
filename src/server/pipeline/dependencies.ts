@@ -1,6 +1,21 @@
 /* Reuse packaged dependencies only when the job's exact lock matches an immutable installation. */
-import { accessSync, constants, existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync, symlinkSync } from "node:fs"
-import { join, relative, isAbsolute, dirname } from "node:path"
+import { accessSync, constants, existsSync, lstatSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync } from "node:fs"
+import { join, relative, isAbsolute, dirname, basename, resolve } from "node:path"
+
+// npm installers may follow a top-level link and mutate the packaged runtime.
+// Remove only the link itself; npm will create a private installation in its place.
+export function detach_runtime_dependencies(directory: string): void {
+    const modules = join(resolve(directory), "node_modules")
+    if (runtime_dependencies_linked(directory)) rmSync(modules, { recursive: true, force: true })
+}
+
+export function prepare_dependency_command(directory: string, step: { command: string, args: string[] }): void {
+    if (!/^npm(?:\.cmd|\.exe)?$/i.test(basename(step.command))) return
+    if (!["ci", "install", "i", "clean-install", "ic", "install-clean", "isntall", "add"].includes(step.args[0] ?? "")) return
+    // Commands targeting another project require that project's own installation policy.
+    if (step.args.some(arg => /^(?:--(?:prefix|workspace|workspaces|global)(?:=|$)|-[gw])/.test(arg))) return
+    detach_runtime_dependencies(directory)
+}
 
 export function link_runtime_dependencies(directory: string, installation = "/opt/jazu/runtime/resources/app"): boolean {
     const user = process.geteuid?.()
