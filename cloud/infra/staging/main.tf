@@ -13,6 +13,7 @@ resource "cloudflare_r2_bucket" "assets" {
 resource "cloudflare_d1_database" "work" {
   account_id = var.account_id
   name       = "jazu-staging-work"
+  read_replication = { mode = "disabled" }
 }
 
 resource "terraform_data" "work_migrations" {
