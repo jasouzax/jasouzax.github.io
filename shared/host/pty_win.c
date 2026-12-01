@@ -76,8 +76,46 @@ static DWORD WINAPI output_thread(void *argument) {
     }
     return 0;
 }
+/* Quote each Unicode argument using the Windows CRT rules, without invoking a command shell. */
+static wchar_t *command_line(int argc, wchar_t **argv) {
+    const wchar_t *name = wcsrchr(argv[3], L'\\');
+    name = name ? name + 1 : argv[3];
+    if (argc == 8 && !_wcsicmp(name, L"cmd.exe") && !_wcsicmp(argv[4], L"/d") && !_wcsicmp(argv[5], L"/s") && !_wcsicmp(argv[6], L"/c")) {
+        size_t length = wcslen(argv[3]) + wcslen(argv[7]) + 24;
+        if (length > 32767) return NULL;
+        wchar_t *line = HeapAlloc(GetProcessHeap(), 0, length * sizeof(wchar_t));
+        if (line) swprintf(line, length, L"\"%ls\" /d /s /c \"%ls\"", argv[3], argv[7]);
+        return line;
+    }
+    size_t length = 1;
+    for (int i = 3; i < argc; i++) {
+        size_t size = wcslen(argv[i]);
+        if (size > 16000 || length + size * 2 + 3 > 32767) return NULL;
+        length += size * 2 + 3;
+    }
+    wchar_t *line = HeapAlloc(GetProcessHeap(), 0, length * sizeof(wchar_t));
+    if (!line) return NULL;
+    wchar_t *out = line;
+    for (int i = 3; i < argc; i++) {
+        if (i > 3) *out++ = L' ';
+        *out++ = L'"';
+        size_t slashes = 0;
+        for (const wchar_t *p = argv[i]; ; p++) {
+            if (*p == L'\\') { slashes++; continue; }
+            size_t count = (*p == L'"' || !*p) ? slashes * 2 : slashes;
+            while (count--) *out++ = L'\\';
+            slashes = 0;
+            if (!*p) break;
+            if (*p == L'"') *out++ = L'\\';
+            *out++ = *p;
+        }
+        *out++ = L'"';
+    }
+    *out = 0;
+    return line;
+}
 int wmain(int argc, wchar_t **argv) {
-    if (argc != 4) return 2;
+    if (argc < 4) return 2;
     int cols = _wtoi(argv[1]), rows = _wtoi(argv[2]);
     if (cols < 1 || cols > 500 || rows < 1 || rows > 500 || wcschr(argv[3], L'"')) return 2;
     state_t state = {0}; InitializeSRWLock(&state.console_lock);
@@ -95,10 +133,8 @@ int wmain(int argc, wchar_t **argv) {
     attributes_initialized = TRUE;
     if (!UpdateProcThreadAttribute(startup.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE, state.console, sizeof(state.console), NULL, NULL)) goto cleanup;
     startup.StartupInfo.cb = sizeof(startup);
-    size_t length = wcslen(argv[3]) + 4;
-    wchar_t *line = HeapAlloc(GetProcessHeap(), 0, length * sizeof(wchar_t));
+    wchar_t *line = command_line(argc, argv);
     if (!line) goto cleanup;
-    swprintf(line, length, L"\"%ls\"", argv[3]);
     // Redirected parent standard handles otherwise compete with the ConPTY transport.
     // NULL lets Windows supply handles belonging to the child's pseudoconsole.
     HANDLE standard_input = GetStdHandle(STD_INPUT_HANDLE), standard_output = GetStdHandle(STD_OUTPUT_HANDLE), standard_error = GetStdHandle(STD_ERROR_HANDLE);

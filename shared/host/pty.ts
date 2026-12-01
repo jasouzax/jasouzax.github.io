@@ -5,7 +5,7 @@
  *   Pty_Session   - what the host may do with it: write, resize, pause/resume output, close
  *   pick_backend  - "python" (resize works) or "script" (util-linux fallback, fixed size)
  * Scope:
- *   Spawns exactly one fixed program per session (the user's shell). No command string ever comes from the page.
+ *   Spawns the user's shell with explicit argument boundaries; interactive and owner-requested one-off sessions share this transport.
  *   Output is delivered as raw bytes; framing and base64 belong to host.ts.
  */
 import { spawn } from "node:child_process"
@@ -50,7 +50,7 @@ function quote(word: string): string {
 }
 
 function launch(options: Pty_Options): ChildProcess {
-    if (options.backend === "conpty") return spawn(options.helper ?? join(dirname(shim), "pty_win.exe"), [String(options.cols), String(options.rows), options.shell], {cwd:options.cwd,env:options.env,stdio:["pipe","pipe","pipe"],windowsHide:true})
+    if (options.backend === "conpty") return spawn(options.helper ?? join(dirname(shim), "pty_win.exe"), [String(options.cols), String(options.rows), options.shell, ...(options.shell_args ?? [])], {cwd:options.cwd,env:options.env,stdio:["pipe","pipe","pipe"],windowsHide:true})
     const spawn_options = { cwd: options.cwd, env: options.env, stdio: ["pipe", "pipe", "pipe", "pipe"] as ["pipe", "pipe", "pipe", "pipe"] }
     if (options.backend === "python") return spawn("python3", [options.shim ?? shim, String(options.cols), String(options.rows), options.shell, ...(options.shell_args ?? ["-i"])], spawn_options)
     // script cannot be resized later; the size is applied once, before the shell takes over
