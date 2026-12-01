@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { build } from "esbuild"
 import { clone_origins } from "../../../shared/content/pipeline.ts"
 import { load_project_declarations } from "../../../shared/content/catalog.ts"
-import { inspect_object_migrations } from "../../../src/action/cloud/object_migrations.ts"
+import { inspect_object_migrations } from "../object_migrations.ts"
 
 const directory = dirname(fileURLToPath(import.meta.url))
 const root = resolve(directory, "../../..")

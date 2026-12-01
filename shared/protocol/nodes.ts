@@ -1,5 +1,5 @@
 /* Public, signed node registration. Socket attachments preserve ownership through hibernation. */
-import { roles as definitions } from "../../src/server/role.ts"
+import { roles as definitions } from "./role.ts"
 export const node_roles = definitions.map(role => role.name)
 export type Node_Registration = { id: string, roles: string[] }
 export const node_id = (value: string) => /^(?!xn--)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(value)
