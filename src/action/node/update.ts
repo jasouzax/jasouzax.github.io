@@ -8,6 +8,7 @@ import { validate_nodes, type Node_Config } from "../../../shared/nodes.ts"
 import { sign_origin } from "../../../shared/sign.ts"
 import { command_failure, stream_command } from "./command.ts"
 import { reusable_runtime, runtime_dockerfile } from "./runtime.ts"
+import { container_build_mib } from "./storage.ts"
 
 const execute = promisify(execFile)
 export type Command = (file: string, args: string[], cwd: string, environment?: NodeJS.ProcessEnv) => Promise<string>
@@ -60,7 +61,7 @@ function stage_context(source: string, programs = true): string {
     }
     return context
 }
-export async function manage_node(request: Managed_Request, run: Command = command, options: { minimum_mib?: number, wait?: () => Promise<void>, directory?: string, transfer?: typeof transfer_content } = {}): Promise<Managed_Status> {
+export async function manage_node(request: Managed_Request, run: Command = command, options: { minimum_mib?: number, wait?: () => Promise<void>, directory?: string, transfer?: typeof transfer_content, free_mib?: (root: string) => number } = {}): Promise<Managed_Status> {
     validate_nodes([request.node])
     const node = request.node, d = node.deployment
     if (!d) throw new Error("Configure servers[].deployment before managing this node")
@@ -69,7 +70,8 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     if (root === "/" || realpathSync(await run("git", ["rev-parse", "--show-toplevel"], root)) !== root) throw new Error("Deployment directory must be the root of its own Git checkout")
     const git = (...args: string[]) => run("git", args, root)
     const before = await git("rev-parse", "HEAD"), branch = await git("branch", "--show-current")
-    const disk = statfsSync(root), available_mib = Math.floor(Number(disk.bavail) * Number(disk.bsize) / 1048576)
+    const space = () => { if (options.free_mib) return options.free_mib(root); const disk = statfsSync(root); return Math.floor(Number(disk.bavail) * Number(disk.bsize) / 1048576) }
+    const available_mib = space()
     const system = (action: string) => d.service_scope === "user" ? run("systemctl", ["--user", action, d.service!], root) : run("sudo", ["-n", "systemctl", action, d.service!], root)
     const active = async () => d.method === "script" ? (await capture(run, "systemctl", [...(d.service_scope === "user" ? ["--user"] : []), "is-active", d.service!], root)) === "active" : (await capture(run, "docker", ["inspect", "--format", "{{.State.Running}}", d.container!], root)) === "true"
     const status = async (updated = false): Promise<Managed_Status> => ({ id: node.id, method: d.method, branch: await git("branch", "--show-current"), commit: await git("rev-parse", "HEAD"), roles: node.roles, version: JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version ?? "unknown", active: await active(), available_mib, updated })
@@ -124,7 +126,8 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         } else {
             const image = `${d.image ?? `jazu-${node.id}`}:${tip.slice(0, 12)}`
             const base = was_active ? await reusable_runtime(root, d.container!, run) : undefined
-            const disk = statfsSync(root), free = Math.floor(Number(disk.bavail) * Number(disk.bsize) / 1048576), minimum = options.minimum_mib ?? (base ? 2048 : 8192)
+            const runtime_size = base ? Number(await capture(run, "docker", ["image", "inspect", "--format", "{{.Size}}", base], root)) : undefined
+            const free = space(), minimum = options.minimum_mib ?? container_build_mib(runtime_size)
             if (free < minimum) throw new Error(`Container update requires at least ${minimum} MiB free for ${base ? "verified runtime reuse" : "a full native rebuild"}; ${free} MiB available`)
             context = stage_context(root, !base)
             reserve = join(root, ".cache/node-update", `rollback-${process.pid}.reserve`)
@@ -172,14 +175,14 @@ export async function manage_node(request: Managed_Request, run: Command = comma
                         } catch { continue }
                     }
                     if (backup) await run("docker", ["rm", backup], root)
-                    return status(tip !== before)
+                    return status(true)
                 }
             }
         }
         throw new Error("Updated node did not become ready at the expected commit and roles")
     } catch (error) {
         release_reserve()
-        let rollback_failed = false
+        let rollback_failed = false, source_deferred = false
         const attempt = async (restore: () => unknown) => { try { await restore() } catch { rollback_failed = true } }
         if (d.method === "container") {
             if (created) await attempt(() => run("docker", ["rm", "--force", d.container!], root))
@@ -187,8 +190,11 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             if (stopped && was_active) await attempt(() => run("docker", ["start", d.container!], root))
         } else if (stopped) await attempt(() => system("stop"))
         if (changed) {
-            await attempt(() => git("reset", "--keep", target_before))
-            if (branch !== d.branch && branch) await attempt(() => git("switch", branch))
+            if (d.method === "container" && space() < 256) { rollback_failed = true; source_deferred = true }
+            else {
+                await attempt(() => git("reset", "--keep", target_before))
+                if (branch !== d.branch && branch) await attempt(() => git("switch", branch))
+            }
         }
         if (sidecar_changed) await attempt(() => { if (previous_sidecar) writeFileSync(sidecar, previous_sidecar); else unlinkSync(sidecar) })
         if (changed && d.method === "script") {
@@ -196,7 +202,7 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             await attempt(() => run("npm", ["run", "build"], root))
         }
         if (d.method === "script" && stopped && was_active) await attempt(() => system("restart"))
-        throw new Error(`${error instanceof Error ? error.message : "Node update failed"}${rollback_failed ? "; automatic rollback failed: inspect the node before retrying" : "; previous application retained or restored"}`)
+        throw new Error(`${error instanceof Error ? error.message : "Node update failed"}${rollback_failed ? source_deferred ? "; previous container retained or restored; source rollback deferred until 256 MiB is free" : "; automatic rollback failed: inspect the node before retrying" : "; previous application retained or restored"}`)
     } finally {
         release_reserve()
         closeSync(fd); unlinkSync(lock_path)
