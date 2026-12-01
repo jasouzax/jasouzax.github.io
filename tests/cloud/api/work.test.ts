@@ -8,13 +8,19 @@ import { work_outbox } from "../../../cloud/room/work.ts"
 import { Realtime_Hub } from "../../../cloud/room/room.ts"
 import { auth_hash, auth_route } from "../../../cloud/api/auth.ts"
 import { save_google_grant } from "../../../cloud/api/auth/google.ts"
+import { erase_client_homes } from "../../../cloud/api/work/files.ts"
+import { personal_server } from "../../../src/server/repo/index.ts"
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { once } from "node:events"
 import { encrypt_message, decrypt_message, encode_key, generate_owner_key, wrap_room_key, unwrap_room_key } from "../../../shared/work/crypto.ts"
 const origin = "https://example.com", base = "/api/_/work/rooms"
 const random = () => encode_key(crypto.getRandomValues(new Uint8Array(32)))
 type Identity = { cookie: string, csrf: string }
 async function fixture() {
     const db = new DatabaseSync(":memory:")
-    for (const file of ["0002_work_chat.sql", "0003_google_auth.sql", "0004_guest_messaging.sql", "0005_profile_images.sql", "0006_unstored_keys.sql", "0007_realtime.sql", "0008_push.sql", "0009_passkeys.sql", "0010_owner_subject.sql"]) db.exec(readFileSync(`cloud/db/migrations/${file}`, "utf8"))
+    for (const file of ["0002_work_chat.sql", "0003_google_auth.sql", "0004_guest_messaging.sql", "0005_profile_images.sql", "0006_unstored_keys.sql", "0007_realtime.sql", "0008_push.sql", "0009_passkeys.sql", "0010_owner_subject.sql", "0011_client_homes.sql"]) db.exec(readFileSync(`cloud/db/migrations/${file}`, "utf8"))
     const env: Work_Env = { GOOGLE_ADMIN_SUB: "owner", WORK_FALLBACK_KEY: random(), GOOGLE_CLIENT_ID: "test.apps.googleusercontent.com", DB: { prepare(sql) {
         let values: any[] = []
         const statement: Work_Statement = { bind(...args) { values = args; return statement }, async first<T>() { return db.prepare(sql).get(...values) as T ?? null }, async all<T>() { return { results: db.prepare(sql).all(...values) as T[] } }, async run() { return db.prepare(sql).run(...values) } }
@@ -49,6 +55,57 @@ async function fixture() {
     }
     return { db, env, api, client, owner, pair, key_id, guest, room }
 }
+
+test("client files authenticate the room, pin storage and durably erase offline account homes", async () => {
+    const f = await fixture(), root = await mkdtemp(join(tmpdir(), "jazu-work-files-"))
+    const secret = random(), server = personal_server({ secret, repositories: {}, client_homes: root, roles: ["repo"], host: "127.0.0.1", port: 0 })
+    await once(server, "listening")
+    const target = `http://127.0.0.1:${(server.address() as { port: number }).port}`
+    Object.assign(f.env, { PERSONAL_ORIGIN: target, NODE_ORIGINS: JSON.stringify({ home: target }), ORIGIN_HMAC_SECRET: secret })
+    try {
+        const alice = await f.client("alice@example.com"), bob = await f.client("bob@example.com"), guest = await f.guest()
+        const room = await f.room(alice), guest_room = await f.room(guest), path = `${base}/${room.id}/files`
+        const read = { op: "read", path: "/project.txt", offset: 0, length: 32 }
+        assert.equal((await f.api(path, bob, read)).status, 404)
+        assert.equal((await f.api(`${base}/${guest_room.id}/files`, guest, read)).status, 403)
+        assert.equal((await f.api(path, alice, read, { "x-jazu-csrf": "wrong" })).status, 403)
+        assert.equal((await f.api(path, alice, { op: "write", path: "/project.txt", offset: 0, data: btoa("confidential"), truncate: true })).status, 200)
+        const result = await (await f.api(path, f.owner, read)).json() as any
+        assert.equal(atob(result.result.data), "confidential")
+        assert.match(result.username, /^alice_[a-f0-9]{10}$/)
+        const placement = f.db.prepare("SELECT * FROM work_homes").get() as any
+        assert.equal(placement.node_id, "home")
+        f.env.PERSONAL_ORIGIN = "http://127.0.0.1:1"
+        assert.equal((await f.api(path, alice, read)).status, 200, "changing the primary server never moves an existing home")
+        f.env.NODE_ORIGINS = "{}"
+        assert.equal((await f.api(path, alice, read)).status, 503, "a missing pinned node must not fall through")
+        f.env.NODE_ORIGINS = JSON.stringify({ home: target })
+        f.db.prepare("INSERT INTO auth_passkeys VALUES ('alice-key','alice@example.com','public',0,'[]','Primary',1)").run()
+        assert.equal((await f.api(path, alice, read)).status, 403, "an unverified passkey session cannot access files")
+        f.db.prepare("DELETE FROM auth_passkeys WHERE subject = 'alice@example.com'").run()
+        const offline = (async () => { throw new Error("offline") }) as typeof fetch
+        const deleted = await auth_route(new Request(origin + "/api/_/auth/account/delete", { method: "POST", headers: { origin, cookie: alice.cookie, "x-jazu-work": "1", "x-jazu-csrf": alice.csrf, "x-jazu-confirm-delete": "account" } }), f.env, { fetch: offline })
+        assert.equal(deleted.status, 200)
+        assert.equal(f.db.prepare("SELECT count(*) AS n FROM work_homes").get()!.n, 0)
+        assert.equal(f.db.prepare("SELECT count(*) AS n FROM work_home_erasures").get()!.n, 1)
+        await erase_client_homes(f.env)
+        assert.equal(f.db.prepare("SELECT count(*) AS n FROM work_home_erasures").get()!.n, 0)
+        assert.equal((await f.api(path, f.owner, read)).status, 403, "revoked rooms cannot reopen deleted files")
+    } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); f.db.close(); await rm(root, { recursive: true, force: true }) }
+})
+
+test("offline erasure targets cannot starve another node's pending deletions", async () => {
+    const f = await fixture()
+    Object.assign(f.env, { ORIGIN_HMAC_SECRET: random(), NODE_ORIGINS: JSON.stringify({ offline: "http://127.0.0.1:1", online: "http://127.0.0.1:2" }) })
+    try {
+        for (let i = 0; i < 26; i++) f.db.prepare("INSERT INTO work_home_erasures (home_key, username, node_id) VALUES (?, 'client_0123456789', ?)").run(i.toString(16).padStart(64, "0"), i < 25 ? "offline" : "online")
+        const upstream = (async request => new URL((request as Request).url).port === "2" ? Response.json({ result: { erased: true } }) : new Response(null, { status: 503 })) as typeof fetch
+        await erase_client_homes(f.env, upstream)
+        await erase_client_homes(f.env, upstream)
+        assert.equal(f.db.prepare("SELECT count(*) AS n FROM work_home_erasures WHERE node_id = 'online'").get()!.n, 0)
+        assert.equal(f.db.prepare("SELECT count(*) AS n FROM work_home_erasures WHERE node_id = 'offline'").get()!.n, 25)
+    } finally { f.db.close() }
+})
 
 test("client fallback keys are immutable, sealed outside D1 and isolated from guests, owners and other accounts", async () => {
     const f = await fixture(), path = "/api/_/work/unstored-key"

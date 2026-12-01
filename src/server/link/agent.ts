@@ -54,6 +54,7 @@ export interface Windows_Port extends EventEmitter {
 }
 
 export interface Agent_Options {
+    mounts?: () => Record<string, string>
     browser?: boolean
     link: Link_Port
     runner: Script_Runner
@@ -85,6 +86,7 @@ export class Agent {
     // Called when the link (re)opens: the hub forgets the endpoint map when the agent goes away
     publish_apis(): void {
         this.#o.link.send_hub({ t: "api_set", apis: this.#o.apis.list() })
+        if (this.#o.mounts) this.#o.link.send_hub({ t: "node_mounts", mounts: this.#o.mounts() })
     }
 
     // Called when the link drops: nobody is watching anymore, and the shells of the pages are gone with them

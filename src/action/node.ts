@@ -29,7 +29,7 @@ export async function node_command(root: string, flags: flags, requested: string
     if (selected.includes("people")) throw new Error("The people service is not implemented; select the available node roles explicitly")
     const environment: NodeJS.ProcessEnv = { ...process.env, JAZU_NODE_ID: id, JAZU_NODE_ROLES: selected.join(","), JAZU_ORIGIN: process.env.JAZU_ORIGIN ?? new URL(config.base_url).origin }
     if ((environment.SERVER_AGENT_SECRET ?? "").length < 32) throw new Error("Set SERVER_AGENT_SECRET to at least 32 characters for the node's Worker link")
-    let server: import("node:http").Server | undefined, channels: { close(): void } | undefined, lan: import("./serve.ts").Serve_Handle | undefined
+    let server: import("node:http").Server | undefined, channels: { close(): void, failure: Promise<void> } | undefined, lan: import("./serve.ts").Serve_Handle | undefined
     const descriptor = config.servers.find(node => node.id === id)
     let commit = "unknown"
     try { commit = execFileSync("git", ["rev-parse", "HEAD"], {cwd: root, encoding:"utf8", stdio:["ignore","pipe","ignore"]}).trim() } catch {}
@@ -58,7 +58,7 @@ export async function node_command(root: string, flags: flags, requested: string
         } else {
             channels = (await import("../server/link/main.ts")).start_channels(root, environment)
             mark_ready()
-            await new Promise<void>(resolve => { const stop = () => resolve(); process.once("SIGINT", stop); process.once("SIGTERM", stop) })
+            await Promise.race([new Promise<void>(resolve => { const stop = () => resolve(); process.once("SIGINT", stop); process.once("SIGTERM", stop) }), channels.failure])
         }
     } finally { channels?.close(); await lan?.close(); server?.close(); server?.closeAllConnections() }
 }

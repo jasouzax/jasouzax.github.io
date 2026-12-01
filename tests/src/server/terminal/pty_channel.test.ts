@@ -33,6 +33,16 @@ test("open starts the account's shell with a clamped size, in an existing absolu
     assert.equal(opened[0].options.shim, "/x/pty_shim.py")
 })
 
+test("one-off owner commands use the node's native shell and reject oversized or NUL input", () => {
+    const { channel, opened, sent } = fake()
+    channel.handle({ t: "pty_open", id: 1, cols: 80, rows: 24, peer: "owner", command: "printf 'one off'" })
+    assert.deepEqual(opened[0].options.shell_args, ["-lc", "printf 'one off'"])
+    channel.handle({ t: "pty_open", id: 2, cols: 80, rows: 24, peer: "owner", command: "bad\0command" })
+    channel.handle({ t: "pty_open", id: 3, cols: 80, rows: 24, peer: "owner", command: "x".repeat(8193) })
+    assert.equal(opened.length, 1)
+    assert.equal(sent.filter(entry => entry.message.t === "pty_err").length, 2)
+})
+
 test("input and output travel as base64 and reach only the owning page", () => {
     const { channel, opened, sent } = fake()
     channel.handle({ t: "pty_open", id: 7, cols: 80, rows: 24, peer: "a" })

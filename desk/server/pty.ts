@@ -16,7 +16,7 @@ export type Pty_Session = { write: (data: string) => void, resize: (cols: number
 
 let next_pty = 1
 
-export function open_pty_session(link: Pty_Link, cols: number, rows: number, output: (chunk: string) => void, exit: (code: number, reason?: string) => void, cwd?: string): Pty_Session {
+export function open_pty_session(link: Pty_Link, cols: number, rows: number, output: (chunk: string) => void, exit: (code: number, reason?: string) => void, cwd?: string, command?: string): Pty_Session {
     const id = next_pty++
     const decoder = new TextDecoder()
     const encoder = new TextEncoder()
@@ -36,7 +36,7 @@ export function open_pty_session(link: Pty_Link, cols: number, rows: number, out
     offs.push(link.on("pty_err", message => { if (message.id === id) finish(1, String(message.message ?? "terminal error")) }))
     offs.push(link.on("status", message => { if (message.online === false) finish(1, "The server is offline") }))
     offs.push(link.on("disconnected", () => finish(1, "The connection to the server was lost")))
-    if (!link.send({ t: "pty_open", id, cols, rows, ...(cwd ? { cwd } : {}) })) { queueMicrotask(() => finish(1, "The server is offline")); }
+    if (!link.send({ t: "pty_open", id, cols, rows, ...(cwd ? { cwd } : {}), ...(command !== undefined ? { command } : {}) })) { queueMicrotask(() => finish(1, "The server is offline")); }
     return {
         write: data => { if (live) link.send({ t: "pty_input", id, data: to_base64(encoder.encode(data)) }) },
         resize: (next_cols, next_rows) => { if (live) link.send({ t: "pty_resize", id, cols: next_cols, rows: next_rows }) },

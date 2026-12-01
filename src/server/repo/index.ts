@@ -13,10 +13,11 @@ import { history_limit } from "../../../shared/repo/history.ts"
 import { public_status_route } from "../render/status.ts"
 import type { Api_Manager } from "../api/manager.ts"
 import { api_transport } from "../api/http.ts"
+import { work_files } from "../net/work.ts"
 
 // `config` (server.json) enables smart-HTTP push and CI status; without it the node stays the read-only adapter it was.
 export type Management_Health = { id: string, commit: string, roles: string[], ready: boolean }
-export type personal_options = { secret: string, repositories: Record<string, string>, port: number, host?: string, config?: Server_Config, apis?: Api_Manager, roles?: string[], management?: Management_Health, local_owner?: boolean }
+export type personal_options = { secret: string, repositories: Record<string, string>, port: number, host?: string, config?: Server_Config, apis?: Api_Manager, roles?: string[], management?: Management_Health, local_owner?: boolean, client_homes?: string }
 
 export function git_read(repository: string, action: string, url: URL): Response {
     const ref = url.searchParams.get("ref") ?? "HEAD"
@@ -81,6 +82,10 @@ export function personal_server(options: personal_options) {
         try {
             const request = signed_view(incoming)
             const url = new URL(request.url)
+            if (url.pathname === "/work-files") {
+                const response = options.client_homes && (!options.roles || options.roles.includes("repo")) ? await work_files(incoming, options.client_homes, options.secret, seen) : api_error("not_found", "Client files unavailable", 404)
+                outgoing.writeHead(response.status, Object.fromEntries(response.headers)); outgoing.end(new Uint8Array(await response.arrayBuffer())); return
+            }
             const required = url.pathname.startsWith("/custom-api/") ? "api" : url.pathname.startsWith("/projects/") || url.pathname.startsWith("/ci/") ? "pipeline" : url.pathname.startsWith("/git/") || git_route.test(url.pathname) ? "repo" : undefined
             if (required && options.roles && !options.roles.includes(required)) { outgoing.writeHead(404); outgoing.end(); return }
             if (url.pathname.startsWith("/custom-api/")) {

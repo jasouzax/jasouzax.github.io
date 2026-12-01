@@ -9,7 +9,7 @@
  *   Output is base64 in both directions so no byte sequence is split or mangled by JSON.
  *   Output pauses while the link to the Worker is backed up, instead of buffering without bound.
  * Limits
- *   Opens only the account's own shell, in a folder that exists; the page never supplies a command.
+ *   Opens only the account's own shell, in a folder that exists; one-off commands are explicit owner requests and stay within that account.
  */
 import { existsSync, statSync } from "fs"
 import { basename, dirname, join, delimiter, isAbsolute } from "path"
@@ -85,6 +85,7 @@ export class Pty_Channel {
         if (!Number.isInteger(id) || this.#sessions.has(key)) return fail("bad terminal id")
         if (this.#sessions.size >= max_sessions) return fail(`at most ${max_sessions} terminals at once`)
         const shell = this.#options.shell ?? pick_shell()
+        if (message.command !== undefined && (typeof message.command !== "string" || message.command.length > 8192 || message.command.includes("\0"))) return fail("Invalid network command")
         const home = this.#options.home ?? userInfo().homedir
         const cwd = typeof message.cwd === "string" && isAbsolute(message.cwd) && existsSync(message.cwd) && statSync(message.cwd).isDirectory() ? message.cwd : home
         const env = { ...process.env, HOME: home, USER: userInfo().username, LOGNAME: userInfo().username, SHELL: shell, TERM: "xterm-256color", COLORTERM: "truecolor" }
@@ -98,7 +99,8 @@ export class Pty_Channel {
             },
         }
         try {
-            const shell_args = basename(shell) === "bash" ? ["--rcfile", join(dirname(this.#options.shim), "terminal.bashrc"), "-i"] : undefined
+            const name = basename(shell).toLowerCase(), powershell = /^(pwsh|powershell)(\.exe)?$/.test(name)
+            const shell_args = message.command !== undefined ? powershell ? ["-NoLogo", "-NonInteractive", "-Command", message.command] : /^(cmd)(\.exe)?$/.test(name) ? ["/d", "/s", "/c", message.command] : ["-lc", message.command] : name === "bash" ? ["--rcfile", join(dirname(this.#options.shim), "terminal.bashrc"), "-i"] : powershell ? ["-NoLogo", "-NoExit", "-Command", 'function global:prompt {[Console]::Write(([char]27).ToString()+"]133;A"+[char]7); [Environment]::UserName+"@"+$env:JAZU_NODE_ID+".jasouza:"+(Get-Location).Path+"> "}'] : undefined
             const session = open({ shell_args, cols: clamp(message.cols, 1, 500, 80), rows: clamp(message.rows, 1, 300, 24), cwd, shell, env, backend: this.#options.backend ?? pick_backend(), shim: this.#options.shim, helper: this.#options.helper }, events)
             this.#sessions.set(key, { session, peer, id, paused: false })
         } catch (error) {

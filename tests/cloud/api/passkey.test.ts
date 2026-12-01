@@ -11,7 +11,7 @@ import { owner_subject, owner_claim_available } from "../../../cloud/api/auth/ow
 
 async function fixture() {
     const db = new DatabaseSync(":memory:")
-    for (const name of ["0002_work_chat", "0003_google_auth", "0004_guest_messaging", "0005_profile_images", "0006_unstored_keys", "0007_realtime", "0008_push", "0009_passkeys", "0010_owner_subject"]) db.exec(readFileSync(`cloud/db/migrations/${name}.sql`, "utf8"))
+    for (const name of ["0002_work_chat", "0003_google_auth", "0004_guest_messaging", "0005_profile_images", "0006_unstored_keys", "0007_realtime", "0008_push", "0009_passkeys", "0010_owner_subject", "0011_client_homes"]) db.exec(readFileSync(`cloud/db/migrations/${name}.sql`, "utf8"))
     const token = "r".repeat(43), hash = await auth_hash(token), now = Date.now()
     db.prepare("INSERT INTO auth_users VALUES ('one', 'one@example.com', 'One', ?), ('two', 'two@example.com', 'Two', ?)").run(now, now)
     db.prepare("INSERT INTO auth_sessions VALUES (?, 'one', ?, ?)").run(hash, now, now)

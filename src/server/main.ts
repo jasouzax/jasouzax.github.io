@@ -22,7 +22,7 @@ export function start_listener(root: string, flags: Record<string, string | bool
     if ((process.env.ORIGIN_HMAC_SECRET ?? "").length < 32) throw new Error("Set ORIGIN_HMAC_SECRET to at least 32 random characters")
     const apis = roles.includes("api") ? new Api_Manager(join(config?.state_dir ?? resolve(root, ".server"), "apis"), fileURLToPath(new URL("./api/child.ts", import.meta.url))) : undefined
     if (apis) void apis.restore()
-    const server = personal_server({ secret: process.env.ORIGIN_HMAC_SECRET ?? "", repositories: roles.includes("repo") ? repositories : {}, port: Number(flags.port ?? 8788), host: String(flags.host ?? process.env.JAZU_LISTEN_HOST ?? "127.0.0.1"), config, apis, roles, management })
+    const server = personal_server({ secret: process.env.ORIGIN_HMAC_SECRET ?? "", repositories: roles.includes("repo") ? repositories : {}, port: Number(flags.port ?? 8788), host: String(flags.host ?? process.env.JAZU_LISTEN_HOST ?? "127.0.0.1"), config, apis, roles, management, client_homes: join(config?.state_dir ?? resolve(root, ".server"), "client-homes") })
     server.on("close", () => apis?.close())
     for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => apis?.close())
     if (!config) { console.log(`no ${file}: push and CI/CD are disabled (read-only Git API only)`); return server }

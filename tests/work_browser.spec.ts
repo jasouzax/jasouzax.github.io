@@ -15,6 +15,27 @@ async function owner(page: Page): Promise<void> {
     await expect(page.locator('[data-path="im:clients"] summary').first()).toHaveText("Clients")
 }
 
+test("signed-in clients open their shared home through Work without exposing a server filesystem", async ({ page, browser }) => {
+    await owner(page)
+    const context = await browser.newContext()
+    try {
+        await account(context, "files@example.com")
+        const client = await context.newPage(), operations: any[] = []
+        await client.route("**/api/_/work/rooms/*/files", route => {
+            const data = route.request().postDataJSON(); operations.push(data)
+            const result = data.op === "list" ? { op: "list", entries: [{ name: "project.txt", kind: "file", size: 7, mtime: 0 }] } : data.op === "read" ? { op: "read", data: btoa("project"), eof: true, size: 7 } : { op: "stat", stat: { kind: data.path === "/" ? "dir" : "file", size: data.path === "/" ? 0 : 7, mtime: 0, mode: 448, writable: true } }
+            return route.fulfill({ json: { username: "files_0123456789", result } })
+        })
+        await client.goto("/work"); await send(client, "Please open my project")
+        const files = client.getByRole("button", { name: "Client files", exact: true })
+        await expect(files).toBeVisible(); await files.click()
+        await expect.poll(() => operations.some(operation => operation.op === "stat" && operation.path === "/")).toBe(true)
+        await expect(client.locator('.desk_folder_tile[data-path="/home/files_0123456789/project.txt"]')).toBeVisible()
+        expect(operations.every(operation => !operation.key && !operation.node && !operation.subject)).toBe(true)
+        await expect(client.getByRole("combobox", { name: "Server", exact: true })).toHaveCount(0)
+    } finally { await context.close() }
+})
+
 test("a signed-out visitor gets a composer with no invitation or token, and callback errors survive refresh", async ({ page }) => {
     await page.goto("/work?auth_error=token_exchange")
     await expect(writer(page)).toBeVisible()

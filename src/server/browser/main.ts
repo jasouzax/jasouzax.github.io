@@ -1,3 +1,4 @@
+import { node_mounts, watch_homes } from "../net/mounts.ts"
 import { agent_url } from "../../../shared/protocol/nodes.ts"
 /*
  * Electron entry of the Pi agent: builds the collaborators once and connects them to the Worker.
@@ -49,11 +50,13 @@ export async function start_browser(root = process.cwd()): Promise<void> {
         log,
     })
     const pty = new Pty_Channel({ shim: path.join(assets, "pty_shim.py"), helper: process.env.JAZU_PTY_HELPER, send: (message, to) => link.send(message, to), buffered: () => link.buffered })
-    const agent = new Agent({ link, runner, windows, sites, apis, pty, fs_root: config.fs_root, snapshot: () => take_snapshot(config.fastfetch_structure) })
+    const agent = new Agent({ mounts: () => node_mounts(root, process.env), link, runner, windows, sites, apis, pty, fs_root: config.fs_root, snapshot: () => take_snapshot(config.fastfetch_structure) })
     link.on_message = message => agent.handle(message)
-    let connected!: () => void
-    const ready = new Promise<void>(resolve => { connected = resolve })
-    link.on_open = () => { agent.publish_apis(); connected() }
+    let connected!: () => void, connected_once = false
+    const ready = new Promise<void>((resolve, reject) => { connected = resolve; link.on_refused = message => { if (connected_once) { log(message); app.exit(1) }; reject(new Error(message)) } })
+    const stop_homes = watch_homes(root, process.env, () => agent.publish_apis())
+    app.once("before-quit", stop_homes)
+    link.on_open = () => { connected_once = true; agent.publish_apis(); connected() }
     link.on_close = () => agent.on_link_closed()
     app.on("before-quit", () => { link.stop(); pty.close_all(); void runner.shutdown(); void sites.close_all() })
     link.start()

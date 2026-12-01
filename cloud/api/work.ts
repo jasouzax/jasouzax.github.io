@@ -10,6 +10,7 @@ import { google_picture } from "../../shared/work/profile.ts"
 import { unstored_route } from "./work/recovery.ts"
 import { work_outbox, wake_delivery, work_changed, type Realtime_Actor } from "../room/work.ts"
 import type { Realtime_Namespace } from "../room/bus.ts"
+import { client_files } from "./work/files.ts"
 
 export type Work_Statement = {
     bind(...values: unknown[]): Work_Statement
@@ -18,6 +19,11 @@ export type Work_Statement = {
     run(): Promise<unknown>
 }
 export type Work_Env = {
+    PERSONAL_ORIGIN?: string
+    NODE_ORIGINS?: string
+    ORIGIN_HMAC_SECRET?: string
+    ACCESS_CLIENT_ID?: string
+    ACCESS_CLIENT_SECRET?: string
     HOST_IDENTITY?: string
     HOST_AUTH?: { fetch(request: Request): Promise<Response> }
     SERVER_HUB?: { idFromName(name: string): unknown, get(id: unknown): { fetch(request: Request): Promise<Response> } }
@@ -173,11 +179,15 @@ export async function work_route(request: Request, env: Work_Env, dependencies: 
             return permitted && room.owner_wrap === serialized ? reply({ room: room_info(room) }, 201) : api_error("conversation_exists", "A conversation already exists; refresh the window", 409)
         } catch { return api_error("invalid_request", "Could not start the conversation", 400) }
     }
-    const match = /^\/api\/_\/work\/rooms\/([^/]+)(\/messages|\/bind)?$/.exec(url.pathname)
+    const match = /^\/api\/_\/work\/rooms\/([^/]+)(\/messages|\/bind|\/files)?$/.exec(url.pathname)
     if (!match || !uuid.test(match[1])) return api_error("not_found", "Unknown workspace route", 404)
     const room = await env.DB.prepare("SELECT * FROM work_rooms WHERE id = ?").bind(match[1]).first<Room>()
     const client_access = room && !room.revoked && (room.google_subject ? room.google_subject === session?.subject : Boolean(guest_row && room.guest_id === guest_row.id))
     if (!room || (!owner && !client_access)) return api_error("not_found", "Conversation is unavailable", 404)
+    if (match[2] === "/files") {
+        if (!session || session.passkey_pending || room.revoked || !room.google_subject) return api_error("forbidden", "Sign in and verify your account to access client files", 403)
+        return client_files(request, env, room.google_subject, room.email, dependencies.fetch)
+    }
     if (match[2] === "/bind" && request.method === "POST") {
         if (!session || owner || !guest_row || room.guest_id !== guest_row.id || room.revoked) return api_error("forbidden", "Use the guest's browser to connect this conversation", 403)
         const linked = await env.DB.prepare("UPDATE work_rooms SET google_subject = ?, email = ? WHERE id = ? AND (google_subject IS NULL OR google_subject = ?) AND NOT EXISTS (SELECT 1 FROM work_rooms WHERE google_subject = ? AND id != ? AND revoked = 0 AND owner_wrap IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM unstored_keys WHERE subject = ? AND room_id != ?) RETURNING id").bind(session.subject, session.email, room.id, session.subject, session.subject, room.id, session.subject, room.id).first()

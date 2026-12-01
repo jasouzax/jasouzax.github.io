@@ -1,0 +1,9 @@
+# Node filesystems
+
+The owner's `/server` desk exposes each registered node at `/net/{id}`. Repository nodes publish their active project working trees at `/srv/projects/{id}` and confidential client homes at `/home/{username}`. Logical directories merge node registrations; ambiguous writes require an explicit `/net/{id}` path. Offline nodes keep their identity and fail closed.
+
+Client homes live under the repository node's private state directory, in `client-homes/{random key}/home`. The Work room authenticates every file operation using the browser session, same-origin checks and CSRF. The Worker sends a body-bound HMAC command to the pinned repository node; browser cookies and Google credentials never cross this transport. Clients receive only their own virtual root, while the owner can open the same files from Work or the server desk. Guest conversations do not provision a home. Passkey-pending sessions cannot open files.
+
+The first operation pins a home to its node. Changing the deployment's primary node never relocates existing data. Email-derived shell labels remain stable for that home, while its Google subject determines authorization. The node confines paths and symbolic links, limits individual files to 32 MiB and each client home to 128 MiB, and reserves free disk space. File-manager reads and writes use the existing chunked filesystem protocol.
+
+Account deletion atomically removes the cloud placement and records a durable erasure request. If the node is offline, the request remains until a successful acknowledgement. Node reconnects and uncached server-status requests retry pending deletions, rotating failed targets so an offline node cannot starve another node's deletions. The node records a random-key tombstone before removing data, so an in-flight request cannot recreate a deleted home. A later account registration receives a fresh home key.
