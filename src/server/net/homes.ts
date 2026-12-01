@@ -51,7 +51,7 @@ export async function client_home(base: string, home: Home, operation: Fs_Reques
         if (!record) await writeFile(join(directory, "identity.json"), JSON.stringify(home), { flag: "wx", mode: 0o600 })
         if (!operation || typeof operation !== "object" || !["stat", "list", "read", "write", "mkdir", "remove", "rename", "copy"].includes(operation.op)) throw new Fs_Error("EINVAL", "Invalid filesystem operation")
         const native = (value: unknown): string => {
-            if (typeof value !== "string" || !value.startsWith("/") || value.length > 2048 || /[\\\0:]/.test(value) || value.split("/").some(part => part === "." || part === ".." || /[. ]$/.test(part))) throw new Fs_Error("EACCES", "Invalid client path")
+            if (typeof value !== "string" || !value.startsWith("/") || value.length > 2048 || /[\\\0:<>"|?*]/.test(value) || value.split("/").some(part => part === "." || part === ".." || /[. ]$/.test(part) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9]|conin\$|conout\$)(?:\.|$)/i.test(part))) throw new Fs_Error("EACCES", "Invalid client path")
             return resolve(root, `.${value}`)
         }
         const path = native(operation.path)
