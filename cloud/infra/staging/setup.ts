@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { build } from "esbuild"
 import { clone_origins } from "../../../shared/content/pipeline.ts"
 import { load_project_declarations } from "../../../shared/content/catalog.ts"
+import { inspect_object_migrations } from "../../../src/action/cloud/object_migrations.ts"
 
 const directory = dirname(fileURLToPath(import.meta.url))
 const root = resolve(directory, "../../..")
@@ -48,6 +49,11 @@ async function main(): Promise<void> {
     const bundle = await prepare_staging()
     if (action === "prepare") return console.log("Staging Worker bundled; infrastructure unchanged.")
     const env = staging_environment(process.env, bundle)
+    if (["plan", "apply"].includes(action) && env.TF_VAR_object_migration_enabled === undefined) {
+        const migration = await inspect_object_migrations(env.TF_VAR_account_id || "", env.TF_VAR_staging_worker_name || "jazu_staging_router", env.CLOUDFLARE_API_TOKEN || "")
+        env.TF_VAR_object_migration_enabled = String(migration !== null)
+        if (migration) env.TF_VAR_object_migrations = JSON.stringify(migration)
+    }
     env.TF_VAR_project_clone_origins = JSON.stringify(clone_origins(load_project_declarations(root)))
     const run = (args: string[]) => {
         const result = spawnSync(env.TERRAFORM_BIN ?? "terraform", args, { cwd: directory, env, stdio: "inherit", windowsHide: true })

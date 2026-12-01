@@ -30,6 +30,7 @@ export async function cloud_command(root: string, flags: flags): Promise<void> {
         process.env.TF_VAR_r2_access_key_id ||= process.env.R2_ACCESS_KEY_ID || discovered.token_id
         process.env.TF_VAR_r2_secret_access_key ||= process.env.R2_SECRET_ACCESS_KEY || createHash("sha256").update(process.env.CLOUDFLARE_API_TOKEN!).digest("hex")
         stamps = await deployed_stamps(config, process.env)
+        if ((flags.plan || flags.force || revision! > stamps.revision) && process.env.TF_VAR_object_migrations === undefined) process.env.TF_VAR_object_migrations = JSON.stringify(discovered.object_migrations)
         if (flags.plan || flags.force || revision! > stamps.revision) state = await inspect_state(root, config, process.env, { plan: Boolean(flags.plan), deployed: stamps.revision > 0 || stamps.published > 0 })
         if (!flags.plan && (flags.force || revision! > stamps.revision)) await cloud_preflight(root, config, process.env)
     }

@@ -54,6 +54,10 @@ run "preserve_owner_identity_and_database_defaults" {
     condition     = cloudflare_d1_database.work.read_replication.mode == "disabled"
     error_message = "The existing staging database replication mode must be explicit."
   }
+  assert {
+    condition     = cloudflare_workers_script.router.bindings_inherit == "strict"
+    error_message = "Missing inherited bindings must fail the upload rather than silently disappear."
+  }
 }
 
 variables {
@@ -77,8 +81,8 @@ run "staging_resources_and_routing" {
     error_message = "Bind the staging realtime and server Durable Object classes."
   }
   assert {
-    condition     = cloudflare_workers_script.router.migrations.old_tag == "realtime-v1" && cloudflare_workers_script.router.migrations.new_tag == "server-v1" && contains(cloudflare_workers_script.router.migrations.new_sqlite_classes, "Server_Hub")
-    error_message = "Add the server hub class in a migration that follows the already applied realtime-v1 tag."
+    condition     = cloudflare_workers_script.router.migrations.old_tag == null && cloudflare_workers_script.router.migrations.new_tag == "server-v1" && toset(cloudflare_workers_script.router.migrations.new_sqlite_classes) == toset(["Realtime_Hub", "Server_Hub"])
+    error_message = "A fresh staging Worker creates both transports without assuming an earlier migration."
   }
 
   assert {
@@ -114,11 +118,20 @@ run "staging_resources_and_routing" {
     error_message = "The Worker needs the XML-derived public clone origins for provider-first reads."
   }
   assert {
-    condition     = toset([for binding in cloudflare_workers_script.router.bindings : binding.name if binding.type == "secret_text"]) == toset(["ORIGIN_HMAC_SECRET", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET", "GOOGLE_CLIENT_SECRET", "WORK_FALLBACK_KEY", "VAPID_PRIVATE_KEY", "SERVER_AGENT_SECRET"])
+    condition     = toset([for binding in cloudflare_workers_script.router.bindings : binding.name if binding.type == "secret_text"]) == toset(["ORIGIN_HMAC_SECRET", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET", "GOOGLE_CLIENT_SECRET", "GOOGLE_ADMIN_SUB", "OWNER_CLAIM_HASH", "WORK_FALLBACK_KEY", "VAPID_PRIVATE_KEY", "SERVER_AGENT_SECRET"])
     error_message = "Provision personal-origin and Work secrets with the Worker."
   }
   assert {
     condition     = cloudflare_d1_database.work.name == "jazu-staging-work" && one([for binding in cloudflare_workers_script.router.bindings : binding.id if binding.name == "DB"]) == cloudflare_d1_database.work.id
     error_message = "Work must use a separate staging D1 database."
+  }
+}
+
+
+run "fresh_staging_has_both_transports" {
+  command = plan
+  assert {
+    condition     = toset(cloudflare_workers_script.router.migrations.new_sqlite_classes) == toset(["Realtime_Hub", "Server_Hub"])
+    error_message = "A clean staging Worker needs both SQLite transports."
   }
 }
