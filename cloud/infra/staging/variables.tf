@@ -7,7 +7,7 @@ variable "inherited_secret_names" {
   default     = []
   description = "Existing Worker secrets to inherit unchanged when their values are unavailable locally. Confirm each exists before applying."
   validation {
-    condition = length(setsubtract(var.inherited_secret_names, toset(["ORIGIN_HMAC_SECRET", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET", "GOOGLE_CLIENT_SECRET", "WORK_FALLBACK_KEY", "VAPID_PRIVATE_KEY", "SERVER_AGENT_SECRET", "AUTH_JWT_SECRET"]))) == 0
+    condition = length(setsubtract(var.inherited_secret_names, toset(["ORIGIN_HMAC_SECRET", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET", "GOOGLE_CLIENT_SECRET", "GOOGLE_ADMIN_SUB", "OWNER_CLAIM_HASH", "WORK_FALLBACK_KEY", "VAPID_PRIVATE_KEY", "SERVER_AGENT_SECRET", "AUTH_JWT_SECRET"]))) == 0
     error_message = "Only known secret bindings may be inherited."
   }
 }
