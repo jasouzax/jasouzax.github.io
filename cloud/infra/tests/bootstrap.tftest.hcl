@@ -94,3 +94,13 @@ run "existing_access_needs_resource_identity" {
   }
   expect_failures = [cloudflare_zero_trust_access_policy.node[0]]
 }
+
+
+run "normal_updates_preserve_existing_namespaces" {
+  command = plan
+  variables { object_migrations = null }
+  assert {
+    condition     = cloudflare_workers_script.router.migrations == null
+    error_message = "A routine code update must not replay namespace creation."
+  }
+}

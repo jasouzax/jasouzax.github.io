@@ -4,6 +4,7 @@ import { parseEnv } from "node:util"
 import { createECDH, createHash, generateKeyPairSync, randomBytes } from "node:crypto"
 import { join } from "node:path"
 import type { site_config } from "../../../shared/config.ts"
+import { inspect_object_migrations, type Object_Migration } from "./object_migrations.ts"
 import { permission_problems } from "./permissions.ts"
 
 class provider_error extends Error {
@@ -32,7 +33,7 @@ function append_generated(file: string, values: Record<string, string>, env: Nod
     return added
 }
 
-export async function cloud_preflight(root: string, config: site_config, env: NodeJS.ProcessEnv = process.env, request: typeof fetch = fetch, options: { persist?: boolean } = {}): Promise<{ account: string, zone: string, token_id: string, access_service_token_id?: string }> {
+export async function cloud_preflight(root: string, config: site_config, env: NodeJS.ProcessEnv = process.env, request: typeof fetch = fetch, options: { persist?: boolean } = {}): Promise<{ account: string, zone: string, token_id: string, access_service_token_id?: string, object_migrations: Object_Migration | null }> {
     const required = ["CLOUDFLARE_API_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]
     const problems = required.filter(name => !env[name]?.trim()).map(name => `missing ${name}`)
     const origin_secret = env.ORIGIN_HMAC_SECRET || env.TF_VAR_origin_hmac_secret
@@ -116,6 +117,9 @@ export async function cloud_preflight(root: string, config: site_config, env: No
             else access_service_token_id = matches[0].id
         } catch (error) { permission_errors.push(error instanceof Error ? error.message : "Cloud preflight: Access service token lookup failed") }
     }
+    let object_migrations: Object_Migration | null = null
+    if (config.deploy?.worker_name) try { object_migrations = await inspect_object_migrations(account, config.deploy.worker_name, env.CLOUDFLARE_API_TOKEN!, request) }
+    catch (error) { permission_errors.push(error instanceof Error ? error.message : "Cloud preflight: Durable Object metadata inspection failed") }
     if (permission_errors.length) throw new Error(permission_errors.join("\n"))
     const absent = [!jwt && "AUTH_JWT_SECRET", !vapid_private && "VAPID_PRIVATE_KEY", !env.ORIGIN_HMAC_SECRET && !env.TF_VAR_origin_hmac_secret && "ORIGIN_HMAC_SECRET", !env.SERVER_AGENT_SECRET && !env.TF_VAR_server_agent_secret && "SERVER_AGENT_SECRET", !env.WORK_FALLBACK_KEY && !env.TF_VAR_work_fallback_key && "WORK_FALLBACK_KEY"].filter((name): name is string => Boolean(name))
     let deployed: string[] = []
@@ -134,7 +138,7 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     }
     if (options.persist === false) {
         console.log("Cloud preflight passed token, account, zone, service reads and scoped write-policy checks. Configuration and infrastructure unchanged; Google consent is not exercised.")
-        return { account, zone: zones[0].id, token_id: token.id, ...(access_service_token_id ? { access_service_token_id } : {}) }
+        return { account, zone: zones[0].id, token_id: token.id, object_migrations, ...(access_service_token_id ? { access_service_token_id } : {}) }
     }
     const generated: Record<string, string> = { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_ZONE_ID: zones[0].id, VAPID_SUBJECT: `mailto:${config.owner.email}`, AUTH_JWT_SECRET: jwt || randomBytes(32).toString("base64url") }
     for (const [name, alias] of [["ORIGIN_HMAC_SECRET", "origin_hmac_secret"], ["SERVER_AGENT_SECRET", "server_agent_secret"], ["WORK_FALLBACK_KEY", "work_fallback_key"]]) generated[name] = env[name] || env[`TF_VAR_${alias}`] || randomBytes(32).toString("base64url")
@@ -152,5 +156,5 @@ export async function cloud_preflight(root: string, config: site_config, env: No
     persist_generated(root, generated, env)
     env.TF_VAR_account_id ||= account; env.TF_VAR_zone_id ||= zones[0].id
     console.log("Cloud preflight passed account, zone, service reads and scoped write-policy checks.")
-    return { account, zone: zones[0].id, token_id: token.id, ...(access_service_token_id ? { access_service_token_id } : {}) }
+    return { account, zone: zones[0].id, token_id: token.id, object_migrations, ...(access_service_token_id ? { access_service_token_id } : {}) }
 }
