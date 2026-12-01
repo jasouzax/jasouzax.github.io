@@ -168,6 +168,29 @@ test("retrying an already fetched source tip reports the actual container replac
     }finally{if(saved.agent===undefined)delete process.env.SERVER_AGENT_SECRET;else process.env.SERVER_AGENT_SECRET=saved.agent;if(saved.origin===undefined)delete process.env.ORIGIN_HMAC_SECRET;else process.env.ORIGIN_HMAC_SECRET=saved.origin;f.close()}
 })
 
+test("container packaging excludes untracked source-side private files",async()=>{
+    const f=fixture(),h=container_fixture(f,undefined),saved={agent:process.env.SERVER_AGENT_SECRET,origin:process.env.ORIGIN_HMAC_SECRET}
+    process.env.SERVER_AGENT_SECRET="a".repeat(40);process.env.ORIGIN_HMAC_SECRET="b".repeat(40)
+    mkdirSync(join(f.local,"shared"));writeFileSync(join(f.local,"shared/private-setting.json"),"synthetic private setting")
+    let verified=false
+    const run:Command=async(file,args,cwd,env)=>{if(file==="docker"&&args[0]==="build"){assert(!existsSync(join(args.at(-1)!,"shared/private-setting.json")));verified=true}return h.run(file,args,cwd,env)}
+    try{
+        await manage_node({node:h.node,operation:"update"},run,{directory:f.local,minimum_mib:0,wait:async()=>{}})
+        assert(verified);assert.equal(readFileSync(join(f.local,"shared/private-setting.json"),"utf8"),"synthetic private setting")
+    }finally{if(saved.agent===undefined)delete process.env.SERVER_AGENT_SECRET;else process.env.SERVER_AGENT_SECRET=saved.agent;if(saved.origin===undefined)delete process.env.ORIGIN_HMAC_SECRET;else process.env.ORIGIN_HMAC_SECRET=saved.origin;f.close()}
+})
+
+test("concurrent source edits stop image packaging and retain the user's edit",async()=>{
+    const f=fixture(),h=container_fixture(f,undefined),saved={agent:process.env.SERVER_AGENT_SECRET,origin:process.env.ORIGIN_HMAC_SECRET}
+    process.env.SERVER_AGENT_SECRET="a".repeat(40);process.env.ORIGIN_HMAC_SECRET="b".repeat(40)
+    const run:Command=async(file,args,cwd,env)=>{const result=await h.run(file,args,cwd,env);if(file==="git"&&args[0]==="merge")writeFileSync(join(f.local,"shared/entry.ts"),"concurrent source edit");return result}
+    try{
+        await assert.rejects(manage_node({node:h.node,operation:"update"},run,{directory:f.local,minimum_mib:0}),/Committed source changed during container packaging/)
+        assert(!h.calls.some(call=>call[1]==="build"||call[1]==="stop"))
+        assert.equal(readFileSync(join(f.local,"shared/entry.ts"),"utf8"),"concurrent source edit")
+    }finally{if(saved.agent===undefined)delete process.env.SERVER_AGENT_SECRET;else process.env.SERVER_AGENT_SECRET=saved.agent;if(saved.origin===undefined)delete process.env.ORIGIN_HMAC_SECRET;else process.env.ORIGIN_HMAC_SECRET=saved.origin;f.close()}
+})
+
 test("unsupported kernel memory limits refuse a container update before fetching or changing services",async()=>{
     const f=fixture(),h=container_fixture(f,undefined),saved={agent:process.env.SERVER_AGENT_SECRET,origin:process.env.ORIGIN_HMAC_SECRET}
     process.env.SERVER_AGENT_SECRET="a".repeat(40);process.env.ORIGIN_HMAC_SECRET="b".repeat(40)
