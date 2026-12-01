@@ -19,7 +19,7 @@
     "compare": "node src/tools/compare_css.ts",
     "watch": "node src/main.ts make watch",
     "clean": "node --import tsx src/tools/main.ts clean",
-    "test": "node --import tsx --test tests/**/*.test.ts",
+    "test": "node --import tsx --test --test-concurrency=2 tests/**/*.test.ts",
     "test:desk:browser": "playwright test --config tests/desk_browser.config.ts",
     "test:work:browser": "npm run build && playwright test --config tests/work_browser.config.ts",
     "test:loading:browser": "playwright test --config tests/loading_browser.config.ts",
