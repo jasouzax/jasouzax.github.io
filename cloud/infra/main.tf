@@ -85,10 +85,7 @@ resource "cloudflare_workers_script" "router" {
   content            = file(var.worker_bundle)
   compatibility_date = var.compatibility_date
   # A clean account needs both cloud transports on the first Worker deployment.
-  migrations = {
-    new_tag            = "server-v1"
-    new_sqlite_classes = ["Realtime_Hub", "Server_Hub"]
-  }
+  migrations = var.object_migrations
 
   bindings = concat(local.plain_bindings, local.resource_bindings, local.secret_bindings)
 }

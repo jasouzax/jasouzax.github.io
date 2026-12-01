@@ -7,7 +7,7 @@ variable "inherited_secret_names" {
   default     = []
   description = "Existing Worker secrets to inherit unchanged when their values are unavailable locally. Confirm each exists before applying."
   validation {
-    condition = length(setsubtract(var.inherited_secret_names, toset(["ORIGIN_HMAC_SECRET", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET", "GOOGLE_CLIENT_SECRET", "WORK_FALLBACK_KEY", "VAPID_PRIVATE_KEY", "SERVER_AGENT_SECRET", "AUTH_JWT_SECRET"]))) == 0
+    condition     = length(setsubtract(var.inherited_secret_names, toset(["ORIGIN_HMAC_SECRET", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET", "GOOGLE_CLIENT_SECRET", "GOOGLE_ADMIN_SUB", "OWNER_CLAIM_HASH", "WORK_FALLBACK_KEY", "VAPID_PRIVATE_KEY", "SERVER_AGENT_SECRET", "AUTH_JWT_SECRET"]))) == 0
     error_message = "Only known secret bindings may be inherited."
   }
 }
@@ -25,6 +25,12 @@ variable "object_migration_enabled" {
   type        = bool
   default     = true
   description = "Apply the initial realtime-v1 to server-v1 class migration. Set false after it has been applied; never replay it."
+}
+
+variable "object_migrations" {
+  type        = object({ old_tag = optional(string), new_tag = string, new_sqlite_classes = list(string) })
+  default     = { new_tag = "server-v1", new_sqlite_classes = ["Realtime_Hub", "Server_Hub"] }
+  description = "Discovered by setup.ts; existing namespaces are never recreated by routine updates."
 }
 
 variable "staging_domain" {
@@ -116,8 +122,8 @@ variable "google_client_secret" {
 
 variable "google_admin_sub" {
   sensitive = true
-  type    = string
-  default = ""
+  type      = string
+  default   = ""
 }
 
 variable "work_migrations_enabled" {
@@ -172,7 +178,7 @@ variable "server_agent_secret" {
 
 
 variable "owner_claim_hash" {
-  type = string
+  type      = string
   sensitive = true
-  default = ""
+  default   = ""
 }

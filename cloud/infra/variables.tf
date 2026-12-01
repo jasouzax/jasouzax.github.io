@@ -124,6 +124,13 @@ variable "migrations_enabled" {
   description = "Disable only for isolated infrastructure tests; normal deployments apply D1 migrations."
 }
 
+variable "object_migrations" {
+  type        = object({ old_tag = optional(string), new_tag = string, new_sqlite_classes = list(string) })
+  default     = { new_tag = "server-v1", new_sqlite_classes = ["Realtime_Hub", "Server_Hub"] }
+  nullable    = true
+  description = "The cloud action creates only missing namespaces; null preserves existing ones."
+}
+
 variable "public_projects" {
   type        = string
   description = "JSON array of public project ids."
