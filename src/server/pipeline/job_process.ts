@@ -6,14 +6,14 @@
  */
 import { execFile, execFileSync, spawn } from "node:child_process"
 import { createHash } from "node:crypto"
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import type { Server_Config } from "../config/repositories.ts"
 import { repository_path, project_branches } from "../config/repositories.ts"
 import { child_environment, run_command } from "./process.ts"
 import type { Log, Run_Record } from "./pipeline.ts"
 import type { Job } from "./queue.ts"
-import { link_runtime_dependencies, runtime_dependencies_linked } from "./dependencies.ts"
+import { detach_runtime_dependencies, link_runtime_dependencies } from "./dependencies.ts"
 
 function git(cwd: string, args: string[], log: Log): Promise<void> {
     return new Promise((resolve, reject) => execFile("git", args, { cwd, windowsHide: true, timeout: 120000, maxBuffer: 1024 * 1024 }, (error, stdout, stderr) => {
@@ -61,7 +61,7 @@ async function stage_engine(config: Server_Config, commit: string, log: Log): Pr
         const hash = createHash("sha256").update(readFileSync(lock)).digest("hex")
         const marker = join(dir, "node_modules/.jazu_runtime_lock")
         // Revalidate shared installations on every invocation. Never run npm against a shared link.
-        if (runtime_dependencies_linked(dir)) unlinkSync(join(dir, "node_modules"))
+        detach_runtime_dependencies(dir)
         if (link_runtime_dependencies(dir)) log("[runtime] using matching read-only packaged dependencies\n")
         else if (!existsSync(marker) || readFileSync(marker, "utf8") !== hash) {
             const output = await run_command({ name: "Runtime dependencies", command: "npm", args: ["ci", "--no-audit", "--no-fund"], timeout_ms: 600000 }, dir, child_environment(config), log)

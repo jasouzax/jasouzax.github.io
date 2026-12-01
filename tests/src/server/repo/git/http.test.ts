@@ -6,7 +6,7 @@ import { repository_route } from "../../../../../cloud/repo/front.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { execFile, execFileSync } from "node:child_process"
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, symlinkSync } from "node:fs"
 import { createServer } from "node:http"
 import type { Server } from "node:http"
 import { once } from "node:events"
@@ -403,18 +403,21 @@ test("pipeline restores ignored build inputs and advances a feature checkout fro
     try {
         git(p.f.config.site.dir, "checkout", "-q", "-b", "feature/personal-server")
         p.f.config.site.checkout_branch = "feature/personal-server"
-        mkdirSync(join(p.f.config.site.dir, "build/busybox"), { recursive: true })
-        writeFileSync(join(p.f.config.site.dir, "build/busybox/example.wasm"), "artifact")
+        const programs = join(p.f.config.state_dir, "test-programs")
+        mkdirSync(join(programs, "busybox"), { recursive: true })
+        writeFileSync(join(programs, "busybox/example.wasm"), "artifact")
+        symlinkSync(programs, join(p.f.config.site.dir, "build"), process.platform === "win32" ? "junction" : "dir")
         mkdirSync(join(p.f.config.site.dir, "content/media"), { recursive: true })
         writeFileSync(join(p.f.config.site.dir, "content/media/example.png"), "public media")
         // These inputs are untracked in this fixture, as they are ignored in the real checkout.
         const steps = p.steps()
-        steps.ci[0] = { name: "build inputs", command: process.execPath, args: ["-e", `const fs = require('fs'); for (const f of ['build/busybox/example.wasm', 'content/media/example.png']) if (!fs.existsSync(f)) process.exit(1)`] }
+        steps.ci[0] = { name: "build inputs", command: process.execPath, args: ["-e", `const fs = require('fs'); for (const f of ['build/busybox/example.wasm', 'content/media/example.png']) if (!fs.existsSync(f)) process.exit(1);if(fs.lstatSync('build').isSymbolicLink())process.exit(2);fs.writeFileSync('build/busybox/example.wasm','CI private output')`] }
         const commit = p.push_commit("feat: asset-backed build")
         const { record, log } = await execute(p, commit, steps)
         assert.equal(record.state, "passed", log)
         assert.equal(git(p.f.config.site.dir, "branch", "--show-current"), "feature/personal-server")
         assert.equal(git(p.f.config.site.dir, "rev-parse", "HEAD"), commit)
+        assert.equal(readFileSync(join(programs, "busybox/example.wasm"), "utf8"), "artifact", "CI cannot mutate the packaged inputs through its copied build tree")
     } finally { p.cleanup() }
 })
 
