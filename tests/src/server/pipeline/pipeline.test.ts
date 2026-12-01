@@ -129,6 +129,7 @@ test("multiple upstreams bootstrap empty hubs and run XML pipelines with isolate
             assert.equal(result.state, "passed", result.message ?? "pipeline did not pass")
             assert.deepEqual(result.steps.map(step => step.name), ["ci", "upstream sync", "build", "deploy"])
             const view = project_view(f.config, id)
+            assert(!existsSync(join(view.work_state_dir ?? view.state_dir, "ci", view.site.project)), "CI clones are released before retaining build output")
             const deployment = JSON.parse(readFileSync(join(view.site.dir, "deployment.json"), "utf8"))
             assert.deepEqual(deployment, { commit: f.remotes[id].commit, project: id })
             assert.equal(read_sync_state(view)?.commit, f.remotes[id].commit)
@@ -182,6 +183,7 @@ test("failed project CI keeps the existing working copy and static mirror on the
         assert.equal(git(view.site.dir, "rev-parse", "HEAD"), remote.commit)
         assert(readFileSync(join(f.config.state_dir, "mirror/projects/alpha.git/info/refs"), "utf8").includes(remote.commit))
         assert(!result.steps.some(step => step.name === "deploy" || step.name === "upstream sync"))
+        assert(!existsSync(join(view.work_state_dir ?? view.state_dir, "ci", view.site.project)), "failed CI leaves its durable record, not a generated clone")
     } finally { f.cleanup() }
 })
 

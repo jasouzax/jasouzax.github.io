@@ -6,8 +6,8 @@
  */
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
-import { dirname, join } from "node:path"
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, rmSync } from "node:fs"
+import { dirname, join, resolve, relative, isAbsolute } from "node:path"
 import type { Job } from "./queue.ts"
 import { mirror_dir, refresh_mirror, refresh_mirrors } from "../repo/git/mirror.ts"
 import type { Mirror_Result } from "../repo/git/mirror.ts"
@@ -129,14 +129,22 @@ function read_last_green(config: Server_Config): string | undefined {
 async function run_ci(config: Server_Config, commit: string, steps: Pipeline_Steps, log: Log, record: Run_Record): Promise<boolean> {
     const env = child_environment(config)
     const dir = checkout_for_ci(config, commit, env, log)
-    if (!await ensure_dependencies(dir, steps, env, log, record)) return false
-    for (const step of steps.ci) {
-        const { result } = await run_command(expand_command(step, config, commit), dir, env, log)
-        record.steps.push(result)
-        if (!result.ok && !step.continue) return false
+    try {
+        if (!await ensure_dependencies(dir, steps, env, log, record)) return false
+        for (const step of steps.ci) {
+            const { result } = await run_command(expand_command(step, config, commit), dir, env, log)
+            record.steps.push(result)
+            if (!result.ok && !step.continue) return false
+        }
+        writeFileSync(last_green_file(config), JSON.stringify({ commit, at: new Date().toISOString() }))
+        return true
+    } finally {
+        // CI results and logs live in the durable run record; the clone and its installs are disposable.
+        // Release them before build/publication so small nodes never retain two complete build trees.
+        const base = resolve(config.work_state_dir ?? config.state_dir, "ci"), target = resolve(dir), child = relative(base, target)
+        if (!child || isAbsolute(child) || child === ".." || child.startsWith("../") || child.startsWith("..\\")) throw new Error("CI cleanup escaped its managed directory")
+        rmSync(target, { recursive: true, force: true, maxRetries: 3 })
     }
-    writeFileSync(last_green_file(config), JSON.stringify({ commit, at: new Date().toISOString() }))
-    return true
 }
 
 async function run_cd(config: Server_Config, job: Job, steps: Pipeline_Steps, server_env: NodeJS.ProcessEnv, log: Log, record: Run_Record): Promise<void> {
