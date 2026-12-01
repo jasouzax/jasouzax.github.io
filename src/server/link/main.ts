@@ -1,4 +1,4 @@
-import { node_mounts } from "../net/mounts.ts"
+import { node_mounts, watch_homes } from "../net/mounts.ts"
 import { agent_url } from "../../../shared/protocol/nodes.ts"
 /* The always-on Worker/file/terminal channels do not depend on Electron or a display. */
 import { EventEmitter } from "node:events"
@@ -36,10 +36,11 @@ export function start_channels(root: string, env: NodeJS.ProcessEnv, open: Open_
     const link = new Hub_Link({ url: agent_url(config.origin, env), sign: url => sign_upgrade(config.secret, url), open, app: "jazu", platform: `${process.platform}-${process.arch}`, log: line => console.log(`[node] ${line}`) })
     const pty = new Pty_Channel({ shim: fileURLToPath(new URL("../assets/pty_shim.py", import.meta.url)), helper: env.JAZU_PTY_HELPER, send: (message, to) => link.send(message, to), buffered: () => link.buffered })
     const agent = new Agent({ mounts: () => node_mounts(root, env), link, runner, windows, sites, apis, pty, fs_root: config.fs_root, snapshot: () => take_snapshot(config.fastfetch_structure), browser: false })
+    const stop_homes = watch_homes(root, env, () => agent.publish_apis())
     let connected!: () => void
     const ready = new Promise<void>(resolve => { connected = resolve })
     const failure = new Promise<void>((_resolve, reject) => { link.on_refused = message => reject(new Error(message)) })
     link.on_message = message => agent.handle(message); link.on_open = () => { agent.publish_apis(); connected() }; link.on_close = () => agent.on_link_closed()
     link.start()
-    return { ready, failure, close() { link.stop(); pty.close_all(); void runner.shutdown() } }
+    return { ready, failure, close() { stop_homes(); link.stop(); pty.close_all(); void runner.shutdown() } }
 }

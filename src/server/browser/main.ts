@@ -1,4 +1,4 @@
-import { node_mounts } from "../net/mounts.ts"
+import { node_mounts, watch_homes } from "../net/mounts.ts"
 import { agent_url } from "../../../shared/protocol/nodes.ts"
 /*
  * Electron entry of the Pi agent: builds the collaborators once and connects them to the Worker.
@@ -54,6 +54,8 @@ export async function start_browser(root = process.cwd()): Promise<void> {
     link.on_message = message => agent.handle(message)
     let connected!: () => void, connected_once = false
     const ready = new Promise<void>((resolve, reject) => { connected = resolve; link.on_refused = message => { if (connected_once) { log(message); app.exit(1) }; reject(new Error(message)) } })
+    const stop_homes = watch_homes(root, process.env, () => agent.publish_apis())
+    app.once("before-quit", stop_homes)
     link.on_open = () => { connected_once = true; agent.publish_apis(); connected() }
     link.on_close = () => agent.on_link_closed()
     app.on("before-quit", () => { link.stop(); pty.close_all(); void runner.shutdown(); void sites.close_all() })
