@@ -1,4 +1,5 @@
 import { registration, node_id } from "../../shared/protocol/nodes.ts"
+import { roles as role_definitions } from "../../shared/protocol/role.ts"
 /*
  * Server_Hub: the one Durable Object ("main") between the Pi agent and the owner's pages.
  *
@@ -19,10 +20,13 @@ import type { Api_Answer, Api_Info, Public_Status } from "../../shared/protocol/
 import { api_error } from "../security/headers.ts"
 import { Rate_Limit } from "./limits.ts"
 import { Public_Renderer, type Render_Env } from "../render/status.ts"
+import { erase_client_homes } from "../api/work/files.ts"
+import type { Work_Env } from "../api/work.ts"
 
 type Attachment = { platform?: string, tab?: string, peer?: string, watching?: boolean, subject?: string, session?: string, node?: string, roles?: string[], registration?: string, mounts_revision?: string, apis?: Api_Info[] }
 type Socket = WebSocket & { serializeAttachment(value: unknown): void, deserializeAttachment(): Attachment | null }
 type State = {
+    waitUntil?(promise: Promise<unknown>): void
     acceptWebSocket(ws: WebSocket, tags?: string[]): void
     getWebSockets(tag?: string): Socket[]
     setWebSocketAutoResponse(value: unknown): void
@@ -56,7 +60,7 @@ export class Server_Hub {
     readonly #limit = new Rate_Limit({ per_key: 30, total: 300 })
     readonly #renderer: Public_Renderer
 
-    constructor(private ctx: State, env: Render_Env, private deps: Hub_Deps = {}) {
+    constructor(private ctx: State, private env: Render_Env & Work_Env, private deps: Hub_Deps = {}) {
         this.#renderer = new Public_Renderer(ctx.storage, env, fetch, deps.now)
         const Pair = (globalThis as { WebSocketRequestResponsePair?: new (request: string, response: string) => unknown }).WebSocketRequestResponsePair
         if (Pair) this.ctx.setWebSocketAutoResponse(new Pair("ping", "pong"))
@@ -68,6 +72,7 @@ export class Server_Hub {
         await this.#hydrate()
         const path = new URL(request.url).pathname
         const role = request.headers.get("x-jazu-role")
+        if (this.env.DB && this.ctx.waitUntil && (path === "/connect-agent" && role === "agent" || path === "/status" && role === "worker")) this.ctx.waitUntil(erase_client_homes(this.env).catch(() => {}))
         if (path === "/render/server" && request.method === "GET" && role === "worker") {
             const rendered = await this.#renderer.render()
             return rendered ? Response.json(rendered) : api_error("origin_unavailable", "Public server snapshot unavailable", 503)
@@ -116,8 +121,10 @@ export class Server_Hub {
         if (this.#agents().length >= 32) return api_error("too_many", "Too many registered nodes", 429)
         const duplicate = this.#agent(node.id)
         if (duplicate) return api_error("node_conflict", `Node ${node.id} is already connected`, 409)
-        const holder = node.roles.includes("people") && this.#agents().find(ws => ws.deserializeAttachment()?.roles?.includes("people"))
-        if (holder) return api_error("role_conflict", `Exclusive role people is held by node ${this.#identity(holder)}`, 409)
+        for (const role of role_definitions.filter(role => role.kind === "exclusive" && node.roles.includes(role.name))) {
+            const holder = this.#agents().find(ws => ws.deserializeAttachment()?.roles?.includes(role.name))
+            if (holder) return api_error("role_conflict", `Exclusive role ${role.name} is held by node ${this.#identity(holder)}`, 409)
+        }
         const { client, server } = this.#upgrade()
         ;(server as Socket).serializeAttachment({ node: node.id, roles: node.roles, registration: crypto.randomUUID() })
         this.ctx.acceptWebSocket(server, ["agent"])
@@ -253,7 +260,7 @@ export class Server_Hub {
     async #set_mounts(ws: Socket, value: unknown): Promise<void> {
         const metadata = ws.deserializeAttachment()
         if (!metadata?.registration || !metadata.roles?.includes("repo")) return
-        if (!value || typeof value !== "object" || Array.isArray(value) || JSON.stringify(value).length > 96000 || Object.entries(value).some(([key, path]) => !/^\/srv\/projects\/[a-z0-9][a-z0-9-]{0,62}$/.test(key) || typeof path !== "string" || path.length > 2048 || !/^(\/|[A-Za-z]:[\\\\/])/.test(path) || /[\0\r\n]/.test(path))) {
+        if (!value || typeof value !== "object" || Array.isArray(value) || JSON.stringify(value).length > 96000 || Object.entries(value).some(([key, path]) => !/^\/(?:srv\/projects\/[a-z0-9][a-z0-9-]{0,62}|home\/[a-z0-9_-]{1,32}_[a-f0-9]{10})$/.test(key) || typeof path !== "string" || path.length > 2048 || !/^(\/|[A-Za-z]:[\\\\/])/.test(path) || /[\0\r\n]/.test(path))) {
             send(ws, JSON.stringify({ t: "registration_error", message: "Invalid or oversized logical mount registration" })); return
         }
         const key = `node-mounts:${metadata.registration}`

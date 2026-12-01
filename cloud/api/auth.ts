@@ -11,6 +11,7 @@ import { google_access, save_google_grant } from "./auth/google.ts"
 import { google_picture } from "../../shared/work/profile.ts"
 import { realtime_revoke } from "../room/bus.ts"
 import { work_changed } from "../room/work.ts"
+import { erase_client_homes } from "./work/files.ts"
 
 import { session_route } from "./session.ts"
 import { session_cookie, session_lifetime as month, cookie, read_cookie } from "./auth/cookies.ts"
@@ -103,6 +104,8 @@ export async function auth_route(request: Request, env: Work_Env, dependencies: 
         const linked_rooms = env.REALTIME ? (await env.DB.prepare("SELECT id FROM work_rooms WHERE google_subject = ? AND owner_wrap IS NOT NULL").bind(session.subject).all<{ id: string }>()).results : []
         // Revoke every device and linked conversation while preserving the other participant's encrypted history.
         await env.DB.batch([
+            env.DB.prepare("INSERT OR IGNORE INTO work_home_erasures (home_key, username, node_id) SELECT home_key, username, node_id FROM work_homes WHERE subject_hash = ?").bind(await auth_hash(session.subject)),
+            env.DB.prepare("DELETE FROM work_homes WHERE subject_hash = ?").bind(await auth_hash(session.subject)),
             env.DB.prepare("DELETE FROM auth_passkey_challenges WHERE session_hash IN (SELECT token_hash FROM auth_sessions WHERE subject = ?)").bind(session.subject),
             env.DB.prepare("DELETE FROM auth_stepups WHERE session_hash IN (SELECT token_hash FROM auth_sessions WHERE subject = ?)").bind(session.subject),
             env.DB.prepare("DELETE FROM auth_passkeys WHERE subject = ?").bind(session.subject),
@@ -123,6 +126,7 @@ export async function auth_route(request: Request, env: Work_Env, dependencies: 
             env.DB.prepare("DELETE FROM auth_users WHERE subject = ?").bind(session.subject),
         ])
         await realtime_revoke(env, session.subject)
+        try { await erase_client_homes(env, dependencies.fetch) } catch { /* Durable erasures retry on the next server connection. */ }
         await revoke_server_session(env, session.subject)
         for (const room of linked_rooms) try { await work_changed(env, room.id, session.subject) } catch { /* Metadata is also refreshed on reconnect. */ }
         const response = reply({ deleted: true })

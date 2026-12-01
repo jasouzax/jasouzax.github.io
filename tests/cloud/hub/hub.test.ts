@@ -305,7 +305,7 @@ test("large endpoint lists survive hibernation without exceeding socket attachme
 
 test("logical mounts are private, role-bound and stored outside socket attachments", async () => {
     const { hub, connect, ctx, store } = setup(), agent = await connect("agent", { "x-jazu-node": "home", "x-jazu-roles": "repo" })
-    const mounts = { "/srv/projects/jazu": "/home/owner/projects/jazu" }
+    const mounts = { "/srv/projects/jazu": "/home/owner/projects/jazu", "/home/alice_0123456789": "/state/clients/alice/home" }
     await hub.webSocketMessage(agent.socket as any, JSON.stringify({ t: "node_mounts", mounts }))
     const request = (role: string) => new Request("https://hub.internal/nodes/home", { headers: { "x-jazu-role": role } })
     assert.equal((await hub.fetch(request("worker"))).status, 404)
