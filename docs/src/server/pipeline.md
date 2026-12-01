@@ -1,0 +1,5 @@
+# Pipeline storage
+
+The listener keeps durable jobs, run records, logs and publication fingerprints in its configured state directory. Each job validates an exact Git commit in a separate CI clone. That clone and its dependency installation are removed after CI, including a failed CI run, before build and publication use the deployment working tree. The working tree, repository hub, mirrors and run records are retained.
+
+Incoming engine code runs from an isolated sparse checkout that retains its exact catalog XML but excludes the public media archive, documentation and tests. The job's CI clone still has its complete source and ignored build inputs. An engine runtime may link the packaged dependency installation only on Linux, with an exact lockfile match, when every dependency, deduplicated asset target and enclosing directory is owned by another user and is not writable by the job. Mutable or mismatched installations fall back to a private `npm ci`. Links are revalidated for every job and removed before any private install.

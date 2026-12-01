@@ -93,6 +93,8 @@ test("incoming engine uses its own new schema, pipeline commands and implementat
         const schema = join(f.author, "shared/content/tags/event.ts")
         writeFileSync(schema, readFileSync(schema, "utf8").replaceAll('"resume"', '"resume", "listener_new"'))
         writeFileSync(join(f.author, "content/projects.xml"), xml)
+        mkdirSync(join(f.author, "content/media"), { recursive: true })
+        writeFileSync(join(f.author, "content/media/archive.bin"), "public media belongs to build checkouts")
         writeFileSync(join(f.author, "verify.mjs"), `import fs from 'node:fs'; import assert from 'node:assert/strict'; import {parse_xml} from './shared/content/xml.ts'; import {validate_roots} from './shared/content/schema.ts'; import {new_diagnostics} from './shared/diag.ts'; const d=new_diagnostics(); validate_roots(parse_xml(fs.readFileSync('content/projects.xml','utf8'),'projects.xml'),d); assert.deepEqual(d.errors,[]); assert.equal(process.env.PRIVATE_SECRET,undefined);`)
         const pipeline = join(f.author, "src/server/pipeline/pipeline.ts")
         writeFileSync(pipeline, readFileSync(pipeline, "utf8").replace('record.state = "running"', 'log("candidate implementation loaded\\n"); record.state = "running"'))
@@ -102,6 +104,8 @@ test("incoming engine uses its own new schema, pipeline commands and implementat
         runner = start_runner(f.config, { server_env: { ...process.env, PRIVATE_SECRET: "hidden" }, on_restart: () => { restarts++ } })
         await idle(runner)
         const result = list_runs(f.config.state_dir, "engine", 1)[0]
+        assert(existsSync(join(f.config.state_dir, "runtime/content/projects.xml")))
+        assert(!existsSync(join(f.config.state_dir, "runtime/content/media/archive.bin")), "the engine runtime does not duplicate public media")
         assert.equal(result.state, "passed", JSON.stringify(result))
         assert.equal(result.steps?.[0].name, "new schema")
         assert(readFileSync(join(f.config.state_dir, "runs", `${job.id}.log`), "utf8").includes("candidate implementation loaded"))
