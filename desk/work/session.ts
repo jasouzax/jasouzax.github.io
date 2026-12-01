@@ -11,7 +11,7 @@ let cached: { identity: string, pending: Promise<Work_Context> } | null = null
 export async function work_api(path: string, csrf: string, body?: unknown, signal?: AbortSignal): Promise<any> {
     const response = await fetch(path, { method: body === undefined ? "GET" : "POST", credentials: "same-origin", cache: "no-store", signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(15000)]), headers: { "content-type": "application/json", "x-jazu-work": "1", "x-jazu-csrf": csrf }, body: body === undefined ? undefined : JSON.stringify(body) })
     const data = await response.json()
-    if (!response.ok) throw new Error(data.error?.message ?? "Messaging is unavailable")
+    if (!response.ok) throw Object.assign(new Error(data.error?.message ?? "Messaging is unavailable"), { code: data.error?.code })
     return data
 }
 function guest_key(): Client_Key | undefined {

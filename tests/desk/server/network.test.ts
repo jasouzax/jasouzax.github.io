@@ -20,7 +20,7 @@ class Socket implements Socket_Like {
 }
 test("network mounts pin requests to nodes, merge declared project roots and keep offline nodes from falling through", async () => {
     const sockets: Socket[] = []
-    const network = new Node_Network({ url: `wss://example.com/api/_/server/ws?tab=${"a".repeat(32)}`, make_socket: url => { const socket = new Socket(new URL(url).searchParams.get("node")!); sockets.push(socket); return socket } }, (async input => { const id = String(input).split("/").at(-1); return Response.json({ id, mounts: { [`/srv/projects/${id}`]: `/work/${id}` } }) }) as typeof fetch)
+    const network = new Node_Network({ url: `wss://example.com/api/_/server/ws?tab=${"a".repeat(32)}`, make_socket: url => { const socket = new Socket(new URL(url).searchParams.get("node")!); sockets.push(socket); return socket } }, (async input => { const id = String(input).split("/").at(-1); return Response.json({ id, mounts: { [`/srv/projects/${id}`]: `/work/${id}`, [`/home/${id}_0123456789`]: `/clients/${id}` } }) }) as typeof fetch)
     try {
         await network.update([{ id: "alpha", roles: ["repo"], online: true, mounts_revision: "a" }, { id: "beta", roles: ["repo"], online: true, mounts_revision: "b" }])
         const [first, same] = await Promise.all([network.connect("alpha"), network.connect("alpha")]); assert.equal(first, same)
@@ -29,6 +29,9 @@ test("network mounts pin requests to nodes, merge declared project roots and kee
         const projects = await (await root.getDirectoryHandle("srv")).getDirectoryHandle("projects")
         const names: string[] = []; for await (const entry of projects.values()) names.push(entry.name)
         assert.deepEqual(names, ["alpha", "beta"])
+        const homes = await root.getDirectoryHandle("home"), clients: string[] = []
+        for await (const entry of homes.values()) clients.push(entry.name)
+        assert.deepEqual(clients, ["alpha_0123456789", "beta_0123456789"])
         const beta = await projects.getDirectoryHandle("beta")
         assert.equal(await (await (await beta.getFileHandle("file-beta")).getFile()).text(), "beta")
         assert(sockets.find(socket => socket.node === "beta")!.sent.some(message => message.path === "/work/beta/file-beta"))

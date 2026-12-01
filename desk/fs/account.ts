@@ -13,13 +13,8 @@ let mounted_handle: dir_handle | null = null
 let drive: { email: string, folder: string, handle: dir_handle } | null = null
 const key = (email: string) => `jazu:account-home:${email.toLowerCase()}`
 
-export async function account_username(email: string): Promise<string> {
-    const canonical = email.trim().toLowerCase()
-    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical)))
-    const suffix = [...digest.subarray(0, 5)].map(byte => byte.toString(16).padStart(2, "0")).join("")
-    const local = canonical.split("@")[0].replace(/[^a-z0-9_-]/g, "_").slice(0, 32) || "account"
-    return `${local}_${suffix}`
-}
+export { account_username } from "../../shared/work/username.ts"
+import { account_username } from "../../shared/work/username.ts"
 
 export function account_identity(): Account_Identity { return { ...identity } }
 export function account_folder(email: string): string | null {

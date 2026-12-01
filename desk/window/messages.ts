@@ -5,6 +5,7 @@ import { open_source } from "./index.ts"
 import { sync_navigation } from "../action/history.ts"
 import { encrypt_message, decrypt_message, unwrap_room_key, type Work_Envelope } from "../../shared/work/crypto.ts"
 import { work_context, work_api, prepare_conversation, type Work_Context, type Work_Room } from "../work/session.ts"
+import { open_client_files } from "../work/files.ts"
 import type { Client_Key } from "../work/drive.ts"
 import { google_picture } from "../../shared/work/profile.ts"
 import { get_auth } from "../work/sign.ts"
@@ -199,6 +200,18 @@ export function message_body(item: desk_window, signal: AbortSignal): HTMLElemen
         root.replaceChildren(toolbar, notice, warning, empty, log, status, composer)
         let context: Work_Context | undefined
         let key: Client_Key | undefined
+        let files_offered = false
+        const offer_files = () => {
+            if (context?.auth.user && key && !files_offered) {
+                files_offered = true
+                const files = element("button", label("client_files")); files.type = "button"; toolbar.append(files)
+                let close_files: (() => void) | undefined
+                files.addEventListener("click", () => {
+                    files.disabled = true
+                    void open_client_files(context!, key!.room, abort).then(close => { close_files?.(); close_files = close }).catch(error => { notice.textContent = error_text(error) }).finally(() => { files.disabled = false })
+                }, { signal: abort })
+            }
+        }
         let owner = false
         let cursor = 0
         let fetching = false, initialized = false
@@ -288,6 +301,7 @@ export function message_body(item: desk_window, signal: AbortSignal): HTMLElemen
                     if (!context || context.error || (!owner && !context.owner_key)) context = await work_context(true)
                     if (abort.aborted) return
                     if (!owner) key = await prepare_conversation(context)
+                    offer_files()
                     storage_status(context)
                     if (!key || !context) throw new Error(label("choose_client"))
                     let message = pending.get(key.room)
@@ -336,6 +350,7 @@ export function message_body(item: desk_window, signal: AbortSignal): HTMLElemen
                 address(room.email)
                 if (room.revoked) { input.disabled = true; send.disabled = true; notice.textContent = label("closed") }
             } else { address(context.owner_email); key = context.key }
+            offer_files()
             if (context.warning) { warning.hidden = false; warning.textContent = context.warning }
             const auth_error = new URL(location.href).searchParams.get("auth_error")
             if (auth_error) { warning.hidden = false; warning.textContent = label("google_failed") + ` (${auth_error})` }

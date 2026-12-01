@@ -10,6 +10,7 @@ export type Network_Node = { id: string, roles: string[], online: boolean, platf
 export class Node_Network {
     readonly net = memory_directory("net")
     readonly srv = memory_directory("srv")
+    readonly home: dir_handle
     readonly #links = new Map<string, Server_Link>()
     readonly #nodes = new Map<string, Network_Node>()
     readonly #mounts = new Map<string, { revision?: string, paths: Record<string, string> }>()
@@ -17,6 +18,11 @@ export class Node_Network {
     readonly #abort = new AbortController()
     readonly #connecting = new Map<string, Promise<Server_Link>>()
     constructor(private options: Link_Options, private request: typeof fetch = fetch) {
+        this.home = union_directory("home", () => [...this.#nodes.values()].sort((a, b) => a.id.localeCompare(b.id)).filter(node => node.roles.includes("repo")).map(node => {
+            const root = memory_directory("home")
+            for (const [path, native] of Object.entries(this.#mounts.get(node.id)?.paths ?? {})) if (/^\/home\/[a-z0-9_-]{1,32}_[a-f0-9]{10}$/.test(path)) root.mount(path.slice("/home/".length), remote_directory({ fs: async (request, timeout) => (await this.connect(node.id)).fs(request, timeout) }, native) as dir_handle)
+            return root
+        }))
         this.srv.mount("projects", union_directory("projects", () => [...this.#nodes.values()].sort((a, b) => a.id.localeCompare(b.id)).filter(node => node.roles.includes("repo")).map(node => {
             const root = memory_directory("projects")
             for (const [path, native] of Object.entries(this.#mounts.get(node.id)?.paths ?? {})) if (path.startsWith("/srv/projects/")) root.mount(path.slice("/srv/projects/".length), remote_directory({ fs: async (request, timeout) => (await this.connect(node.id)).fs(request, timeout) }, native) as dir_handle)
@@ -62,7 +68,7 @@ export class Node_Network {
     }
 
     root(native: dir_handle): dir_handle {
-        const virtual = new Map<string, dir_handle>([["net", this.net], ["srv", this.srv]])
+        const virtual = new Map<string, dir_handle>([["net", this.net], ["srv", this.srv], ["home", this.home]])
         return { kind: "directory", name: native.name,
             async *values() { for await (const entry of native.values()) if (!virtual.has(entry.name)) yield entry; yield* virtual.values() },
             getDirectoryHandle: (name, options) => virtual.has(name) ? Promise.resolve(virtual.get(name)!) : native.getDirectoryHandle(name, options),
