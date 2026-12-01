@@ -37,17 +37,21 @@ async function owner(page: Page, stale_plugins = false, multiple_nodes = false) 
     await page.route("**/api/_/server", route => route.fulfill({ json: { online: true, owner: true, stale: false, snapshot: { text: "Test Pi", taken_at: Date.now() } } }))
     await page.routeWebSocket("**/api/_/server/ws*", route => {
         socket = route
+        const send = (message: object) => route.send(JSON.stringify(message))
         const node = new URL(route.url()).searchParams.get("node") || "personal"
         route.send(JSON.stringify({ t: "welcome", peer: "test", node, online: true }))
         if (multiple_nodes) route.send(JSON.stringify({ t: "servers", selected: node, servers: [{ id: "personal", roles: ["repo", "browser"], online: true }, { id: "office", roles: ["api", "browser"], online: true }] }))
         route.onMessage(raw => {
             if (raw === "ping") return route.send("pong")
-            const message = JSON.parse(String(raw)); messages.push(message)
+            const message = JSON.parse(String(raw)); messages.push(multiple_nodes ? { ...message, node } : message)
             if (message.t === "auto_state") { send({ t: "auto_state", scripts: script_present ? [{ path: "/run.auto.js", running: script_running, windows: 1 }] : [] }); send({ t: "windows", windows }) }
-            if (message.t === "pty_open") send({ t: "pty_out", id: message.id, data: Buffer.from("jason@jasouza:/home/jason$ ").toString("base64") })
+            if (message.t === "pty_open") {
+                if (message.command !== undefined) { send({ t: "pty_out", id: message.id, data: Buffer.from(`ONE_OFF_${node}\r\n`).toString("base64") }); send({ t: "pty_exit", id: message.id, code: 0 }) }
+                else send({ t: "pty_out", id: message.id, data: Buffer.from(multiple_nodes ? `\x1b]133;A\x07jason@${node}.jasouza:~$ ` : "jason@jasouza:/home/jason$ ").toString("base64") })
+            }
             if (message.t === "pty_input") {
                 const input = Buffer.from(message.data, "base64").toString()
-                send({ t: "pty_out", id: message.id, data: Buffer.from(input === "\x03" ? "^C\r\njason@jasouza:/home/jason$ " : input.includes("\r") ? "\r\nPi stdout\r\nPi stderr\r\nbash: fastfetch: command not found\r\njason@jasouza:/home/jason$ " : input).toString("base64") })
+                send({ t: "pty_out", id: message.id, data: Buffer.from((multiple_nodes && input.includes("\r") ? `\x1b]133;A\x07jason@${node}.jasouza:~$ ` : "") + (input === "\x03" ? "^C\r\njason@jasouza:/home/jason$ " : input.includes("\r") ? "\r\nPi stdout\r\nPi stderr\r\nbash: fastfetch: command not found\r\njason@jasouza:/home/jason$ " : input)).toString("base64") })
             }
             if (message.t === "auto_logs") send({ t: "auto_logs", path: message.path, entries: [] })
             if (message.t === "fastfetch") send({ t: "fastfetch", text: "Test Pi", taken_at: Date.now() })
@@ -474,4 +478,24 @@ test("owner selects another registered server and API controls follow the select
     await choice.selectOption("office")
     await expect(choice).toHaveValue("office")
     await expect.poll(() => requests.some(url => new URL(url).searchParams.get("node") === "office")).toBe(true)
+})
+
+
+test("each terminal keeps its node while network commands and the Sessions selector change independently", async ({ page }) => {
+    const api = await owner(page, false, true)
+    const first = page.locator(".desk_wbox").first(), address = first.locator(".desk_wbox_head_path")
+    await address.fill("server:sh"); await address.press("Enter")
+    await expect(first.locator(".xterm-rows")).toContainText("jason@personal.jasouza")
+    const input = first.locator(".xterm-helper-textarea")
+    await input.pressSequentially("switchnet office"); await input.press("Enter")
+    await expect(first.locator(".xterm-rows")).toContainText("jason@office.jasouza")
+    await input.pressSequentially("onnet personal echo test"); await input.press("Enter")
+    await expect(first.locator(".xterm-rows")).toContainText("ONE_OFF_personal")
+    await expect.poll(() => api.messages.some(message => message.t === "pty_open" && message.node === "personal" && message.command === "echo test")).toBe(true)
+    await sessions(page)
+    await page.getByRole("combobox", { name: "Server", exact: true }).selectOption("office")
+    await page.locator("#head_menu > summary").click()
+    await input.pressSequentially("switchnet -"); await input.press("Enter")
+    await input.pressSequentially("echo still-personal"); await input.press("Enter")
+    await expect.poll(() => api.messages.filter(message => message.t === "pty_input" && message.node === "personal").map(message => Buffer.from(message.data, "base64").toString()).join("")).toContain("echo still-personal")
 })

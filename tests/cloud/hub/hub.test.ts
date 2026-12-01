@@ -301,3 +301,27 @@ test("large endpoint lists survive hibernation without exceeding socket attachme
     agent.socket.close(); await resumed.webSocketClose(agent.socket as any)
     assert.equal([...store.keys()].some(key => key.startsWith("node-apis:")), false)
 })
+
+
+test("logical mounts are private, role-bound and stored outside socket attachments", async () => {
+    const { hub, connect, ctx, store } = setup(), agent = await connect("agent", { "x-jazu-node": "home", "x-jazu-roles": "repo" })
+    const mounts = { "/srv/projects/jazu": "/home/owner/projects/jazu" }
+    await hub.webSocketMessage(agent.socket as any, JSON.stringify({ t: "node_mounts", mounts }))
+    const request = (role: string) => new Request("https://hub.internal/nodes/home", { headers: { "x-jazu-role": role } })
+    assert.equal((await hub.fetch(request("worker"))).status, 404)
+    const resumed = new Server_Hub(ctx as any, {})
+    assert.deepEqual(await (await resumed.fetch(request("owner"))).json(), { id: "home", mounts })
+    assert.equal(JSON.stringify(agent.socket.deserializeAttachment()).includes("/home/owner"), false)
+    await resumed.webSocketMessage(agent.socket as any, JSON.stringify({ t: "node_mounts", mounts: { "/etc": "/etc" } }))
+    assert.deepEqual((await (await resumed.fetch(request("owner"))).json()).mounts, mounts)
+    agent.socket.close(); await resumed.webSocketClose(agent.socket as any)
+    assert.equal([...store.keys()].some(key => key.startsWith("node-mounts:")), false)
+})
+
+test("a page's node connections share its tab limit while a fifth independent page is refused", async () => {
+    const { connect } = setup()
+    for (let tab = 1; tab <= 4; tab++) {
+        for (const node of ["home", "office"]) assert.equal((await connect("owner", { "x-jazu-tab": String(tab).repeat(32), "x-jazu-node": node })).response.status, 200)
+    }
+    assert.equal((await connect("owner", { "x-jazu-tab": "5".repeat(32) })).response.status, 429)
+})

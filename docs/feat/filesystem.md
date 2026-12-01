@@ -32,6 +32,7 @@
 | `/home/user` | The visitor's own: browser file system, or a folder picked with the File System Access API, or mirrored to their Google Drive; the work repository is `/home/user/{id}` | yes | persistent, private to the visitor |
 | `/srv/blogs/{id}` | Published blog files, read-only HTTP mount, lazy | in-memory overlay | vanishes on refresh |
 | `/srv/events/{id}` | Published event files, same | in-memory overlay | vanishes on refresh |
+| `/net/{id}` | The selected owner-authorized server filesystem | owner only | server |
 | `/srv/projects/{id}` | The project's repository on the owner's server (through the API) | contributors only; others get an in-memory overlay | server for contributors |
 | `/bin`, `/usr` | Stubs and data, one per plugin | persistent overlay | local |
 | `/tmp` | Memory | yes | none |

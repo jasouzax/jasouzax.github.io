@@ -20,7 +20,7 @@
 - [/] Public Version history loads lazily with merge groups, branch/tag selection and a fixed graph; Files, historical file browsing, private Work history and older-history pagination remain open (1.5).
 - [ ] Contributor-only Agent menu (1.5)
 - [ ] Repository change scanning (`repo` attribute) applied at build time
-- [ ] `/srv/events/{id}` and `/srv/repo/{id}` mounted in the browser filesystem (see [filesystem](filesystem.md))
+- [ ] `/srv/events/{id}` and `/srv/projects/{id}` mounted in the browser filesystem (see [filesystem](filesystem.md))
 
 ## Contract
 
@@ -30,7 +30,7 @@
 
 **Objective.** Make each project one place that holds its description, its files and history, and its workspace, and let it appear in the expertise automatically in as many skill versions as the owner wants.
 
-**Solution.** A project is a **generator**: from one element the engine produces the project page at `/projects/{id}` (the path is fixed by the type, so only `id` is given), its desk, and its expertise entries. The desk acts as the project's workspace. `repo="~/repo/linux_remake"` assigns the project's repository on the owner's private server (the codebase itself lives there with many repositories); the engine also scans that repository for changes and applies them, unless the project is private. In the virtual filesystem the repository is `/srv/repo/{id}`.
+**Solution.** A project is a **generator**: from one element the engine produces the project page at `/projects/{id}` (the path is fixed by the type, so only `id` is given), its desk, and its expertise entries. The desk acts as the project's workspace. `repo="~/repo/linux_remake"` assigns the project's repository on the owner's private server (the codebase itself lives there with many repositories); the engine also scans that repository for changes and applies them, unless the project is private. In the virtual filesystem the repository is `/srv/projects/{id}`.
 
 Generated desk menu tabs:
 
@@ -45,7 +45,7 @@ The engine also generates `/projects` (a desk listing every project, a map of th
 
 | Attribute | Meaning |
 |---|---|
-| `id` | Identity; the page is `/projects/{id}`, the repository `/srv/repo/{id}` |
+| `id` | Identity; the page is `/projects/{id}`, the repository `/srv/projects/{id}` |
 | `name`, `date`, `icon`, `role`, `sub`, `short`, `note` | Display and timeline data |
 | `featured` | `bool`; included in the expertise slideshow when no skill is focused |
 | `repo` | Repository location on the private server, e.g. `~/repo/linux_remake` |
