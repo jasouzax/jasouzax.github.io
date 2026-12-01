@@ -6,13 +6,14 @@
  */
 import { execFile, execFileSync, spawn } from "node:child_process"
 import { createHash } from "node:crypto"
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs"
 import { join } from "node:path"
 import type { Server_Config } from "../config/repositories.ts"
 import { repository_path, project_branches } from "../config/repositories.ts"
 import { child_environment, run_command } from "./process.ts"
 import type { Log, Run_Record } from "./pipeline.ts"
 import type { Job } from "./queue.ts"
+import { link_runtime_dependencies, runtime_dependencies_linked } from "./dependencies.ts"
 
 function git(cwd: string, args: string[], log: Log): Promise<void> {
     return new Promise((resolve, reject) => execFile("git", args, { cwd, windowsHide: true, timeout: 120000, maxBuffer: 1024 * 1024 }, (error, stdout, stderr) => {
@@ -50,6 +51,8 @@ async function stage_engine(config: Server_Config, commit: string, log: Log): Pr
     mkdirSync(config.state_dir, { recursive: true })
     if (!existsSync(join(dir, ".git"))) await git(config.state_dir, ["clone", "--shared", "--no-checkout", "--quiet", repository_path(config, config.site.project), dir], log)
     await git(dir, ["fetch", "--quiet", "origin", "+refs/heads/*:refs/remotes/origin/*"], log)
+    // Keep exact-commit catalog XML and engine code without checking out the large public media archive.
+    await git(dir, ["sparse-checkout", "set", "--no-cone", "/*", "!/content/media/", "!/docs/", "!/tests/"], log)
     await git(dir, ["checkout", "--force", "--detach", commit], log)
     await git(dir, ["clean", "-fdxq", "-e", "node_modules"], log)
     if (!existsSync(join(dir, "src/server/pipeline/job_main.ts"))) throw new Error("Incoming engine has no job worker; automatic runtime protocol migration requires operator intervention")
@@ -57,7 +60,10 @@ async function stage_engine(config: Server_Config, commit: string, log: Log): Pr
     if (existsSync(lock)) {
         const hash = createHash("sha256").update(readFileSync(lock)).digest("hex")
         const marker = join(dir, "node_modules/.jazu_runtime_lock")
-        if (!existsSync(marker) || readFileSync(marker, "utf8") !== hash) {
+        // Revalidate shared installations on every invocation. Never run npm against a shared link.
+        if (runtime_dependencies_linked(dir)) unlinkSync(join(dir, "node_modules"))
+        if (link_runtime_dependencies(dir)) log("[runtime] using matching read-only packaged dependencies\n")
+        else if (!existsSync(marker) || readFileSync(marker, "utf8") !== hash) {
             const output = await run_command({ name: "Runtime dependencies", command: "npm", args: ["ci", "--no-audit", "--no-fund"], timeout_ms: 600000 }, dir, child_environment(config), log)
             if (!output.result.ok) throw new Error("Cannot install incoming engine runtime dependencies")
             writeFileSync(marker, hash)
