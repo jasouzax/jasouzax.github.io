@@ -7,7 +7,7 @@ import { load_site } from "../../../engine/load/model.ts"
 import { load_config } from "../../../shared/config.ts"
 import { new_diagnostics } from "../../../shared/diag.ts"
 import { document_references } from "../../../engine/load/resources/references.ts"
-import { page_hash } from "../../../engine/build/graph.ts"
+import { page_hash, dependency_graph } from "../../../engine/build/graph.ts"
 
 function fixture() {
     const root = mkdtempSync(join(tmpdir(), "jazu-resource-graph-"))
@@ -31,6 +31,7 @@ test("Markdown, HTML, srcset and CSS discover nested dependencies while cycles t
         assert.deepEqual(model.diag.errors, []); assert.deepEqual(model.diag.warnings, [])
         for (const name of ["main.md", "figure one.png", "nested/next.html", "style.css", "extra.css", "tile.png", "small.png", "large.png"]) assert(model.resources.has("/srv/pages/home/" + name), name)
         assert(![...model.resources].some(([name]) => /secret|ignored/.test(name)))
+        assert(dependency_graph(model).edges.some(([source, target]) => source === "source:content/articles/tile.png" && target === "page:en:/"))
         const before = page_hash(model, model.pages[0], "unchanged shared inputs", "")
         f.put("content/articles/tile.png", "changed nested image")
         const changed = await f.load()

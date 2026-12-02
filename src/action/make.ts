@@ -12,6 +12,7 @@ export async function run_build(root: string, flags: flags, only_check: boolean)
         root, out: output_directory(root, String(flags.out ?? "dist")), mode: flags.dev ? "development" : "production", force: Boolean(flags.force),
         build_date: flags.date ? new Date(String(flags.date)) : new Date(), only_check, base_url: flags.base_url ? String(flags.base_url) : undefined,
         config_source: { file: flags.config_file ? String(flags.config_file) : undefined, overrides: flags.config_overrides ? JSON.parse(String(flags.config_overrides)) : undefined },
+        repository_snapshots: async model => (await import("./make/repositories.ts")).local_repository_snapshots(model),
     })
 }
 

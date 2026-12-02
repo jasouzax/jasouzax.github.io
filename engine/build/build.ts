@@ -8,6 +8,9 @@ import type { output_files } from "../style/theme.ts"
 import { brand_colors } from "../seo/cover.tsx"
 import { load_cache, save_cache } from "./cache.ts"
 import { page_hash, shared_hash } from "./graph.ts"
+import { render_source_hash } from "./render_sources.ts"
+import { theme_choices } from "../tags/page/head.tsx"
+import type { Repository_Snapshots } from "../load/repository_snapshot.ts"
 import { output_directory, output_file } from "../../shared/paths.ts"
 import { synthesize, prepare_route_assets, page_route_names, render_page_routes, render_metadata_routes, render_resource_routes, render_pwa_routes } from "../routes/registry.ts"
 
@@ -20,6 +23,7 @@ export type build_options = {
     only_check: boolean
     base_url?: string
     config_source?: Config_Source
+    repository_snapshots?: (model: site_model) => Repository_Snapshots | Promise<Repository_Snapshots>
 }
 
 export type build_result = {
@@ -42,13 +46,15 @@ export async function build_site(options: build_options): Promise<build_result> 
     }
     const diag = new_diagnostics()
     const model = load_site(options.root, config, diag, options.build_date, options.mode, options.force)
+    model.sources?.capture_repositories(await options.repository_snapshots?.(model) ?? {})
     synthesize(model)
     const files: output_files = new Map()
-    const { assets, expertise_by_lang, manifest, inline_css, runtime, themes } = await prepare_route_assets(model, files, options.mode)
+    const { assets, expertise_by_lang, inline_css, runtime, themes } = await prepare_route_assets(model, files, options.mode)
     const cache = load_cache(options.root)
     const next_cache: Record<string, string> = {}
     const skipped_outputs = new Map<string, string | Uint8Array>()
-    const shared = shared_hash(model, inline_css + JSON.stringify(manifest) + JSON.stringify(runtime) + options.build_date.toISOString().slice(0, 10))
+    const choices = theme_choices({ model, page: model.pages[0], lang: config.default_language, expertise: null })
+    const shared = shared_hash(model, inline_css + JSON.stringify(themes[config.default_theme]) + JSON.stringify(choices) + JSON.stringify(runtime) + options.build_date.toISOString().slice(0, 10), await render_source_hash(model))
     let skipped = 0
     for (const page of model.pages) {
         const expertise = expertise_by_lang.get(page.lang) ?? null
