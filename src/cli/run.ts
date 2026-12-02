@@ -14,6 +14,7 @@ export function help_text(topic?: string): string {
 }
 export function request_flags(request: Action_Request, invocation: Invocation, loaded?: Loaded_Config): flags {
     const flags: flags = {}
+    if (invocation.options.yes) flags.yes = true
     if (loaded?.config_file) flags.config_file = loaded.config_file
     if (Object.keys(invocation.config).length) flags.config_overrides = JSON.stringify(invocation.config)
     if (loaded && request.action === "serve") Object.assign(flags, (loaded.settings as unknown as { serve?: object }).serve ?? {})
@@ -66,6 +67,17 @@ export async function run_cli(args: string[]): Promise<void> {
     }
     if (!invocation.actions.length) throw new Error("The restricted desktop is awaiting its component implementation; use jazu help")
     const loaded = await load_cli_config(invocation)
+    const disabling = graph.filter(node => node.request.action === "node" && node.request.modifiers.includes("disable") && node.request.modifiers.length === 1)
+    if (disabling.length && !invocation.options.yes) {
+        if (!process.stdin.isTTY || !process.stdout.isTTY) throw Error("Full node disabling requires confirmation; pass --yes to preserve data and disable the selected node")
+        const { createInterface } = await import("node:readline/promises")
+        const prompt = createInterface({ input: process.stdin, output: process.stdout })
+        try {
+            const answer = await prompt.question(`Disable ${disabling.map(node => node.target).join(", ")} and remove local access settings? Node data will be preserved. [y/N] `)
+            if (!/^y(?:es)?$/i.test(answer.trim())) throw Error("Node disabling cancelled")
+            invocation.options.yes = true
+        } finally { prompt.close() }
+    }
     const controller = new AbortController(), stop = () => controller.abort()
     process.once("SIGINT", stop); process.once("SIGTERM", stop)
     try {

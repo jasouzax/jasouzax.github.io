@@ -1,5 +1,5 @@
 /* Node connection values stay private. New access entries append without copying existing environment values. */
-import { closeSync, existsSync, lstatSync, openSync, readFileSync, unlinkSync, writeSync, chmodSync, constants } from "node:fs"
+import { closeSync, existsSync, lstatSync, openSync, readFileSync, unlinkSync, writeSync, chmodSync, constants, ftruncateSync, fsyncSync } from "node:fs"
 import { resolve } from "node:path"
 import { parseEnv } from "node:util"
 import { validate_nodes } from "../../../shared/nodes.ts"
@@ -43,5 +43,26 @@ export function append_access(file: string, id: string, value: string): { added:
         try { writeSync(descriptor, (original && !original.endsWith("\n") ? "\n" : "") + key + "=" + literal + "\n") }
         finally { closeSync(descriptor) }
         return { added: true }
+    } finally { closeSync(guard); unlinkSync(lock) }
+}
+
+export function remove_access(file: string, id: string): void {
+    const key = access_variable(id), lock = `${resolve(file)}.jazu-access.lock`
+    const guard = openSync(lock, "wx", 0o600)
+    try {
+        if (!existsSync(file)) return
+        if (!lstatSync(file).isFile() || lstatSync(file).isSymbolicLink()) throw Error("Private node access requires a regular environment file")
+        const fd = openSync(file, constants.O_RDWR | (constants.O_NOFOLLOW ?? 0))
+        try {
+            const original = readFileSync(fd, "utf8")
+            // Match complete dotenv assignments, including quoted multiline values, without rewriting other values.
+            const entries = /^[\t ]*(?:export[\t ]+)?([A-Za-z_][A-Za-z0-9_]*)[\t ]*=[\t ]*(?:'[^']*'|"[^"]*"|`[^`]*`|[^\r\n]*)[^\r\n]*(?:\r?\n|$)/gm
+            const output = original.replace(entries, (entry: string, name: string) => name === key ? "" : entry)
+            if (parseEnv(output)[key] !== undefined) throw Error("The node access entry could not be removed safely")
+            const before = parseEnv(original), after = parseEnv(output)
+            delete before[key]
+            if (JSON.stringify(before) !== JSON.stringify(after)) throw Error("Removing node access would change another private setting")
+            if (output !== original) { const bytes = Buffer.from(output); writeSync(fd, bytes, 0, bytes.length, 0); ftruncateSync(fd, bytes.length); fsyncSync(fd) }
+        } finally { closeSync(fd) }
     } finally { closeSync(guard); unlinkSync(lock) }
 }

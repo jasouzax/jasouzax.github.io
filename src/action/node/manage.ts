@@ -14,18 +14,18 @@ import { node_secrets } from "./secrets.ts"
 import { host_probe_program,parse_host_probe,prerequisite_program } from "./prerequisites.ts"
 import type { SSH_Target } from "./ssh.ts"
 
-export async function manage_command(nodes: Node_Config[], id: string | undefined, operation: "status" | "update", remote: boolean, roles: string[] = []): Promise<Managed_Status> {
+export async function manage_command(nodes: Node_Config[], id: string | undefined, operation: "status" | "update" | "disable", remote: boolean, roles: string[] = [], remove_roles = false): Promise<Managed_Status> {
     id ??= process.env.JAZU_NODE_ID ?? hostname().toLowerCase()
     const existing = nodes.find(node => node.id === id)
     if (!existing) throw new Error("The selected node is not in config.json servers; configure its deployment first")
-    if (roles.some(role => role === "people" || role === "services")) throw new Error("The people service is not implemented; select available roles explicitly")
+    if (!remove_roles && roles.some(role => role === "people" || role === "services")) throw new Error("The people service is not implemented; select available roles explicitly")
     roles.forEach(role_def)
-    const node = { ...existing, roles: [...new Set([...existing.roles, ...roles])] }
+    const node = { ...existing, roles: remove_roles ? existing.roles.filter(role => !roles.includes(role)) : [...new Set([...existing.roles, ...roles])] }
     if (!node.deployment) throw new Error("Configure servers[].deployment before managing this node")
     const request: Managed_Request = { operation, node }
     if(roles.length&&node.deployment.site_directory)request.secrets=node_secrets(node.roles,{...process.env,JAZU_ORIGIN:node.deployment.origin??process.env.JAZU_ORIGIN})
     const prepare_browser=async(target?:SSH_Target)=>{
-        if(!node.deployment!.site_directory||node.deployment!.method==="container"||!roles.includes("browser")||existing.roles.includes("browser"))return
+        if(remove_roles||!node.deployment!.site_directory||node.deployment!.method==="container"||!roles.includes("browser")||existing.roles.includes("browser"))return
         const {local_shell}=await import("./new.ts")
         const shell=(program:string,privileged=false)=>target?ssh_shell(target,program,node.deployment!.ssh_fingerprint,privileged):local_shell(program,privileged)
         const host=parse_host_probe(await shell(host_probe_program))

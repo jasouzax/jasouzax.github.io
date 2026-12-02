@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs"
 export async function node_command(root: string, flags: flags, requested: string[], ready: () => void = () => {}): Promise<void> {
     const config = await load_config(root, { file: flags.config_file ? String(flags.config_file) : undefined, overrides: flags.config_overrides ? JSON.parse(String(flags.config_overrides)) : undefined })
     if (requested.includes("new")) return (await import("./node/new.ts")).new_command(root,flags,config)
-    if (requested.includes("disable")) throw new Error("Node disabling is awaiting its component implementation")
+    if (requested.includes("disable")) return (await import("./node/disable.ts")).disable_command(root, flags, config.servers, requested)
     if (flags.node_selected || requested.some(name => ["go", "update"].includes(name))) {
         const roles = requested.filter(name => !["go", "update"].includes(name))
         if (roles.length && !flags.config_file) throw new Error("Role editing requires an authored config.json file")

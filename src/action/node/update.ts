@@ -26,8 +26,8 @@ export const command: Command = async (file, args, cwd, environment) => {
     try { return (await execute(file, args, { cwd, encoding: "utf8", maxBuffer: 4 * 1024 * 1024, timeout, env })).stdout.trim() }
     catch (error) { throw command_failure(file, error as NodeJS.ErrnoException & { stderr?: string, killed?: boolean }) }
 }
-export type Managed_Request = { operation: "status" | "update", node: Node_Config, secrets?: string }
-export type Managed_Status = { id: string, method: string, branch: string, commit: string, roles: string[], version: string, active: boolean, updated?: boolean, available_mib: number }
+export type Managed_Request = { operation: "status" | "update" | "disable", node: Node_Config, secrets?: string }
+export type Managed_Status = { id: string, method: string, branch: string, commit: string, roles: string[], version: string, active: boolean, updated?: boolean, disabled?: boolean, available_mib: number }
 const capture = async (run: Command, file: string, args: string[], cwd: string) => { try { return await run(file, args, cwd) } catch { return "" } }
 
 export function site_volume(node: Node_Config, image: string): string { return `${node.deployment!.container}-site-${image.split(":").at(-1)}` }
@@ -93,6 +93,7 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     validate_nodes([request.node])
     const node = request.node, d = node.deployment
     if (!d) throw new Error("Configure servers[].deployment before managing this node")
+    if(request.operation === "disable") return (await import("./disable_host.ts")).disable_node(node, run, options.directory)
     if (!["status", "update"].includes(request.operation)) throw new Error("Unknown node operation")
     if(d.method==="exe")return(await import("./executable.ts")).manage_executable(request,run,options)
     const root = realpathSync(options.directory ?? d.directory)
