@@ -111,7 +111,7 @@ async function sessions(page: Page) {
 
 test("owner Sessions manages API versions and retains edits through automation updates and failed commands", async ({ page }) => {
     const calls: { path: string, body: any }[] = []
-    let releases: any[] = [{ id: "counter", version: 1, source: "/home/user/counter.auto.js", current: "a".repeat(64), previous: "b".repeat(64), online: true, transports: ["websocket"] }]
+    let releases: any[] = [{ id: "counter", version: 1, source: "/home/user/counter.auto.js", current: "a".repeat(64), previous: "b".repeat(64), online: true, transports: ["websocket"], origin: "https://api.example.com" }]
     let reject = false
     await page.route("**/api/_/session*", route => route.fulfill({ json: { user: { role: "owner", email: "owner@example.com", name: "Owner" }, csrf: "test-csrf", google_enabled: true } }))
     await page.route("**/api/_/apis**", async route => {
@@ -125,6 +125,7 @@ test("owner Sessions manages API versions and retains edits through automation u
     })
     const api = await owner(page), panel = await sessions(page), apis = panel.locator(".server_api_sessions")
     await expect(apis.locator('[data-api-key="counter/v1"]')).toBeVisible()
+    await expect(apis.getByRole("link", { name: "counter v1" })).toHaveAttribute("href", "https://api.example.com/api/counter/v1/")
     await expect(apis.locator(".server_api_usage")).toContainText("Cloudflare plan")
     const options = page.locator('[data-options-for="server:sessions"]')
     await page.emulateMedia({ colorScheme: "dark" })
