@@ -17,6 +17,11 @@ import { spawnSync } from "node:child_process"
 import { createHash, randomUUID } from "node:crypto"
 import { dirname, join, relative, resolve, sep } from "node:path"
 import { output_file } from "../../../shared/paths.ts"
+import { fileURLToPath } from "node:url"
+
+function wrangler_arguments(entry: string, args: string[]): string[] {
+    return [...(process.versions.electron ? ["--require", fileURLToPath(new URL("./node_mode.cjs", import.meta.url))] : []), entry, ...args]
+}
 
 export const pages_file_limit = 25 * 1024 * 1024
 export type Asset_Upload = { key: string, file: string, size: number, content_type: string }
@@ -85,7 +90,7 @@ export function fingerprint_pages(pages: string, uploads: Asset_Upload[]): strin
 export function wrangler_pages_deploy(root: string, directory: string, project: string, extra: string[] = []): void {
     const entry = join(root, "node_modules/wrangler/bin/wrangler.js")
     if (!existsSync(entry)) throw new Error("wrangler is not installed; run npm ci")
-    const result = spawnSync(process.execPath, [entry, "pages", "deploy", directory, "--project-name", project, ...extra], { cwd: root, stdio: "inherit", env: { ...process.env, WRANGLER_CACHE_DIR: process.env.WRANGLER_CACHE_DIR ?? join(root, ".cache/wrangler"), WRANGLER_SEND_METRICS: "false" } })
+    const result = spawnSync(process.execPath, wrangler_arguments(entry, ["pages", "deploy", directory, "--project-name", project, ...extra]), { cwd: root, stdio: "inherit", env: { ...process.env, WRANGLER_CACHE_DIR: process.env.WRANGLER_CACHE_DIR ?? join(root, ".cache/wrangler"), WRANGLER_SEND_METRICS: "false" } })
     if (result.status !== 0) throw new Error(`wrangler pages deploy failed (${result.status ?? result.error?.message})`)
 }
 
@@ -97,7 +102,7 @@ function upload_large_assets(root: string, uploads: Asset_Upload[], bucket: stri
         hashes[upload.key] = hash
         if (previous[upload.key] === hash) continue
         const entry = join(root, "node_modules/wrangler/bin/wrangler.js")
-        const result = spawnSync(process.execPath, [entry, "r2", "object", "put", `${bucket}/${upload.key}`, "--file", upload.file, "--content-type", upload.content_type, "--remote"], { cwd: root, stdio: "inherit", env: { ...process.env, WRANGLER_CACHE_DIR: process.env.WRANGLER_CACHE_DIR ?? join(root, ".cache/wrangler"), WRANGLER_SEND_METRICS: "false" } })
+        const result = spawnSync(process.execPath, wrangler_arguments(entry, ["r2", "object", "put", `${bucket}/${upload.key}`, "--file", upload.file, "--content-type", upload.content_type, "--remote"]), { cwd: root, stdio: "inherit", env: { ...process.env, WRANGLER_CACHE_DIR: process.env.WRANGLER_CACHE_DIR ?? join(root, ".cache/wrangler"), WRANGLER_SEND_METRICS: "false" } })
         if (result.status !== 0) throw new Error(`R2 upload failed for ${upload.key} (${result.status ?? result.error?.message})`)
     }
     return hashes
