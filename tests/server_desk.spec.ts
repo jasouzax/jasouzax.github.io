@@ -170,7 +170,7 @@ test("owner Sessions manages API versions and retains edits through automation u
     reject = false
     await options.locator('[data-api-action="stop"]').click()
     await expect(apis.locator(".server_api_release")).toHaveCount(0)
-    await expect(apis.locator(".server_api_release")).toHaveCount(0)
+    await expect(apis.locator(".server_api_empty")).toHaveText("No API versions deployed.")
 })
 
 test("Sessions keyboard selection targets the exact API version on the selected node", async ({ page }) => {
@@ -510,6 +510,34 @@ test("owner selects another registered server and API controls follow the select
     await choice.selectOption("office")
     await expect(choice).toHaveValue("office")
     await expect.poll(() => requests.some(url => new URL(url).searchParams.get("node") === "office")).toBe(true)
+})
+
+test("late API status from a previous node cannot replace the selected node's controls", async ({ page }) => {
+    let release_old!: () => void, old_requested = false, old_aborted = false
+    const held = new Promise<void>(resolve => { release_old = resolve })
+    const release = (id: string) => ({ id, version: 1, source: `/home/user/${id}.auto.js`, current: "a".repeat(64), online: true })
+    page.on("requestfailed", request => {
+        const url = new URL(request.url())
+        if (url.pathname === "/api/_/apis" && url.searchParams.get("node") !== "office") old_aborted = true
+    })
+    await page.route("**/api/_/apis**", async route => {
+        if (new URL(route.request().url()).searchParams.get("node") === "office") return route.fulfill({ json: { data: [release("office-api")] } })
+        old_requested = true
+        await held
+        await route.fulfill({ json: { data: [release("old-api")] } }).catch(() => {})
+    })
+    try {
+        await owner(page, false, true)
+        const panel = await sessions(page)
+        await expect.poll(() => old_requested).toBe(true)
+        await page.getByRole("combobox", { name: "Server", exact: true }).selectOption("office")
+        await expect.poll(() => old_aborted).toBe(true)
+        await expect(panel.getByRole("radio", { name: "Select API office-api v1", exact: true })).toBeChecked()
+        release_old()
+        await expect(panel.locator(".server_api_release")).toHaveCount(1)
+        await expect(panel.getByRole("link", { name: "office-api v1", exact: true })).toBeVisible()
+        await expect(panel.getByRole("link", { name: "old-api v1", exact: true })).toHaveCount(0)
+    } finally { release_old() }
 })
 
 

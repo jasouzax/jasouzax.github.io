@@ -62,6 +62,9 @@ export function mount_api_sessions(root: HTMLElement, controls: HTMLElement = ro
             article.addEventListener("click", () => { if (!busy) { selected = `${release.id}/v${release.version}`; sync_selection() } })
             return article
         })
+        if (!nodes.length) {
+            const empty = document.createElement("p"); empty.className = "server_api_empty"; empty.textContent = text("server_api_empty"); nodes.push(empty)
+        }
         list.replaceChildren(...nodes); sync_selection()
     }
     const load = async () => {
