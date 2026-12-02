@@ -1,5 +1,11 @@
 import { render_form, first_page_rows, history_page_rows, licence_rows, type form_input } from "../../shared/print/form.tsx"
 import { to_dom } from "../../shared/vnode/vnode.tsx"
+import { print_date } from "../../shared/print/dates.ts"
+
+const forms = new WeakMap<HTMLElement, (now: Date) => void>()
+export function refresh_rireki_forms(now: Date): void {
+    for (const root of document.querySelectorAll<HTMLElement>(".rireki")) forms.get(root)?.(now)
+}
 
 // Editors are overlays; only the SVG underneath is sent to the printer.
 export function init_rireki_editor(): void {
@@ -14,6 +20,7 @@ export function init_rireki_editor(): void {
         const redraw = () => render_form(input).forEach((sheet, index) => {
             sheets[index].querySelector("svg")!.replaceWith(to_dom(sheet))
         })
+        forms.set(root, now => { input.as_of = print_date(now); redraw() })
         const field = (page: number, label: string, box: number[], get: () => string, set: (value: string) => void, multiline = false) => {
             const control = document.createElement(multiline ? "textarea" : "input")
             control.className = "rireki_editor"

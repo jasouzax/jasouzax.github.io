@@ -280,8 +280,7 @@ The codebase has these directories (each is a component; the generated ones `{co
         - [?] `lang` - List with wildcards, default `*`.
         - [?] `size`, `layout` - Paper size (`a4`, A5 for book) and built-in layout (default is `name`; implemented `resume`, `rirekisho`, `research`, `book`).
         - [?] `<style>`, `<font>` children - As in themes but scoped behind print media, with relative assets.
-        - [/] **Published data only** - Personal details come from the landing page's first `<hero>` (`name`, `<item print>`), history from the expertise. Missing values print as empty editable boxes (the user toggles print mode in dev tools, adds content and prints); nothing is invented. Dates/age refresh on `beforeprint`.
-            > Missing: acceptance of every beforeprint/form variant against the current hero contract.
+        - [?] **Published data only** - Personal details come from the landing page's first `<hero>` (`name`, `<item print>`), history from the expertise. Missing values print as empty editable boxes (the user toggles print mode in dev tools, adds content and prints); nothing is invented. Dates/age refresh on `beforeprint`.
         - [?] **Research paper** - Projects opt in with `print="research"`: only the matching public language's research, ordered nested sections, title/date/source link, page numbers, paper geometry; desktop and navigation disappear; private projects excluded.
         - [?] **Book** - `print="book"` makes a cover, linked contents, chapter breaks, source links and page numbers from a blog and its nested `<blog>` children in authored order; private, noindex and other-language chapters are excluded and only published Markdown/code/images are projected.
         - [ ] **Quotation** - Not implemented (arbitrary layouts).

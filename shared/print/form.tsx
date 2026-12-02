@@ -1,4 +1,5 @@
 import { jsx, fragment, type child } from "../vnode/vnode.tsx"
+import { print_age } from "./dates.ts"
 
 // The 履歴書 sheets as two inline SVG pages. The layout copies, point for point, the A4 form produced by rirekisho.online (TCPDF, 595 x 842 pt):
 // every line, box and text anchor below is a coordinate taken from that PDF, so one SVG user unit is one PDF point and the print stylesheet only has
@@ -467,6 +468,8 @@ function page_one(f: form_input): child {
     )
     out(text(96, 147, 8, f.birth?.month ?? ""), text(108, 147, 8, t("rireki_month")))
     out(text(120, 147, 8, f.birth?.day ?? ""), text(132, 147, 8, `${t("rireki_day")}${t("rireki_born")}`))
+    const age = print_age(f.birth, f.as_of), age_label = t("rireki_age")
+    if (age !== null) out(text(270, 147, 8, age_label.replace("{age}", String(age)), { attrs: { "data-print-age": "" } }))
     out(text(391, 147, 8, f.gender, { anchor: "middle" }))
 
     // current address
