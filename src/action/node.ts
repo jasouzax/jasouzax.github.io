@@ -12,7 +12,8 @@ import { readFileSync, writeFileSync } from "node:fs"
 
 export async function node_command(root: string, flags: flags, requested: string[], ready: () => void = () => {}): Promise<void> {
     const config = await load_config(root, { file: flags.config_file ? String(flags.config_file) : undefined, overrides: flags.config_overrides ? JSON.parse(String(flags.config_overrides)) : undefined })
-    if (requested.some(name => ["new", "disable"].includes(name))) throw new Error("Node provisioning and disabling are not implemented; configure an existing installation's deployment to update it")
+    if (requested.includes("new")) return (await import("./node/new.ts")).new_command(root,flags,config)
+    if (requested.includes("disable")) throw new Error("Node disabling is awaiting its component implementation")
     if (flags.node_selected || requested.some(name => ["go", "update"].includes(name))) {
         const roles = requested.filter(name => !["go", "update"].includes(name))
         if (roles.length && !flags.config_file) throw new Error("Role editing requires an authored config.json file")
@@ -33,7 +34,7 @@ export async function node_command(root: string, flags: flags, requested: string
     let browser: ReturnType<typeof spawn> | undefined
     const descriptor = config.servers.find(node => node.id === id)
     let commit = "unknown"
-    try { commit = execFileSync("git", ["rev-parse", "HEAD"], {cwd: root, encoding:"utf8", stdio:["ignore","pipe","ignore"]}).trim() } catch {}
+    try { commit = execFileSync("git", ["rev-parse", "HEAD"], {cwd: fileURLToPath(new URL("../../", import.meta.url)), encoding:"utf8", stdio:["ignore","pipe","ignore"]}).trim() } catch {}
     const health = { id, commit, roles: selected, ready: false }, mark_ready = () => { health.ready = true; ready() }
     try {
         const http_roles = selected.filter(name => ["repo", "api", "pipeline"].includes(name))

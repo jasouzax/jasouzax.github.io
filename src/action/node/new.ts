@@ -1,0 +1,92 @@
+/* Coordinate provisioning while retaining connection credentials only in this controller's memory. */
+import { build } from "esbuild"
+import { randomUUID } from "node:crypto"
+import { spawn } from "node:child_process"
+import { copyFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,renameSync,writeFileSync,openSync,closeSync,unlinkSync } from "node:fs"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import type { flags } from "../../cli/config.ts"
+import { validate_nodes,type Node_Config } from "../../../shared/nodes.ts"
+import type { site_config } from "../../../shared/config.ts"
+import { prepare_node_artifacts } from "./artifacts.ts"
+import { upload_artifacts } from "./transfer.ts"
+import { parse_target,ssh_shell } from "./ssh.ts"
+import { host_probe_program,parse_host_probe,prerequisite_program } from "./prerequisites.ts"
+import { node_secrets } from "./secrets.ts"
+import { append_access,access_variable } from "./access.ts"
+import type { Install_Request } from "./install.ts"
+export async function local_shell(program:string,privileged=false):Promise<string>{
+    if(process.platform!=="linux")throw Error("Local node provisioning requires Linux; supply an SSH target for a Linux host")
+    return new Promise((resolve,reject)=>{
+        const child=spawn(privileged&&process.getuid?.()!==0?"sudo":"sh",privileged&&process.getuid?.()!==0?["-n","sh","-s"]:["-s"],{env:{PATH:process.env.PATH,HOME:process.env.HOME},stdio:["pipe","pipe","ignore"]})
+        let output="",settled=false
+        const timer=setTimeout(()=>{child.kill();finish(new Error("Local provisioning timed out"))},90*60_000)
+        function finish(error?:Error){if(settled)return;settled=true;clearTimeout(timer);error?reject(error):resolve(output)}
+        child.stdout.on("data",bytes=>{output+=bytes.toString();if(output.length>1024*1024){child.kill();finish(Error("Local provisioning response exceeded its limit"))}})
+        child.on("error",()=>finish(Error("Cannot start local provisioning; install sudo or run as root")))
+        child.on("close",code=>finish(code===0?undefined:Error("Local provisioning failed; passwordless sudo or root is required")))
+        child.stdin.on("error",()=>{});child.stdin.end(program)
+    })
+}
+export async function persist_new_node(file:string,node:Node_Config):Promise<void>{
+    const lock=file+".jazu-nodes.lock";let handle:number|undefined
+    for(let attempt=0;attempt<100;attempt++){try{handle=openSync(lock,"wx",0o600);break}catch(error){if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;await new Promise(resolve=>setTimeout(resolve,50))}}
+    if(handle===undefined)throw Error("Another operation is updating the node catalog")
+    const temporary=file+".jazu-"+randomUUID()
+    try {
+        if(!lstatSync(file).isFile()||lstatSync(file).isSymbolicLink())throw Error("The node catalog requires a regular config.json file")
+        const config=JSON.parse(readFileSync(file,"utf8")),servers=config.servers??[]
+        validate_nodes([...servers,node]);config.servers=[...servers,node]
+        writeFileSync(temporary,JSON.stringify(config,null,2)+"\n",{mode:lstatSync(file).mode&0o777,flag:"wx"});renameSync(temporary,file)
+    } finally {if(existsSync(temporary))unlinkSync(temporary);closeSync(handle);unlinkSync(lock)}
+}
+export async function new_command(root:string,flags:flags,config:site_config):Promise<void>{
+    const id=String(flags.node_target??""),method=String(flags.node_new_method??"script")
+    validate_nodes([{id,roles:[]}])
+    if(method!=="script")throw Error("Executable and container provisioning are awaiting their installation steps")
+    if(!flags.config_file)throw Error("Node creation requires an authored config.json file")
+    if(config.servers.some(node=>node.id===id))throw Error("This node name already exists in the public catalog")
+    const connection=flags.node_new_remote==="true"?process.env.JAZU_NODE_CONNECT_TARGET:undefined
+    if(flags.node_new_remote==="true"&&!connection)throw Error("The new node's private SSH target is missing")
+    const target=connection?parse_target(connection):undefined
+    if(!target&&process.platform!=="linux")throw Error("Local node provisioning requires Linux; supply an SSH target for a Linux host")
+    const env_file=process.env.JAZU_ENV_FILE??join(root,".env")
+    if(connection&&process.env[access_variable(id)]&&process.env[access_variable(id)]!==connection)throw Error("Private access already exists for this node name")
+    const source=fileURLToPath(new URL("../../../",import.meta.url))
+    const {execFileSync}=await import("node:child_process")
+    const branch=execFileSync("git",["branch","--show-current"],{cwd:source,encoding:"utf8",stdio:["ignore","pipe","ignore"]}).trim()
+    const remote=execFileSync("git",["remote","get-url","origin"],{cwd:source,encoding:"utf8",stdio:["ignore","pipe","ignore"]}).trim()
+    let origin:URL;try{origin=new URL(remote)}catch{throw Error("Provisioning requires a credential-free HTTPS or SSH source origin")}
+    if(!["https:","ssh:"].includes(origin.protocol)||origin.password||origin.protocol==="https:"&&origin.username||origin.search||origin.hash)throw Error("Provisioning requires a credential-free HTTPS or SSH source origin")
+    const secrets=node_secrets([],{...process.env,JAZU_ORIGIN:new URL(config.base_url).origin})
+    const shell=(program:string,privileged=false)=>target?ssh_shell(target,program,undefined,privileged):local_shell(program,privileged)
+    const host=parse_host_probe(await shell(host_probe_program))
+    const artifacts=await prepare_node_artifacts(source,root,branch)
+    let staging:string|undefined
+    try {
+        console.log(`Installing prerequisites for node ${id}`)
+        const prerequisites=await shell(prerequisite_program(host,{method:"script"}),true)
+        if(prerequisites.trim()!=="ready=true")throw Error(prerequisites.startsWith("error=")?prerequisites.slice(6).trim():"The host did not confirm its prerequisites")
+        staging=target?(await shell("umask 077; mktemp -d /tmp/jazu-provision.XXXXXXXX\n")).trim():mkdtempSync("/tmp/jazu-provision.AB")
+        if(!/^\/tmp\/jazu-provision\.[A-Za-z0-9]{8,32}$/.test(staging))throw Error("The host returned an invalid transfer directory")
+        if(target)await upload_artifacts(target,staging,artifacts.files)
+        else for(const item of artifacts.files)copyFileSync(item.file,join(staging,item.name))
+        const home=`/opt/jazu/nodes/${id}`,node:Node_Config={id,roles:[],deployment:{method:"script",directory:home+"/code",site_directory:home+"/site",branch,service:`jazu-${id}`,init:host.init,env_file:home+"/site/.env",origin:new URL(config.base_url).origin}}
+        const request:Install_Request={node,staging,checksums:artifacts.checksums,commit:artifacts.commit,remote,config,secrets}
+        const bundle=(await build({entryPoints:[fileURLToPath(new URL("./install.ts",import.meta.url))],bundle:true,write:false,format:"esm",platform:"node",target:"node22",logLevel:"silent"})).outputFiles[0].text
+        const delimiter="JAZU_"+randomUUID().replace(/-/g,"")
+        const program=bundle+`\ntry{console.log(JSON.stringify({result:await install_node(${JSON.stringify(request)})}))}catch(error){console.log(JSON.stringify({error:error instanceof Error?error.message:'Node installation failed'}))}\n`
+        console.log(`Installing node ${id} as the jazu service user`)
+        const output=await shell(`node --input-type=module <<'${delimiter}'\n${program}\n${delimiter}\n`,true)
+        let reply:{result?:{id:string},error?:string};try{reply=JSON.parse(output.trim())}catch{throw Error("The host returned an invalid installation response")}
+        if(reply.error)throw Error(reply.error)
+        if(reply.result?.id!==id)throw Error("The host did not confirm the selected node's installation")
+        if(connection)append_access(env_file,id,connection)
+        else {const directory=join(root,".cache/node-local");mkdirSync(directory,{recursive:true});writeFileSync(join(directory,id+".json"),JSON.stringify({directory:node.deployment!.directory}),{mode:0o600})}
+        await persist_new_node(String(flags.config_file),node)
+        console.log(JSON.stringify(reply.result))
+    } finally {
+        artifacts.dispose()
+        if(staging&&/^\/tmp\/jazu-provision\.[A-Za-z0-9]{8,32}$/.test(staging))await shell(`rm -rf -- '${staging}'\n`,true).catch(()=>{})
+    }
+}

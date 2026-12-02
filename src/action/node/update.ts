@@ -12,6 +12,7 @@ import { reusable_runtime, runtime_dockerfile } from "./runtime.ts"
 import { container_build_mib } from "./storage.ts"
 import { source_roots, source_files, public_source_name, source_layer_supported, source_layer } from "./source.ts"
 import { role_environment, roles as registered_roles } from "../../../shared/protocol/role.ts"
+import { node_secrets } from "./secrets.ts"
 
 const execute = promisify(execFile)
 export type Command = (file: string, args: string[], cwd: string, environment?: NodeJS.ProcessEnv) => Promise<string>
@@ -22,7 +23,7 @@ export const command: Command = async (file, args, cwd, environment) => {
     try { return (await execute(file, args, { cwd, encoding: "utf8", maxBuffer: 4 * 1024 * 1024, timeout, env })).stdout.trim() }
     catch (error) { throw command_failure(file, error as NodeJS.ErrnoException & { stderr?: string, killed?: boolean }) }
 }
-export type Managed_Request = { operation: "status" | "update", node: Node_Config }
+export type Managed_Request = { operation: "status" | "update", node: Node_Config, secrets?: string }
 export type Managed_Status = { id: string, method: string, branch: string, commit: string, roles: string[], version: string, active: boolean, updated?: boolean, available_mib: number }
 const capture = async (run: Command, file: string, args: string[], cwd: string) => { try { return await run(file, args, cwd) } catch { return "" } }
 
@@ -86,6 +87,10 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     if (!d) throw new Error("Configure servers[].deployment before managing this node")
     if (!["status", "update"].includes(request.operation)) throw new Error("Unknown node operation")
     const root = realpathSync(options.directory ?? d.directory)
+    if(d.method==="script"&&d.site_directory&&process.getuid?.()===0&&!options.directory){
+        const execute=run,quote=(value:string)=>"'"+value.replace(/'/g,"'\\''")+"'"
+        run=(file,args,cwd,environment)=>["git","npm","node"].includes(file)?execute("su",["-s","/bin/sh","-c",["env","-i","PATH=/usr/local/bin:/usr/bin:/bin","HOME=/home/jazu","USER=jazu","GIT_TERMINAL_PROMPT=0",file,...args].map(quote).join(" "),"jazu"],cwd,environment):execute(file,args,cwd,environment)
+    }
     if (root === "/" || realpathSync(await run("git", ["rev-parse", "--show-toplevel"], root)) !== root) throw new Error("Deployment directory must be the root of its own Git checkout")
     const git = (...args: string[]) => run("git", args, root)
     const before = await git("rev-parse", "HEAD"), branch = await git("branch", "--show-current")
@@ -109,7 +114,6 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     // Git worktrees have a .git file; resolve Git's own directory without assuming its layout.
     const lock_path = resolve(root, await git("rev-parse", "--git-path", "jazu-update.lock"))
     let fd: number
-    try { fd = openSync(lock_path, "wx", 0o600) } catch { throw new Error("Another update holds this checkout's lock; inspect it before retrying") }
     let changed = false, stopped = false, replaced = false, backup = "", created = false, was_active = false, target_before = before, context: string | undefined, sidecar_changed = false
     let reserve: string | undefined
     const release_reserve = () => { if (reserve && existsSync(reserve)) unlinkSync(reserve); reserve = undefined }
@@ -117,7 +121,15 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     const sidecar = join(site_root, ".server/node-site.json")
     const build_site = () => d.site_directory ? run("node", [join(root,"src/main.ts"), "make", "--config", sidecar], site_root) : run("npm", ["run", "build"], root)
     let previous_sidecar: Buffer | undefined
+    let previous_env: Buffer | undefined, env_changed=false
+    const node_env=join(site_root,".env")
+    try { fd = openSync(lock_path, "wx", 0o600) } catch { throw new Error("Another update holds this checkout's lock; inspect it before retrying") }
     try {
+    if(request.secrets!==undefined){
+        if(d.method!=="script"||!d.site_directory||d.env_file!==join(d.site_directory,".env")||node_secrets(node.roles,parseEnv(request.secrets))!==request.secrets)throw Error("Role secret refresh requires a managed node's scoped environment")
+        if(!lstatSync(node_env).isFile()||lstatSync(node_env).isSymbolicLink())throw Error("The managed node environment must be a regular file")
+        previous_env=readFileSync(node_env)
+    }
         if (d.method === "script") {
             if (existsSync(join(site_root, ".server")) && lstatSync(join(site_root, ".server")).isSymbolicLink() || existsSync(sidecar) && lstatSync(sidecar).isSymbolicLink()) throw new Error("The managed configuration path must not be a symlink")
             previous_sidecar = existsSync(sidecar) ? readFileSync(sidecar) : undefined
@@ -154,6 +166,9 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             mkdirSync(join(site_root, ".server"), { recursive: true }); writeFileSync(sidecar, JSON.stringify(site)); sidecar_changed = true
             await run("npm", ["ci", "--no-audit", "--no-fund"], root)
             await build_site()
+            if(request.secrets!==undefined){
+                writeFileSync(node_env,request.secrets+`JAZU_NODE_ID=${node.id}\nJAZU_ENGINE_BRANCH=${d.branch}\nJAZU_SERVER_CONFIG=${join(site_root,".server/server.json")}\n`,{mode:0o600});env_changed=true
+            }
             stopped = true; await system("restart")
         } else {
             const image = `${d.image ?? `jazu-${node.id}`}:${tip.slice(0, 12)}`
@@ -238,6 +253,7 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             }
         }
         if (sidecar_changed) await attempt(() => { if (previous_sidecar) writeFileSync(sidecar, previous_sidecar); else unlinkSync(sidecar) })
+        if(env_changed&&previous_env)await attempt(()=>writeFileSync(node_env,previous_env!))
         if (changed && d.method === "script") {
             await attempt(() => run("npm", ["ci", "--no-audit", "--no-fund"], root))
             await attempt(build_site)

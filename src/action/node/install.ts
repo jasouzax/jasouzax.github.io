@@ -1,0 +1,75 @@
+/* The privileged installer owns only a fresh node directory and newly created boot-service files. */
+import { createHash } from "node:crypto"
+import { createReadStream, existsSync, lstatSync, mkdirSync, rmSync, statfsSync, unlinkSync, writeFileSync } from "node:fs"
+import { parseEnv } from "node:util"
+import { join, resolve } from "node:path"
+import { validate_nodes, type Node_Config } from "../../../shared/nodes.ts"
+import { command, type Command } from "./update.ts"
+import { service_plan } from "./service.ts"
+import { node_secrets } from "./secrets.ts"
+export type Install_Request = { node: Node_Config, staging: string, checksums: Record<string,string>, commit: string, remote: string, config: Record<string,unknown>, secrets: string }
+export async function install_node(request: Install_Request, run: Command = command, options: { minimum_mib?: number, wait?: () => Promise<void> } = {}): Promise<{ id: string, active: true, commit: string }> {
+    validate_nodes([request.node])
+    const {node,staging}=request,d=node.deployment
+    if(!d||d.method!=="script")throw Error("This installer requires a script deployment")
+    if(process.getuid?.()!==0)throw Error("Node installation requires root")
+    if(node_secrets(node.roles,parseEnv(request.secrets))!==request.secrets)throw Error("The node environment must contain only its declared role values")
+    const home=`/opt/jazu/nodes/${node.id}`
+    if(d.directory!==home+"/code"||d.site_directory!==home+"/site"||d.service!==`jazu-${node.id}`||d.service_scope==="user")throw Error("New node paths must use their dedicated installation directory")
+    if(!/^\/tmp\/jazu-provision\.[A-Za-z0-9]{8,32}$/.test(staging)||!lstatSync(staging).isDirectory()||lstatSync(staging).isSymbolicLink())throw Error("Invalid provisioning staging directory")
+    if(!/^[0-9a-f]{40,64}$/.test(request.commit))throw Error("Invalid provisioning revision")
+    const remote=new URL(request.remote)
+    if(!["https:","ssh:"].includes(remote.protocol)||remote.password||remote.protocol==="https:"&&remote.username||remote.search||remote.hash)throw Error("Source origin must be a credential-free HTTPS or SSH URL")
+    for(const name of ["source.bundle","content.tar"]){
+        const file=join(staging,name),stat=lstatSync(file)
+        if(!stat.isFile()||stat.isSymbolicLink()||!/^\w{64}$/.test(request.checksums[name]??""))throw Error("Invalid provisioning artifact")
+        const hash=createHash("sha256");for await(const bytes of createReadStream(file))hash.update(bytes)
+        if(hash.digest("hex")!==request.checksums[name])throw Error("Provisioning artifact checksum mismatch")
+    }
+    if(existsSync(home))throw Error("The node installation directory already exists; inspect it before retrying")
+    const plan=service_plan(d.init??"systemd",{id:node.id,directory:d.site_directory,executable:"/usr/bin/env",args:["PATH=/usr/local/bin:/usr/bin:/bin","node",join(d.directory,"src/main.ts"),"node","--config",join(d.site_directory,".server/node-site.json"),`--JAZU_NODE_ID=${node.id}`],env_file:join(d.site_directory,".env")})
+    for(const file of plan.files)if(existsSync(file.path))throw Error("The boot-service destination already exists; inspect it before retrying")
+    mkdirSync("/opt/jazu/nodes",{recursive:true,mode:0o755})
+    if(resolve("/opt/jazu/nodes")!==await run("realpath",["/opt/jazu/nodes"],"/"))throw Error("The node installation parent must not be a symlink")
+    const disk=statfsSync("/opt/jazu/nodes")
+    if(Number(disk.bavail)*Number(disk.bsize)<(options.minimum_mib??2048)*1024**2)throw Error("Node installation requires at least 2 GiB free")
+    const written:string[]=[];let created=false,enabled=false
+    const quote=(value:string)=>"'"+value.replace(/'/g,"'\\''")+"'"
+    const as_user=(args:string[],cwd=d.directory)=>run("su",["-s","/bin/sh","-c",["env","-i","PATH=/usr/local/bin:/usr/bin:/bin","HOME=/home/jazu","USER=jazu",...args].map(quote).join(" "),"jazu"],cwd)
+    try {
+        mkdirSync(home,{mode:0o755});created=true
+        await run("git",["clone","--branch",d.branch,join(staging,"source.bundle"),d.directory],home)
+        if(await run("git",["rev-parse","HEAD"],d.directory)!==request.commit)throw Error("Provisioning source revision changed")
+        await run("git",["remote","set-url","origin",request.remote],d.directory)
+        mkdirSync(d.site_directory,{mode:0o700});mkdirSync(join(d.site_directory,".server"),{mode:0o700})
+        const config={...request.config,servers:[node]}
+        writeFileSync(join(d.site_directory,"config.json"),JSON.stringify(config,null,2)+"\n")
+        writeFileSync(join(d.site_directory,".server/node-site.json"),JSON.stringify(config,null,2)+"\n")
+        writeFileSync(join(d.site_directory,".server/server.json"),JSON.stringify({repos_dir:join(d.site_directory,".server/repos"),state_dir:join(d.site_directory,".server"),site:{project:"jazu",dir:d.directory,branch:d.branch}})+"\n")
+        await run("chown",["-R","jazu:jazu",home],"/")
+        // The uploaded staging directory stays private to the SSH login; root copies the public archive for the service user.
+        const archive=join(home,"content.tar")
+        const fs=await import("node:fs");fs.copyFileSync(join(staging,"content.tar"),archive);await run("chown",["jazu:jazu",archive],"/")
+        await as_user(["tar","-xf",archive,"-C",d.site_directory]);unlinkSync(archive)
+        await as_user(["npm","ci","--no-audit","--no-fund"])
+        await as_user(["node",join(d.directory,"src/main.ts"),"make","--config",join(d.site_directory,"config.json")],d.site_directory)
+        // Secrets are created after dependency lifecycle scripts and the initial build have finished.
+        const env_file=join(d.site_directory,".env")
+        writeFileSync(env_file,request.secrets+`JAZU_NODE_ID=${node.id}\nJAZU_ENGINE_BRANCH=${d.branch}\nJAZU_SERVER_CONFIG=${join(d.site_directory,".server/server.json")}\n`,{mode:0o600,flag:"wx"});await run("chown",["jazu:jazu",env_file],"/")
+        for(const file of plan.files){mkdirSync(join(file.path,".."),{recursive:true});writeFileSync(file.path,file.text,{mode:file.mode,flag:"wx"});written.push(file.path)}
+        enabled=true;for(const [file,...args]of plan.enable)await run(file,args,"/")
+        for(let check=0;check<2;check++){
+            await (options.wait??(()=>new Promise<void>(resolve=>setTimeout(resolve,1000))))()
+            const init=d.init??"systemd"
+            if(init==="systemd"&&await run("systemctl",["is-active",plan.name],"/")!=="active")throw Error("The installed service did not remain active")
+            if(init==="openrc")await run("rc-service",[plan.name,"status"],"/")
+            if(init==="runit"&&!(await run("sv",["status",`/var/service/${plan.name}`],"/")).startsWith("run:"))throw Error("The installed service did not remain active")
+        }
+        return {id:node.id,active:true,commit:request.commit}
+    } catch {
+        if(enabled)for(const [file,...args]of plan.disable)await run(file,args,"/").catch(()=>{})
+        for(const file of written)if(existsSync(file))unlinkSync(file)
+        if(created)rmSync(home,{recursive:true,force:true})
+        throw Error("Node installation failed; the new service and installation were rolled back")
+    }
+}
