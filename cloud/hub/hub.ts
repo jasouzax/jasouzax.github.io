@@ -137,7 +137,8 @@ export class Server_Hub {
     #now(): number { return this.deps.now?.() ?? Date.now() }
 
     #connect_agent(request: Request): Response {
-        const node = registration(request.headers.get("x-jazu-node") || "personal", (request.headers.get("x-jazu-roles") || "repo,api,pipeline,browser").split(","))
+        const selected = request.headers.get("x-jazu-roles")
+        const node = registration(request.headers.get("x-jazu-node") || "personal", selected === "" ? [] : (selected ?? "repo,api,pipeline,browser").split(","))
         if (!node) return api_error("invalid_node", "Invalid node registration", 400)
         if (this.#agents().length >= 32) return api_error("too_many", "Too many registered nodes", 429)
         const duplicate = this.#agent(node.id)

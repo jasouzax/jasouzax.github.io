@@ -289,6 +289,13 @@ test("expired hibernating node heartbeats release identities and registration st
     assert.notEqual(replacement.socket.deserializeAttachment().registration, registration)
 })
 
+test("headless base nodes register without claiming unassigned services", async () => {
+    const { connect } = setup()
+    const node = await connect("agent", { "x-jazu-node": "personal", "x-jazu-roles": "" })
+    assert.equal(node.response.status, 200)
+    assert.deepEqual(node.socket.deserializeAttachment().roles, [])
+})
+
 test("recent automatic heartbeats preserve a live node across hibernation and reject duplicates", async () => {
     const { hub, connect, ctx, advance } = setup()
     let heartbeat = 1_000_000

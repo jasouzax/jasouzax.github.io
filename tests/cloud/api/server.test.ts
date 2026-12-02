@@ -73,6 +73,14 @@ test("the agent socket needs the HMAC of the shared secret, once", async () => {
     assert.equal((await server_route(new Request(url, { headers: { upgrade: "websocket" } }), { ...env, SERVER_AGENT_SECRET: undefined })).status, 503)
 })
 
+test("signed headless registrations preserve an explicitly empty role list", async () => {
+    const { env, seen } = hub_env(), url = `${site}/api/_/server/agent?node=personal&roles=`
+    const signed = await sign_origin(new Request(url), env.SERVER_AGENT_SECRET!, agent_client_id)
+    const response = await server_route(new Request(url, { headers: new Headers({ upgrade: "websocket", ...Object.fromEntries(signed.entries()) }) }), env)
+    assert.equal(response.status, 200)
+    assert.equal(seen.at(-1)!.headers.get("x-jazu-roles"), "")
+})
+
 test("gateway: names, reserved words and the shape of what reaches the script", async () => {
     assert.deepEqual(gateway_target("/api/sample/a/b"), { name: "sample", rest: "a/b" })
     assert.deepEqual(gateway_target("/api/sample"), { name: "sample", rest: "" })
