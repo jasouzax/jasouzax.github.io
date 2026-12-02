@@ -3,9 +3,25 @@ import assert from "node:assert/strict"
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { detach_runtime_dependencies, prepare_dependency_command } from "../../../../src/server/pipeline/dependencies.ts"
+import { detach_runtime_dependencies, prepare_dependency_command, shareable_dependency_command } from "../../../../src/server/pipeline/dependencies.ts"
 import { child_environment, run_command } from "../../../../src/server/pipeline/process.ts"
 import type { Server_Config } from "../../../../src/server/config/repositories.ts"
+
+test("sharing excludes lifecycle scripts, dependency drift and custom npm install options", () => {
+    const root = mkdtempSync(join(tmpdir(), "jazu-shareable-install-"))
+    const command = { command: "npm", args: ["ci", "--no-audit", "--no-fund"] }
+    const put = (manifest: object) => writeFileSync(join(root, "package.json"), JSON.stringify(manifest))
+    try {
+        put({ dependencies: { example: "1.0.0" } })
+        writeFileSync(join(root, "package-lock.json"), JSON.stringify({ packages: { "": { dependencies: { example: "1.0.0" } } } }))
+        assert(shareable_dependency_command(root, command))
+        for (const args of [["install"], ["ci", "--omit=dev"], ["ci", "--prefix", "other"], ["ci", "--ignore-scripts"]]) assert(!shareable_dependency_command(root, { command: "npm", args }))
+        put({ dependencies: { example: "2.0.0" } }); assert(!shareable_dependency_command(root, command))
+        for (const hook of ["preinstall", "install", "postinstall", "prepare"]) {
+            put({ dependencies: { example: "1.0.0" }, scripts: { [hook]: "node setup.js" } }); assert(!shareable_dependency_command(root, command))
+        }
+    } finally { rmSync(root, { recursive: true, force: true }) }
+})
 
 test("npm ci replaces borrowed modules without changing the shared installation", async () => {
     const root = mkdtempSync(join(tmpdir(), "jazu-private-install-"))
