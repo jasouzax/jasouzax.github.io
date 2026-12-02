@@ -5,7 +5,7 @@ import { valid_subdomain_id } from "../../shared/content/ids.ts"
 import { relative } from "node:path"
 import type { xml_node } from "../../shared/content/xml.ts"
 import { where_of } from "../../shared/content/xml.ts"
-import type { site_model, page } from "../load/model.ts"
+import { ui_text, type site_model, type page } from "../load/model.ts"
 import { report_error } from "../../shared/diag.ts"
 
 export function element(tag: string, attrs: Record<string, string>, source: xml_node, children: xml_node[] = []): xml_node {
@@ -65,7 +65,8 @@ export function expand_objects(model: site_model): void {
             const objects = model.objects.filter(node => node.tag === kind && node.attrs.lang === lang)
             const source = objects[0] ?? model.pages[0]?.node
             if (!source) continue
-            const name = kind === "project" ? "Projects" : "Blogs"
+            const translated = ui_text(model, lang, `${kind}s`)
+            const name = translated === `${kind}s` ? kind === "project" ? "Projects" : "Blogs" : translated
             const entries = objects.map(node => element("entry", { name: node.attrs.name, info: object_info(node),
                 type: kind === "blog" ? "Post" : "Folder", link: `${path}/${kind === "blog" ? blog_id(node) : node.attrs.id}` }, node))
             const map = element("map", { layout: "tree" }, source, objects.map(node => element("node", {
@@ -73,7 +74,9 @@ export function expand_objects(model: site_model): void {
             }, node)))
             const menu = element("menu", { name }, source, [...entries, map])
             const desk = element("desk", { name, auto: "true" }, source, [menu])
-            model.pages.push(page_of(model, element("page", { path, lang, name, info: `Browse ${name.toLowerCase()}.` }, source, [desk])))
+            const summary = ui_text(model, lang, `${kind}s_info`)
+            const info = summary === `${kind}s_info` ? `Explore ${name.toLowerCase()}, their background and published work in ${model.config.site_name}.` : summary
+            model.pages.push(page_of(model, element("page", { path, lang, name, info }, source, [desk])))
         }
     }
     // Root events feed expertise; the author supplies vocabulary only.

@@ -9,6 +9,7 @@ export function page_title(model: site_model, page: page): string {
 
 // A page without its own `info` falls back to the site description, then to the home page's, so no page ships without a meta description.
 export function page_description(model: site_model, page: page): string {
+    if (page.node.attrs.description) return page.node.attrs.description
     if (page.info) return page.info
     if (model.config.seo.description) return model.config.seo.description
     return (

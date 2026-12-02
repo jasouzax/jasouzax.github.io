@@ -4,7 +4,7 @@
         </desk>
     </page>
 
-<page path="/privacy" lang="ja" name="プライバシー" icon="[page]" info="ブラウザの設定と、共有鍵で暗号化したワークスペースのメッセージの保存について。">
+<page description="このサイトのブラウザ設定とワークスペースのデータ保存について説明します。テーマの選択、セッション情報、共有鍵で暗号化したメッセージの扱いを確認できます。" path="/privacy" lang="ja" name="プライバシー" icon="[page]" info="ブラウザの設定と、共有鍵で暗号化したワークスペースのメッセージの保存について。">
         <desk name="プライバシー" icon="[page]" info="データについて、平易な言葉で" auto="true">
             <window path="privacy.ja.md" type="text/markdown" view="true" />
         </desk>
