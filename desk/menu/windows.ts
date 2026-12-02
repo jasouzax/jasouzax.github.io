@@ -13,7 +13,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, class_name = "",
 }
 
 export function compare_windows(parent: desk_window, child: desk_window): boolean {
-    if (state.desk?.hasAttribute("data-fixed") || parent === child || !parent.file || !child.file || !state.windows.includes(parent) || !state.windows.includes(child)) return false
+    if (state.desk?.hasAttribute("data-fixed") || parent === child || (!parent.native && !child.native && (!parent.file || !child.file)) || !state.windows.includes(parent) || !state.windows.includes(child)) return false
     for (let ancestor: desk_window | null = parent; ancestor; ancestor = ancestor.parent) if (ancestor === child) return false
     const source = document_of(child), bytes = latest_bytes(source), dirty = is_dirty(child)
     if (bytes) child.file = new Blob([new Uint8Array(bytes)], { type: child.mime })
@@ -84,7 +84,7 @@ export function init_windows_menu(desk: HTMLElement): () => void {
             if (event.dataTransfer) event.dataTransfer.effectAllowed = "link"
         }, { signal: entry_signal })
         head.addEventListener("dragover", event => {
-            if (event.dataTransfer?.types.includes(drag_type) && item.file) { event.preventDefault(); event.dataTransfer.dropEffect = "link" }
+            if (event.dataTransfer?.types.includes(drag_type)) { event.preventDefault(); event.dataTransfer.dropEffect = "link" }
         }, { signal: entry_signal })
         head.addEventListener("drop", event => {
             if (!event.dataTransfer?.types.includes(drag_type)) return

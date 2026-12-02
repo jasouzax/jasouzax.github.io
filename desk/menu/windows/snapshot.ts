@@ -15,7 +15,7 @@ export function desktop_signature(): string {
 export function capture_desktop(): Desktop_Snapshot {
     if (remote_root_active() || is_server_page(location.pathname) || /(?:^|\/)work(?:\/|$)/.test(location.pathname)) throw new Error("Live desktops are not supported")
     const snapshot: Desktop_Snapshot = { cwd: working_directory(), layout: capture_layout(), windows: state.windows.map(item => {
-        if (item.pid !== null || item.error) throw new Error("Live or unavailable windows are not supported")
+        if (item.pid !== null || item.error || item.native) throw new Error("Live or unavailable windows are not supported")
         const root = document_of(item), dirty = is_dirty(item) || item.dirty, bytes = latest_bytes(item)
         const draft = dirty && root === item && bytes ? new Blob([new Uint8Array(bytes)], { type: item.mime }) : null
         const path = /^(?:blob|data):/.test(item.path) ? "" : item.path

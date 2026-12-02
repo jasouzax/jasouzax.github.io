@@ -3,12 +3,14 @@ import type { Desktop_Info, Desktop_Request, Native_Window } from "../../shared/
 import type { Fs_Result } from "../../shared/protocol/wire.ts"
 import { remote_directory } from "../server/fs.ts"
 import { filesystem_initialized, swap_root } from "../fs/opfs.ts"
+import { native_windows } from "./native_windows.ts"
 
 const pending = new Map<number, { resolve: (value: any) => void, reject: (error: Error) => void, timer: number }>()
 let next_id = 1, initialized = false, info: Desktop_Info | null = null, starting = false
 let restore: (() => Promise<void>) | null = null, panel: HTMLElement | null = null, generation = 0
 let sync_queue: Promise<void> = Promise.resolve()
 let mounting: AbortController | null = null
+let stop_native_windows: (() => void) | null = null
 const local_desk = () => /^\/(?:[a-z]{2}\/)?desk(?:\/|$)/.test(location.pathname) && !!document.querySelector(".desk[data-runtime]")
 
 export function desktop_request<T = unknown>(request: Desktop_Request): Promise<T> {
@@ -78,7 +80,7 @@ function native_panel(): HTMLElement {
 async function apply_desktop(): Promise<void> {
     if (!info) return
     const epoch = ++generation
-    if (!local_desk()) { panel?.remove(); panel = null; const undo = restore; restore = null; await undo?.(); return }
+    if (!local_desk()) { stop_native_windows?.(); stop_native_windows = null; panel?.remove(); panel = null; const undo = restore; restore = null; await undo?.(); return }
     await filesystem_initialized()
     if (epoch !== generation || !local_desk()) return
     if (!restore) {
@@ -91,6 +93,7 @@ async function apply_desktop(): Promise<void> {
     const desk = document.querySelector<HTMLElement>(".desk[data-runtime]")
     if (desk) desk.dataset.cwd = info.home
     if (!panel?.isConnected) { panel = native_panel(); document.querySelector('[data-options-for="file:///"]')?.append(panel) }
+    if (info.wm && !stop_native_windows) stop_native_windows = native_windows(desktop_request)
 }
 
 function sync_desktop(): Promise<void> {
@@ -120,6 +123,7 @@ export function init_native_desktop(): void {
     // Capture precedes init_desk's bubble listener: the next page must initialize against browser handles.
     document.addEventListener("jazu:page", () => {
         generation++; mounting?.abort()
+        stop_native_windows?.(); stop_native_windows = null
         panel?.remove(); panel = null
         const undo = restore; restore = null; void undo?.()
     }, { capture: true })
