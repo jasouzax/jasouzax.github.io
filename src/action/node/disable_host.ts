@@ -31,7 +31,10 @@ export async function disable_node(node: Node_Config, run: Command, directory?: 
     const d = node.deployment!
     if (!d) throw Error("A deployment is required before disabling a node")
     const root = realpathSync(directory ?? d.directory)
-    const lock = d.method === "exe" ? join(root, "jazu-update.lock") : resolve(root, await run("git", ["rev-parse", "--git-path", "jazu-update.lock"], root))
+    const metadata = join(root, ".git")
+    // Privileged management must not ask root's Git to open a checkout owned by jazu.
+    const git_directory = existsSync(metadata) && lstatSync(metadata).isDirectory() && !lstatSync(metadata).isSymbolicLink() ? metadata : undefined
+    const lock = d.method === "exe" ? join(root, "jazu-update.lock") : git_directory ? join(git_directory, "jazu-update.lock") : resolve(root, await run("git", ["rev-parse", "--git-path", "jazu-update.lock"], root))
     let handle: number
     try { handle = openSync(lock, "wx", 0o600) } catch { throw Error("Another node operation is running") }
     try {
