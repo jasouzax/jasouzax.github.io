@@ -23,7 +23,23 @@ node src/main.ts server api rollback counter 1
 node src/main.ts server api stop counter 1
 ```
 
-These commands contact the existing loopback listener on port 8788; `--port` selects another port. They load root `.env` without changing it and HMAC-sign management requests. Deploy runs trusted source with the listener's user/environment. The sample defaults to owner-only access, so anonymous requests receive 404. After deploying the matching Worker, a signed-in owner can call `/api/counter/v1/`; POST also needs `origin`, `x-jazu-work: 1` and `x-jazu-csrf` from `/api/_/session`. Successful JSON has `{ data, meta: { request_id } }`; failures have `{ error: { code, message }, meta }`.
+These commands contact the existing loopback listener on port 8788; `--port` selects another port. They load root `.env` without changing it and HMAC-sign management requests. Deploy runs trusted source with the listener's user/environment. The sample defaults to owner-only access, so anonymous requests receive 404. Custom endpoints use the owner's dedicated API origin: `https://api.{domain}`, or `https://api-staging.jasouza.com` on staging. Website versioned paths redirect there; platform authentication and management remain on the website. Successful JSON has `{ data, meta: { request_id } }`; failures have `{ error: { code, message }, meta }`.
+
+For owner browser calls, obtain a five-minute API delegation from the website using its session and CSRF protection. Keep the returned token in memory, and omit cookies when calling the API origin:
+
+```js
+const session = await (await fetch('/api/_/session', { credentials: 'same-origin' })).json();
+const { data: access } = await (await fetch('/api/_/apis/access', {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', 'x-jazu-work': '1', 'x-jazu-csrf': session.csrf },
+    body: '{}'
+})).json();
+const result = await (await fetch(new URL('/api/counter/v1/', access.origin), {
+    credentials: 'omit', headers: { 'x-jazu-api-session': access.token }
+})).json();
+```
+
+The API origin ignores website cookies. Delegation is bound to that origin and the current owner session; logout revokes it. CORS permits the website without credentialed cookies. `jazu serve` prints a separate API port for local HTTP/TLS and forwards it through Tor when enabled, so local origins stay separate without additional LAN DNS.
 
 For service access, `node src/main.ts server api token` prints a new token and its hash once. Store the plaintext in the calling service and put only the hash plus allowed scopes in the API config. Choose `access: 'token'`, or use tokens to grant scoped operations on a public API. Route `scopes: ['counter:write']` requires those exact token scopes; owners bypass scopes. Tokens do not grant access to an owner-only API. Updating the source and redeploying replaces the active policy; scripts may also remove live `api.config.tokens` entries immediately.
 
@@ -52,11 +68,11 @@ api.get('/openapi.json', { scopes: ['read'] }, () => api.openapi());
 api.get('/client', { scopes: ['read'] }, () => api.client()); // JSON envelope containing TypeScript text
 ```
 
-Replace the token hash with an actual generated hash before deployment. `curl -N -H 'Authorization: Bearer YOUR_TOKEN' https://DOMAIN/api/sensors/v1/events` receives SSE. Publish JSON to `/temperature` using the write-scoped bearer; the next event contains that value. Reconnect with `Last-Event-ID` to replay retained events. Missing history or a restarted release returns 409; reconnect without the old cursor to begin a new stream.
+Replace the token hash with an actual generated hash before deployment. `curl -N -H 'Authorization: Bearer YOUR_TOKEN' https://API_HOST/api/sensors/v1/events` receives SSE. Publish JSON to `/temperature` on that API origin using the write-scoped bearer; the next event contains that value. Reconnect with `Last-Event-ID` to replay retained events. Missing history or a restarted release returns 409; reconnect without the old cursor to begin a new stream.
 
-For browser clients, POST `{}` as JSON to the stream/socket path with the bearer or owner CSRF headers. The result contains `data.ticket`. Open `new EventSource('/api/sensors/v1/events?ticket=' + encodeURIComponent(ticket))` or a same-origin WebSocket at `/api/sensors/v1/echo?ticket=...` (use `wss:` on HTTPS). Each ticket can be used once and expires after 30 seconds. Owner tickets also require the same current owner cookie. Tickets are credentials: do not put their URLs in analytics or shared logs. WebSocket messages are JSON; replies are `{id,event,data}`. SSE `jazu-error` or WebSocket closure means reconnect after resolving authorization/history/origin availability. Streams expire after 15 minutes, so reconnecting is part of a client implementation.
+For browser clients, POST `{}` as JSON to the API origin's stream/socket path with the bearer or `X-Jazu-Api-Session` header and `credentials: 'omit'`. The result contains `data.ticket`; treat it as opaque. Open an EventSource at that API origin's `/api/sensors/v1/events?ticket=...` or a WebSocket at `/api/sensors/v1/echo?ticket=...` (use `wss:` on HTTPS). Each ticket can be used once and expires after 30 seconds. Owner tickets stay bound to the current website session without forwarding its cookie. Tickets are credentials: do not put their URLs in analytics or shared logs. WebSocket messages are JSON; replies are `{id,event,data}`. SSE `jazu-error` or WebSocket closure means reconnect after resolving authorization/history/origin availability. Streams expire after 15 minutes, so reconnecting is part of a client implementation.
 
-Channels retain up to 256 events/256 KiB, frames are at most 16 KiB, and edge reads normally poll the origin once a second. Custom WebSocket connections and polling count against the Cloudflare plan. This is a direct transport adapter, not Durable Object fanout. Browser WebSockets without tickets, cross-origin upgrades and REST endpoints requested as WebSockets are rejected. Explicit `api.log('info', 'message')` writes to `api.logs`; console output and environment variables are never automatically exposed.
+Channels retain up to 256 events/256 KiB and JSON events are at most 16 KiB. The Node child rechecks each subscriber's current policy and sends matching event batches through one producer socket per release. `Api_Live` fans them out using hibernating sockets; there is no origin polling. Owner sessions are also checked at delivery. Cloudflare plan limits still apply. Browsers outside the website/API origins, upgrades without tickets, and REST endpoints requested as WebSockets are rejected. Explicit `api.log('info', 'message')` writes to `api.logs`; console output and environment variables are never automatically exposed.
 
 For MQTT devices, add declared secrets to `new API({ ..., secrets: ['MQTT_USER', 'MQTT_PASSWORD'] })` and register this during initialization:
 
@@ -79,9 +95,9 @@ The bridge connects only after the release activates. Do not await readiness at 
 
 On `/server`, open Sessions and use Custom APIs. Enter an absolute `.auto.js` path that exists in the Node listener's filesystem and deploy it. Each version shows its source path and online state, plus rollback (when a previous release exists) and stop. Changes require a current owner session and CSRF. A failed candidate keeps the prior version active; the entered path and loaded list remain available for correction. Browser automation scripts/windows and Node API releases are separate sessions, even when they use similarly named source files.
 
-The fixed BFF is GET `/api/_/apis`, POST `/api/_/apis/deploy` with `{source}`, and POST `/api/_/apis/rollback|stop` with `{id,version}`. It never sends cookies/bearers to the origin and cannot execute arbitrary supervisor commands. Multi-server selection, Durable Object transport and per-owner API origins are still pending.
+The fixed BFF is GET `/api/_/apis`, POST `/api/_/apis/deploy` with `{source}`, and POST `/api/_/apis/rollback|stop` with `{id,version}`. It never sends cookies/bearers to the supervisor and cannot execute arbitrary supervisor commands. The node selector targets that node's supervisor; API links use the isolated public origin. API ids have durable node ownership across versions. A conflict identifies the existing holder; an offline holder never causes fallback to another server. Preserve `registry-revision.json` with API state, and stop the final version to release its id.
 
-Verification uses real Node child processes, real SQLite, the actual HTTP listener, a bundled workerd Worker and synthetic secrets. It covers version isolation, shared durable state, crash restart, failed replacement, rollback, HMAC replay rejection, gateway cookie/header isolation, operator CLI status, live token revocation, scopes, route ordering, schemas and timeouts. The running production service and cloud state were not changed. See [APISERVER.md](../../APISERVER.md) for policy and remaining phases.
+Verification uses real Node child processes, SQLite/D1, HTTP/TLS listeners, a bundled workerd Worker and synthetic secrets. It covers failed replacement, rollback, node conflicts and offline startup, replay, owner delegation/revocation, origin and cookie boundaries, fanout, scopes, route ordering, schemas and timeouts. See [APISERVER.md](../../APISERVER.md) for policy and transport limits.
 
 ## APIs published by automation scripts
 

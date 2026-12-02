@@ -75,6 +75,8 @@ An update does not merge or push branches. The owner manages `master`. `node upd
 
 Each node signs its ID and selected roles in its Worker upgrade URL. The Hub keeps that registration in its hibernating socket attachment. Duplicate node IDs, exclusive role conflicts and duplicate published API IDs are refused with the holder's name. Nodes never replace one another silently.
 
+Versioned Node APIs also retain durable id ownership across disconnection and process restarts. Preserve `.server/apis/registry-revision.json` with the API supervisor state. Restored APIs register before node readiness; a confirmed conflict aborts startup, while a temporary cloud outage allows the LAN service to run and reconciles the pending catalog. An unused API role makes no catalog requests until its first deployment. Deployment claims an id before activation, and stopping its final version releases it. Gateway requests target the registered node's configured origin and never fall through to another machine. Custom API responses use a separate public API origin, while supervisor controls remain on the website.
+
 The owner's Sessions panel lists connected nodes. Selecting one reconnects the tab with an explicit node ID, rejects pending calls on the selected desk connection; independently pinned terminal sessions retain their nodes. File operations, automation state, targeted answers and binary feeds stay with that node; an offline selection never falls through to another machine. API supervisor controls use the deployment-authored `NODE_ORIGINS` map and refuse unknown selections. Terraform generates that public map for configured nodes; the staging root maps `staging` to its isolated origin.
 
 
