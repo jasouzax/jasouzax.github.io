@@ -1,6 +1,9 @@
 /* Local OS audio and input adapters. Unsupported backends report errors instead of silently emulating success. */
 import { command, type Command } from "./wm/command.ts"
+import { wayland_chord } from "./io/keys.ts"
+import { Native_Audio } from "./io/audio.ts"
 export class Native_IO {
+    readonly audio = new Native_Audio()
     constructor(readonly run: Command = command, readonly env: NodeJS.ProcessEnv = process.env) {}
     async volume(level?: number, muted?: boolean): Promise<{ level: number, muted: boolean }> {
         if (level !== undefined) await this.run("wpctl", ["set-volume", "@DEFAULT_AUDIO_SINK@", String(level)])
@@ -12,7 +15,8 @@ export class Native_IO {
     }
     async key(key: string): Promise<void> {
         if (!/^[A-Za-z0-9_+]{1,80}$/.test(key)) throw new Error("Invalid key combination")
-        if (!this.env.DISPLAY || this.env.WAYLAND_DISPLAY) throw new Error("Global key injection requires X11; Wayland input stays controlled by the compositor")
-        await this.run("xdotool", ["key", "--clearmodifiers", key])
+        if (this.env.WAYLAND_DISPLAY || this.env.SWAYSOCK || this.env.HYPRLAND_INSTANCE_SIGNATURE) await this.run("wtype", wayland_chord(key))
+        else if (this.env.DISPLAY) await this.run("xdotool", ["key", "--clearmodifiers", key])
+        else throw new Error("Native key input requires a graphical session")
     }
 }
