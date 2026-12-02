@@ -48,6 +48,13 @@ export function trusted_key(target: SSH_Target, key: Buffer, known_hosts: string
     return trusted
 }
 export async function ssh_execute(target: SSH_Target, program: string, pin?: string): Promise<string> {
+    return ssh_program(target, program, pin, "node")
+}
+export async function ssh_shell(target: SSH_Target, program: string, pin?: string, privileged = false): Promise<string> {
+    if (privileged && /[\r\n\x00]/.test(target.password ?? "")) throw new Error("The sudo password cannot contain line breaks or NUL")
+    return ssh_program(target, program, pin, privileged ? "root-shell" : "shell")
+}
+async function ssh_program(target: SSH_Target, program: string, pin: string | undefined, mode: "node" | "shell" | "root-shell"): Promise<string> {
     const known = join(homedir(), ".ssh", "known_hosts"), known_hosts = existsSync(known) ? readFileSync(known, "utf8") : ""
     const client = new Client()
     return new Promise((resolve, reject) => {
@@ -58,13 +65,14 @@ export async function ssh_execute(target: SSH_Target, program: string, pin?: str
         client.on("close", () => { if (!settled) finish(new Error("SSH disconnected before the operation completed; inspect node status")) })
         client.on("ready", () => {
             // Fixed command: all configuration and program input travel over encrypted stdin, never shell arguments.
-            client.exec('PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin" node --input-type=module', (error, stream) => {
-                if (error) return finish(new Error("Cannot start Node on the selected host"))
+            const command = mode === "node" ? 'PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin" node --input-type=module' : mode === "shell" ? "sh -s" : `sh -c 'IFS= read -r JAZU_SUDO_PASSWORD; if [ "$(id -u)" = 0 ]; then unset JAZU_SUDO_PASSWORD; exec sh -s; fi; command -v sudo >/dev/null 2>&1 || exit 78; printf "%s\\n" "$JAZU_SUDO_PASSWORD" | sudo -S -p "" -v >/dev/null 2>&1 || exit 77; unset JAZU_SUDO_PASSWORD; sudo -n sh -s'`
+            client.exec(command, (error, stream) => {
+                if (error) return finish(new Error("Cannot start the operation on the selected host"))
                 stream.on("data", (bytes: Buffer) => { output += bytes.toString(); if (output.length > 1024 * 1024) finish(new Error("Node response exceeded its limit")) })
                 stream.stderr.on("data", () => { /* Remote failures return a bounded public protocol response, not raw tool output. */ })
                 stream.on("error", () => finish(new Error("SSH execution failed")))
-                stream.on("close", (code: number) => code === 0 ? finish() : finish(new Error("Node operation failed on the selected host")))
-                stream.end(program)
+                stream.on("close", (code: number) => code === 0 ? finish() : finish(new Error(mode === "root-shell" && code === 78 ? "sudo is missing on the selected host" : mode === "root-shell" && code === 77 ? "sudo authentication failed; the target password or passwordless sudo is required" : "Node operation failed on the selected host")))
+                stream.end((mode === "root-shell" ? (target.password ?? "") + "\n" : "") + program)
             })
         })
         try {
