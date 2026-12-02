@@ -161,8 +161,7 @@ The codebase has these directories (each is a component; the generated ones `{co
     - [/] **Load** `{codebase}/engine/load` - Reads the site: `model.ts`, `resources.ts` with `resources/collect.ts`, and `manifest.ts`, the persistent incremental manifest of source paths, nanosecond stat metadata, Git HEAD, pristine XML trees and binary-safe digests (unchanged trees are reused, Git-diff paths are added on revision change, corrupt/missing history falls back conservatively, deleted paths are pruned). Achieves `obj:/show/host/isr`.
         - [ ] **Selective shared compilation** - Shared inputs invalidate only the affected branch of pages, and live per-project repository snapshots are part of the manifest.
     - [?] **Build** `{codebase}/engine/build` - The incremental pipeline: `build.ts`, `graph.ts` (page/style/print/expertise dependency nodes), `cache.ts` (`.cache/hashes.json`), `write.ts` (writes only changed bytes and prunes through `dist/.jazu_output.json`; regenerated static assets get hashed names), `bundle.ts` (esbuild of `{codebase}/desk` and the program WASMs). Achieves `obj:/show/host/isr`, `obj:/show/security/cachebust`.
-    - [/] **Check** `{codebase}/engine/check` - Content validation (`check.ts`); warnings are real findings.
-        > Missing: content validation warnings and the `tiers` capability report.
+    - [?] **Check** `{codebase}/engine/check` - Content validation (`check.ts`); warnings are real findings.
     - [?] **Helpers** `{codebase}/engine/helper` - Small pure helpers named by role (`dates.ts`, `gitignore.ts`, `raster.ts`) so the import in a TSX traces to the specific helper needing change.
     - [?] **Per-tag vocabularies** `{codebase}/shared/content/tags` - Each tag declares only its own attributes in its vocabulary file `shared/content/tags/{tag}.ts`.
 
@@ -476,7 +475,7 @@ The codebase has these directories (each is a component; the generated ones `{co
             > Missing: the Clients API and project/blog editing endpoints.
     - [/] **User Interface/Experience** `obj:/show/uix`
         - [/] **CSS Object Model (CSSOM)** `obj:/show/uix/cssom` - The website optimizes CSSOM processing by representing every element with its unique class name with respect to its style so styling is O(1), while state in HTML (input checkboxes, radios, etc.) uses IDs so changes are detected in O(1) *(like toggling a mode `#mode:checked ~ parent child {}`)*.
-            > Missing: a selector audit and profiling proving it, and the `check --report tiers` capability report.
+            > Missing: a selector audit and profiling proving it.
         - [?] **App Shell Architecture as Skeleton Loading** `obj:/show/uix/askel` - The inline CSS (loaded long before any other CSS) provides a skeleton loading template so the transition to the actual theme isn't jarring, giving a smoother initial and sequential loading experience.
         - [/] **Compositor-Only** `obj:/show/uix/compose` - Most CSS transitions/animations apply only to transform and opacity (compositor styles) minimizing GPU processing and lag; other properties are kept only when no alternative remains (like background position in skeleton loading).
             > Missing: a property audit across all themes and evidence on representative devices.

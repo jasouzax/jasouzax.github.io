@@ -70,7 +70,9 @@ Verified property: an unchanged, pinned-date build (`--date`) writes zero files.
 
 ## Checks (engine/check/check.ts)
 
-`check_links`, `check_media`, `check_page_rules`, `check_seo`, and `tier_report()` (`--report tiers`) which scans emitted CSS/JS against `tier_features` (browser versions, tier, fallback). Warnings never fail a command unless `--strict`.
+`check_links`, `check_media`, `check_page_rules`, `check_seo`, and `capability_report()` (`--report tiers`) inspect the current check build. The capability report includes every emitted theme, page stylesheet, JavaScript asset and inline loading/bootstrap asset, even with no existing `dist`. Each detected feature lists its tier, browser availability, source files, fallback and MDN browser-compat-data reference. Its compatibility snapshot is verified on 2026-12-03; checks use the local snapshot without network requests. Warnings fail a command when `--strict` is supplied.
+
+`description` on a page, project, blog or event supplies a concise SEO description independently of the visible `info` and slide text. Omitting it retains the existing metadata fallback. The SEO checks validate the actual selected description, so long visible project explanations can remain complete while search results use an authored summary.
 
 ## Plugins at build time (engine/tags/plugin.ts, plugin_types.ts)
 

@@ -23,6 +23,7 @@ import { parseHTML } from "linkedom"
 import { parse_xml } from "../../shared/content/xml.ts"
 import { validate_roots } from "../../shared/content/schema.ts"
 import { research_sections } from "../../shared/content/schema.ts"
+import { page_description } from "../../engine/seo/model.tsx"
 import { render_desk } from "../../engine/tags/desk.tsx"
 
 function fixture() {
@@ -33,6 +34,31 @@ function fixture() {
     put("content/theme/basic.xml", `<theme name="basic"><style><![CDATA[body {color: black}]]></style></theme>`)
     return { root, put, close: () => rmSync(root, { recursive: true, force: true }) }
 }
+
+test("concise metadata overrides preserve the complete visible descriptions of pages and generated objects", async () => {
+    const f = fixture(), visible = "Full visible background and implementation detail. ".repeat(8), concise = "A concise description of this published work for search results and link previews."
+    try {
+        f.put("content/anywhere.xml", `<page path="/" name="Home" info="${visible}" description="${concise}"><hero name="Home"/></page>`)
+        f.put("content/described.xml", `<project id="described" name="Project" date="2026" description="${concise}"><slide skill="web" info="${visible}"/></project><blog id="described" name="Blog" info="${visible}" description="${concise}"/><event id="described" name="Event" date="2026" info="${visible}" description="${concise}"/>`)
+        const model = load_site(f.root, await load_config(f.root), new_diagnostics(), new Date("2026-12-03"))
+        assert.deepEqual(model.diag.errors, [])
+        for (const path of ["/", "/projects/described", "/blogs/described", "/events/described"]) {
+            const page = model.pages.find(page => page.path === path)!
+            assert(page, path); assert.equal(page.info, visible); assert.equal(page_description(model, page), concise)
+        }
+    } finally { f.close() }
+})
+
+test("check-only compilation exposes fresh capability inputs without writing a generated output directory", async () => {
+    const f = fixture()
+    try {
+        const result = await build_site({ root: f.root, out: join(f.root, "dist"), mode: "production", force: true, build_date: new Date("2026-12-03"), only_check: true })
+        assert(result.report_files?.has("inline/loading.css")); assert(result.report_files?.has("inline/bootstrap.js"))
+        assert([...result.report_files!.keys()].some(name => name.startsWith("assets/themes/basic/") && name.endsWith(".css")))
+        assert([...result.report_files!.keys()].some(name => name.startsWith("assets/runtime/") && name.endsWith(".js")))
+        assert.equal(existsSync(join(f.root, "dist")), false)
+    } finally { f.close() }
+})
 
 test("free-form roots generate pages and never publish private projects/slides", async () => {
     const f = fixture()

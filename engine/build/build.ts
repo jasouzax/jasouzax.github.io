@@ -28,6 +28,7 @@ export type build_result = {
     written: string[]
     skipped: number
     pages: number
+    report_files?: ReadonlyMap<string, string | Uint8Array>
 }
 
 export async function build_site(options: build_options): Promise<build_result> {
@@ -74,7 +75,11 @@ export async function build_site(options: build_options): Promise<build_result> 
     await render_metadata_routes({ model, files, colors: theme_colors, brand, inline_css, boot: runtime.boot }, options.only_check)
     render_resource_routes(model, files)
     model.sources?.save()
-    if (options.only_check) return { model, diag, written: [], skipped, pages: model.pages.length }
+    if (options.only_check) {
+        const report_files = new Map<string, string | Uint8Array>([...files].filter(([name]) => /\.(?:css|js|mjs)$/i.test(name)))
+        report_files.set("inline/loading.css", inline_css); report_files.set("inline/bootstrap.js", runtime.boot)
+        return { model, diag, written: [], skipped, pages: model.pages.length, report_files }
+    }
     const expertise_media = new Set([...expertise_by_lang.values()].flatMap(data => data?.entries.flatMap(entry => [entry.media, entry.poster]) ?? []))
     await render_pwa_routes(options.root, files, skipped_outputs, config, expertise_media)
     const { written, hashes } = write_files(options.out, files)

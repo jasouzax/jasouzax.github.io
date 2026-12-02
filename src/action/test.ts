@@ -27,6 +27,7 @@ export async function test_command(root: string, request: Action_Request, flags:
 }
 
 export async function check_command(root: string, flags: flags): Promise<void> {
+    if (flags.report && flags.report !== true && flags.report !== "tiers") throw Error("Unknown check report; choose --report tiers")
     const result = await run_build(root, flags, true)
     check_links(result.model)
     check_media(result.model)
@@ -34,7 +35,7 @@ export async function check_command(root: string, flags: flags): Promise<void> {
     check_seo(result.model)
     show(result)
     for (const error of result.diag.errors) console.error(`error: ${error}`)
-    if (flags.report) await print_report(root, flags)
+    if (flags.report) await print_report(root, flags, result.report_files)
     if (result.diag.errors.length > 0 || (flags.strict && result.diag.warnings.length > 0)) process.exitCode = 1
     else console.log(`ok: ${result.pages} pages, ${result.diag.warnings.length} warnings`)
     return
