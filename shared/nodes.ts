@@ -1,4 +1,5 @@
 /* Public node settings and deterministic tunnel origins; no credentials or process ownership live here. */
+import { roles } from "./protocol/role.ts"
 export type Serve_Config = { host: string, port: number, static: boolean, onion?: string, cert?: string, key?: string }
 export type Deployment_Config = {
     method: "script" | "container"
@@ -41,6 +42,7 @@ export const serve_defaults: Serve_Config = { host: "0.0.0.0", port: 8080, stati
 export function validate_serve(value: unknown): asserts value is Partial<Serve_Config> {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("serve must be an object")
     const serve = value as Partial<Serve_Config>
+    if (Object.keys(serve).some(key => !["host", "port", "static", "onion", "cert", "key"].includes(key))) throw new Error("Unknown serve setting")
     if (serve.host !== undefined && (typeof serve.host !== "string" || !/^[a-zA-Z\d.:-]+$/.test(serve.host))) throw new Error("serve.host must be a hostname or IP address")
     if (serve.port !== undefined && (!Number.isInteger(serve.port) || serve.port < 0 || serve.port > 65535)) throw new Error("serve.port must be an integer from 0 to 65535")
     if (serve.static !== undefined && typeof serve.static !== "boolean") throw new Error("serve.static must be boolean")
@@ -56,6 +58,7 @@ export function validate_nodes(value: unknown): asserts value is Node_Config[] {
         if (ids.has(node.id)) throw new Error(`Duplicate node id ${node.id}`)
         ids.add(node.id)
         if (!Array.isArray(node.roles) || node.roles.some((role: unknown) => typeof role !== "string" || !/^[a-z][a-z0-9-]*$/.test(role)) || new Set(node.roles).size !== node.roles.length) throw new Error(`Node ${node.id} requires a list of distinct role names`)
+        for (const name of node.roles) if (!roles.some(role => role.name === name)) throw new Error(`Unknown node role ${name} on ${node.id}`)
         if (node.serve !== undefined) validate_serve(node.serve)
         if (node.deployment !== undefined) {
             validate_deployment(node.deployment)

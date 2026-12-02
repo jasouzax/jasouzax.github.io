@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "./desk_fixture.ts"
 import { readFile } from "node:fs/promises"
-async function audio_bridge(page: Page): Promise<void> {
+async function audio_bridge(page: Page, path = "/desk"): Promise<void> {
     const pcm = Buffer.alloc(9600)
     for (let frame = 0; frame < 2400; frame++) { const sample = Math.round(2000 * Math.sin(2 * Math.PI * 440 * frame / 48000)); pcm.writeInt16LE(sample, frame * 4); pcm.writeInt16LE(sample, frame * 4 + 2) }
     await page.addInitScript(data => {
@@ -23,7 +23,7 @@ async function audio_bridge(page: Page): Promise<void> {
             else reply(id, {})
         })
     }, pcm.toString("base64"))
-    await page.goto("/desk")
+    await page.goto(path)
     await page.evaluate(() => window.postMessage({ channel: "jazu-host", direction: "to_page", message: { type: "hello", extension: "electron" } }, location.origin))
     await expect(page.locator("[data-native-desktop]")).toHaveCount(1)
     await page.locator("#head_menu > summary").click()
@@ -78,4 +78,16 @@ test("leaving the desktop stops its recording and discards the unsaved download"
     await expect.poll(() => page.evaluate(() => (window as any).nativeAudioCalls.filter((r: any) => r.op === "audio_stop").length)).toBeGreaterThan(0)
     await expect(page.locator("[data-native-desktop]")).toHaveCount(0)
     await expect(page.getByRole("link", { name: "Download recording" })).toHaveCount(0)
+})
+
+test("Japanese native controls use the authored translations throughout recording", async ({ page }) => {
+    await audio_bridge(page, "/ja/desk")
+    await expect(page.locator("[data-native-desktop] > summary")).toHaveText("このコンピューター")
+    const recorder = page.getByRole("group", { name: "録音", exact: true })
+    await recorder.getByLabel("音源").selectOption("microphone")
+    await recorder.getByRole("button", { name: "録音を開始", exact: true }).click()
+    await expect(recorder.getByRole("status")).toContainText("マイクを録音中")
+    await recorder.getByRole("button", { name: "録音を停止", exact: true }).click()
+    await expect(recorder.getByRole("link", { name: "録音をダウンロード" })).toBeVisible()
+    await expect(recorder.getByRole("status")).toHaveText("0.1 秒を録音しました")
 })

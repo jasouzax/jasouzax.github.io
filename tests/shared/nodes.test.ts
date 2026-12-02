@@ -22,6 +22,8 @@ test("node and serving validation reject ambiguous identities and unsafe setting
     for (const servers of [{}, [{ id: "../home", roles: [] }], [{ id: "UPPER", roles: [] }], [{ id: "a".repeat(57), roles: [] }], [{ id: "home", roles: [] }, { id: "home", roles: [] }], [{ id: "home", roles: ["repo", "repo"] }], [{ id: "home", roles: "repo" }], [{ id: "home", roles: [], serve: { port: 65536 } }]]) assert.throws(() => resolve_config({ servers }))
     for (const serve of [{ port: -1 }, { port: 1.5 }, { static: "true" }, { host: "host/path" }, { onion: "short.onion" }, { cert: "" }]) assert.throws(() => resolve_config({ serve }))
     assert.throws(() => resolve_config({ personal_server: "https://legacy.example.com" }), /personal_server is retired/)
+    assert.throws(() => resolve_config({ servers: [{ id: "home", roles: ["services"] }] }), /Unknown node role services on home/)
+    assert.throws(() => resolve_config({ servers: [{ id: "home", roles: ["typo"] }] }), /Unknown node role typo on home/)
     assert.equal(resolve_config({ serve: { onion: `${"a".repeat(56)}.onion` } }).serve.onion, `${"a".repeat(56)}.onion`)
 })
 test("the command registry reads the node role table instead of declaring another role vocabulary", () => {

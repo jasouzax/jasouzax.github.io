@@ -42,6 +42,10 @@ test("GUI-only and help runs do not read private files and receive no provider o
         const env = action_environment("gui", loaded, { CLOUDFLARE_API_TOKEN: "synthetic-override" }, { PATH: "bin", LC_ALL: "C", CLOUDFLARE_API_TOKEN: "synthetic-shell", SERVER_SSH_HOME: "synthetic-ssh", NODE_OPTIONS: "--inspect" })
         assert.equal(env.PATH, "bin"); assert.equal(env.LC_ALL, "C")
         for (const key of ["CLOUDFLARE_API_TOKEN", "SERVER_SSH_HOME", "NODE_OPTIONS"]) assert.equal(env[key], undefined)
+        const session = { I3SOCK: "/tmp/i3.sock", SWAYSOCK: "/tmp/sway.sock", HYPRLAND_INSTANCE_SIGNATURE: "synthetic-hyprland", XDG_SESSION_TYPE: "wayland" }
+        const graphical = action_environment("gui", loaded, {}, { ...session, CLOUDFLARE_API_TOKEN: "synthetic-private" })
+        for (const [key, value] of Object.entries(session)) assert.equal(graphical[key], value)
+        assert.equal(graphical.CLOUDFLARE_API_TOKEN, undefined)
         f.put(join(f.root, "config.json"), "not JSON")
         await load_cli_config(parse_cli(["help"]), f.root, f.home)
     } finally { f.close() }

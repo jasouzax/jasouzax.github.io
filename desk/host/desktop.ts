@@ -5,6 +5,7 @@ import { remote_directory } from "../server/fs.ts"
 import { filesystem_initialized, swap_root } from "../fs/opfs.ts"
 import { native_windows } from "./native_windows.ts"
 import { native_audio_controls } from "./audio.ts"
+import { native_text } from "./text.ts"
 
 const pending = new Map<number, { resolve: (value: any) => void, reject: (error: Error) => void, timer: number }>()
 let next_id = 1, initialized = false, info: Desktop_Info | null = null, starting = false
@@ -18,7 +19,7 @@ const local_desk = () => /^\/(?:[a-z]{2}\/)?desk(?:\/|$)/.test(location.pathname
 export function desktop_request<T = unknown>(request: Desktop_Request): Promise<T> {
     const id = next_id++
     return new Promise((resolve, reject) => {
-        const timer = window.setTimeout(() => { pending.delete(id); reject(new Error("The desktop did not answer")) }, 15000)
+        const timer = window.setTimeout(() => { pending.delete(id); reject(new Error(native_text("timeout"))) }, 15000)
         pending.set(id, { resolve, reject, timer })
         window.postMessage({ channel: "jazu-host", direction: "to_host", message: { type: "desktop", id, request } }, location.origin)
     })
@@ -30,7 +31,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = ""): HTML
 
 function native_panel(): HTMLElement {
     stop_audio_controls?.(); stop_audio_controls = null
-    const box = element("details"), title = element("summary", "This computer")
+    const box = element("details"), title = element("summary", native_text("computer"))
     box.className = "desk_native"; box.dataset.nativeDesktop = ""; box.append(title)
     const status = element("p", `${info!.user} · ${info!.platform}${info!.wm ? ` · ${info!.wm}` : ""}`)
     status.setAttribute("role", "status"); box.append(status)
@@ -38,45 +39,45 @@ function native_panel(): HTMLElement {
     const button = (label: string, action: () => Promise<unknown>, parent: HTMLElement = box) => {
         const item = element("button", label); item.type = "button"; item.addEventListener("click", () => run(action)); parent.append(item)
     }
-    const clipboard = element("textarea"); clipboard.setAttribute("aria-label", "System clipboard"); clipboard.rows = 2
+    const clipboard = element("textarea"); clipboard.setAttribute("aria-label", native_text("clipboard")); clipboard.rows = 2
     box.append(clipboard)
-    button("Read clipboard", async () => { clipboard.value = (await desktop_request<{ text: string }>({ op: "clipboard_read" })).text })
-    button("Write clipboard", () => desktop_request({ op: "clipboard_write", text: clipboard.value }))
+    button(native_text("clipboard_read"), async () => { clipboard.value = (await desktop_request<{ text: string }>({ op: "clipboard_read" })).text })
+    button(native_text("clipboard_write"), () => desktop_request({ op: "clipboard_write", text: clipboard.value }))
     if (info!.audio_capture) { const capture = native_audio_controls(desktop_request); stop_audio_controls = capture.dispose; box.append(capture.element) }
     if (info!.audio) {
-        const label = element("label", "System volume "), volume = element("input")
-        volume.type = "range"; volume.min = "0"; volume.max = "100"; volume.value = "50"; volume.setAttribute("aria-label", "System volume")
+        const label = element("label", native_text("volume") + " "), volume = element("input")
+        volume.type = "range"; volume.min = "0"; volume.max = "100"; volume.value = "50"; volume.setAttribute("aria-label", native_text("volume"))
         volume.addEventListener("change", () => run(async () => { await desktop_request({ op: "volume", level: Number(volume.value) / 100 }) }))
         label.append(volume); box.append(label)
-        button("Read volume", async () => { const value = await desktop_request<{ level: number, muted: boolean }>({ op: "volume" }); volume.value = String(value.level * 100); status.textContent = value.muted ? "System audio muted" : `System volume ${Math.round(value.level * 100)}%` })
-        button("Mute", () => desktop_request({ op: "volume", muted: true }))
-        button("Unmute", () => desktop_request({ op: "volume", muted: false }))
+        button(native_text("volume_read"), async () => { const value = await desktop_request<{ level: number, muted: boolean }>({ op: "volume" }); volume.value = String(value.level * 100); status.textContent = value.muted ? native_text("volume_muted") : native_text("volume_level", { percent: Math.round(value.level * 100) }) })
+        button(native_text("mute"), () => desktop_request({ op: "volume", muted: true }))
+        button(native_text("unmute"), () => desktop_request({ op: "volume", muted: false }))
     }
     const windows = element("div"); windows.dataset.nativeWindows = ""
     if (info!.input) {
-        const key = element("input"); key.placeholder = "Alt+Tab"; key.setAttribute("aria-label", "System key combination"); box.append(key)
-        button("Send key", () => desktop_request({ op: "key", key: key.value }))
+        const key = element("input"); key.placeholder = "Alt+Tab"; key.setAttribute("aria-label", native_text("key_label")); box.append(key)
+        button(native_text("key_send"), () => desktop_request({ op: "key", key: key.value }))
     }
     const refresh = async () => {
         const values = await desktop_request<Native_Window[]>({ op: "windows" })
         windows.replaceChildren()
-        if (!values.length) windows.append(element("p", info!.wm ? "No native windows" : "Window placement requires i3, Sway, Hyprland or an X11 window manager"))
+        if (!values.length) windows.append(element("p", native_text(info!.wm ? "no_windows" : "wm_required")))
         for (const value of values) {
             const row = element("fieldset"), legend = element("legend", value.title || value.app)
             row.append(legend)
             const fields = (["x", "y", "width", "height"] as const).map(key => {
-                const label = element("label", `${key} `), input = element("input")
-                input.type = "number"; input.value = String(value[key]); input.setAttribute("aria-label", `${value.title} ${key}`)
+                const label = element("label", native_text(key) + " "), input = element("input")
+                input.type = "number"; input.value = String(value[key]); input.setAttribute("aria-label", `${value.title} ${native_text(key)}`)
                 input.min = key === "width" || key === "height" ? "1" : "-65536"; input.max = key === "width" || key === "height" ? "32768" : "65536"
                 label.append(input); row.append(label); return input
             })
-            button("Place", async () => { await desktop_request({ op: "place", id: value.id, rect: { x: +fields[0].value, y: +fields[1].value, width: +fields[2].value, height: +fields[3].value } }); await refresh() }, row)
-            button("Focus", () => desktop_request({ op: "focus", id: value.id }), row)
-            button("Close window", async () => { if (window.confirm(`Close ${value.title || value.app}?`)) { await desktop_request({ op: "window_close", id: value.id }); await refresh() } }, row)
+            button(native_text("place"), async () => { await desktop_request({ op: "place", id: value.id, rect: { x: +fields[0].value, y: +fields[1].value, width: +fields[2].value, height: +fields[3].value } }); await refresh() }, row)
+            button(native_text("focus"), () => desktop_request({ op: "focus", id: value.id }), row)
+            button(native_text("close"), async () => { if (window.confirm(native_text("close_confirm", { name: value.title || value.app }))) { await desktop_request({ op: "window_close", id: value.id }); await refresh() } }, row)
             windows.append(row)
         }
     }
-    button("Refresh native windows", refresh); box.append(windows)
+    button(native_text("windows_refresh"), refresh); box.append(windows)
     box.addEventListener("toggle", () => { if (box.open) run(refresh) })
     return box
 }

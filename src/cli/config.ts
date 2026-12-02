@@ -32,7 +32,8 @@ export function action_environment(action: string, loaded: Loaded_Config, overri
     const allowed = action_def(action).env
     const declared = (key: string): boolean => allowed.some(name => name.endsWith("*") ? key.startsWith(name.slice(0, -1)) : key === name)
     const output: NodeJS.ProcessEnv = {}
-    for (const [key, value] of Object.entries(inherited)) if (value !== undefined && (key.toUpperCase() === "USERDOMAIN" || system_variables.has(key.toUpperCase()) || key.startsWith("LC_") || declared(key))) output[key] = value
+    const compositor = new Set(["I3SOCK", "SWAYSOCK", "HYPRLAND_INSTANCE_SIGNATURE", "XDG_SESSION_TYPE"])
+    for (const [key, value] of Object.entries(inherited)) if (value !== undefined && (key.toUpperCase() === "USERDOMAIN" || system_variables.has(key.toUpperCase()) || compositor.has(key.toUpperCase()) || key.startsWith("LC_") || declared(key))) output[key] = value
     for (const [key, value] of Object.entries(loaded.private_values)) if (declared(key) && inherited[key] === undefined) output[key] = value
     for (const [key, value] of Object.entries(overrides)) if (declared(key)) output[key] = value
     output.JAZU_ENV_SCOPED = "1"

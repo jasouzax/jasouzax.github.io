@@ -2,13 +2,14 @@
 import { state, new_window, close_window, refresh_tab, type desk_window } from "../index.ts"
 import { render_window } from "../window/index.ts"
 import type { Desktop_Request, Native_Window } from "../../shared/host/desktop.ts"
+import { native_text } from "./text.ts"
 
 type Entry = { item: desk_window, body: HTMLElement, visible: boolean, rect: string, title: string }
 export function native_windows(request: <T>(value: Desktop_Request) => Promise<T>): () => void {
     if (!state.desk || state.desk.hasAttribute("data-fixed")) return () => {}
     const entries = new Map<string, Entry>()
     let active = true, busy = false, again = false, frame = 0, focus: number | null = null, requested_focus: number | null = null
-    const report = (entry: Entry | undefined, error: unknown) => { if (entry) entry.body.textContent = error instanceof Error ? error.message : "Native window is unavailable" }
+    const report = (entry: Entry | undefined, error: unknown) => { if (entry) entry.body.textContent = error instanceof Error ? error.message : native_text("unavailable") }
     const observe = new ResizeObserver(() => schedule())
     const remove = (id: string, entry: Entry) => { observe.unobserve(entry.body); delete entry.item.native; close_window(entry.item); entries.delete(id) }
     const sync = async (discover: boolean) => {
@@ -28,8 +29,8 @@ export function native_windows(request: <T>(value: Desktop_Request) => Promise<T
                         const item = new_window()
                         if (!item) continue
                         const body = document.createElement("div"); body.className = "desk_wbox_body_none"; body.dataset.nativeSlot = value.id
-                        const label = document.createElement("p"); label.textContent = value.app || "Native application"; body.append(label)
-                        const activate = document.createElement("button"); activate.type = "button"; activate.textContent = "Focus application"
+                        const label = document.createElement("p"); label.textContent = value.app || native_text("application"); body.append(label)
+                        const activate = document.createElement("button"); activate.type = "button"; activate.textContent = native_text("focus_application")
                         activate.addEventListener("click", () => { void request({ op: "focus", id: value.id }).catch(error => report(entries.get(value.id)!, error)) }); body.append(activate)
                         item.native = { id: value.id, body, focus: () => { requested_focus = item.id; schedule() }, close: () => request<void>({ op: "window_close", id: value.id }) }
                         item.mime = "application/x-native-window"; item.mode = "view"
