@@ -80,6 +80,13 @@ export function dependency_graph(model: site_model): { nodes: string[], edges: [
     const edges: [string, string][] = []
     for (const page of model.pages) {
         const id = `page:${page.lang}:${page.path}`
+        for (const source of ["renderer:shared", "config:shared", "languages:menu", "themes:menu", `language:${page.lang}`, `language:${model.config.default_language}`, `theme:${model.config.default_theme}`]) {
+            nodes.push(source); edges.push([source, id])
+        }
+        if (!page.node.attrs.description && !page.info && !model.config.seo.description) {
+            const home = model.pages.find(item => item.path === "/" && item.lang === page.lang) ?? model.pages.find(item => item.path === "/" && item.lang === model.config.default_language)
+            if (home && home !== page) edges.push([`page:${home.lang}:${home.path}`, id])
+        }
         if (page.path.startsWith("/projects/") && page.node.attrs.id && model.sources?.repository_hash(page.node.attrs.id)) {
             const repository = `repository:${page.node.attrs.id}`; nodes.push(repository); edges.push([repository, id])
         }
@@ -109,6 +116,9 @@ export function dependency_graph(model: site_model): { nodes: string[], edges: [
             if (person && person !== page) edges.push([`page:${person.lang}:${person.path}`, id])
         }
     }
-    for (const theme of model.themes) nodes.push(`theme:${theme.attrs.name}`)
-    return { nodes: [...new Set(nodes)], edges: [...new Map(edges.map(edge => [JSON.stringify(edge), edge])).values()] }
+    for (const theme of model.themes) {
+        const source = `theme:${theme.attrs.name}`, manifest = "asset:assets/themes/manifest.json"
+        nodes.push(source, manifest); edges.push([source, manifest])
+    }
+    return { nodes: [...new Set(nodes)].sort(), edges: [...new Map(edges.map(edge => [JSON.stringify(edge), edge])).entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([, edge]) => edge) }
 }

@@ -20,7 +20,7 @@ Flags taking a value: `--out`, `--port`, `--root`, `--date`, `--out_file`, `--ta
 | `watch` | `npm run watch` | Dev build, then rebuild (debounced 150 ms, serialized) when `content/`, `src/` or `config.json` change. Engine changes need a restart of `watch` |
 | `clean` | `npm run clean` | Delete `dist/` (only if it contains `.jazu_output.json`) and `.cache/` |
 | `icons [list\|add\|check]` | `npm run icons` | Inspect/extend the icon registry (`add` appends a codepoint) |
-| `graph` | – | Print the dependency graph as JSON |
+| `graph` | – | Print stable, sorted dependency JSON: page/source edges, localized dictionaries and their default fallback, shared renderer/configuration and menu inputs, default-theme document edges, alternate-theme manifest edges, repository snapshots and transitive resources |
 | `pack [paths…] [--out_file codebase.zip]` | `npm run pack` | Zip the working tree minus everything excluded by `.gitignore` files (own parser, no git needed) and `config.pack.exclude`; extra paths are force-included. **Note it therefore omits `*.wasm`, `*.tar.*`, `.env`, `dist`, `content/media`** |
 | `deploy [--target pages\|worker\|all] [--dry_run]` | `npm run deploy`, `deploy:dry` | Build, stage, run Terraform and the Pages upload. See [node.md](node.md#deploy) |
 | `node [--port 8788]` | `npm run node` | Start the personal node (loads `.env`). See [node.md](node.md#personal-node) |
