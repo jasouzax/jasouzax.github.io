@@ -77,6 +77,11 @@ run "staging_resources_and_routing" {
   command = apply
 
   assert {
+    condition     = cloudflare_workers_custom_domain.repositories.hostname == "repo.${var.staging_domain}" && cloudflare_workers_custom_domain.repositories.service == cloudflare_workers_script.router.script_name
+    error_message = "The staging repository custom domain must invoke only the staging Worker."
+  }
+
+  assert {
     condition     = cloudflare_workers_kv_namespace.repositories.title == "${var.staging_worker_name}-repositories" && anytrue([for binding in cloudflare_workers_script.router.bindings : binding.name == "REPOSITORIES" && binding.type == "kv_namespace" && binding.namespace_id == cloudflare_workers_kv_namespace.repositories.id])
     error_message = "Repository source metadata must use the staging Worker's own KV namespace."
   }

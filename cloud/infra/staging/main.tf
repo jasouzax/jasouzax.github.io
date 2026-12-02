@@ -132,3 +132,10 @@ resource "cloudflare_workers_route" "api" {
   script     = cloudflare_workers_script.router.script_name
   depends_on = [cloudflare_dns_record.api]
 }
+
+resource "cloudflare_workers_custom_domain" "repositories" {
+  account_id = var.account_id
+  zone_id    = var.zone_id
+  hostname   = "repo.${var.staging_domain}"
+  service    = cloudflare_workers_script.router.script_name
+}
