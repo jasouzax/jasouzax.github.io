@@ -264,7 +264,7 @@ export function fixed_head(model: site_model, theme_colors: [string, string]): c
     }
     lines.push(
         <>
-            <link rel={"manifest"} href={"/manifest.json"} />
+            <link rel={"manifest"} href={"/manifest.webmanifest"} />
         </>,
         <>
             <link rel={"sitemap"} type={"application/xml"} href={"/sitemap.xml"} />
