@@ -170,7 +170,38 @@ test("owner Sessions manages API versions and retains edits through automation u
     reject = false
     await options.locator('[data-api-action="stop"]').click()
     await expect(apis.locator(".server_api_release")).toHaveCount(0)
-    await expect(apis.locator(".server_api_release")).toHaveCount(0)
+    await expect(apis.locator(".server_api_empty")).toHaveText("No API versions deployed.")
+})
+
+test("Sessions keyboard selection targets the exact API version on the selected node", async ({ page }) => {
+    const calls: { node: string | null, path: string, body: any }[] = []
+    const releases = [1, 2].map(version => ({ id: "counter", version, source: `/home/user/counter-v${version}.auto.js`, current: "a".repeat(64), previous: "b".repeat(64), online: true, origin: "https://api.example.com" }))
+    await page.route("**/api/_/session*", route => route.fulfill({ json: { user: { role: "owner", email: "owner@example.com", name: "Owner" }, csrf: "test-csrf", google_enabled: true } }))
+    await page.route("**/api/_/apis**", async route => {
+        const url = new URL(route.request().url())
+        if (route.request().method() === "GET") return route.fulfill({ json: { data: releases } })
+        expect(route.request().headers()["x-jazu-csrf"]).toBe("test-csrf")
+        calls.push({ node: url.searchParams.get("node"), path: url.pathname, body: route.request().postDataJSON() })
+        return route.fulfill({ json: { data: { stopped: true } } })
+    })
+    await owner(page, false, true)
+    const panel = await sessions(page)
+    await page.getByRole("combobox", { name: "Server", exact: true }).selectOption("office")
+    const first = panel.getByRole("radio", { name: "Select API counter v1", exact: true })
+    const second = panel.getByRole("radio", { name: "Select API counter v2", exact: true })
+    await expect(first).toBeChecked()
+    await first.focus(); await first.press("ArrowDown")
+    await expect(second).toBeChecked(); await expect(second).toBeFocused()
+    const options = page.locator('[data-options-for="server:sessions"]')
+    const rollback = options.locator('[data-api-action="rollback"]')
+    await rollback.focus(); await rollback.press("Enter")
+    await expect.poll(() => calls.length).toBe(1)
+    expect(calls[0]).toEqual({ node: "office", path: "/api/_/apis/rollback", body: { id: "counter", version: 2 } })
+    await expect(second).toBeChecked()
+    const stop = options.locator('[data-api-action="stop"]')
+    await stop.focus(); await stop.press("Enter")
+    await expect.poll(() => calls.length).toBe(2)
+    expect(calls[1]).toEqual({ node: "office", path: "/api/_/apis/stop", body: { id: "counter", version: 2 } })
 })
 
 test("Sessions groups scripts and opens sites, scripts and orphan windows in view mode", async ({ page }) => {
@@ -479,6 +510,34 @@ test("owner selects another registered server and API controls follow the select
     await choice.selectOption("office")
     await expect(choice).toHaveValue("office")
     await expect.poll(() => requests.some(url => new URL(url).searchParams.get("node") === "office")).toBe(true)
+})
+
+test("late API status from a previous node cannot replace the selected node's controls", async ({ page }) => {
+    let release_old!: () => void, old_requested = false, old_aborted = false
+    const held = new Promise<void>(resolve => { release_old = resolve })
+    const release = (id: string) => ({ id, version: 1, source: `/home/user/${id}.auto.js`, current: "a".repeat(64), online: true })
+    page.on("requestfailed", request => {
+        const url = new URL(request.url())
+        if (url.pathname === "/api/_/apis" && url.searchParams.get("node") !== "office") old_aborted = true
+    })
+    await page.route("**/api/_/apis**", async route => {
+        if (new URL(route.request().url()).searchParams.get("node") === "office") return route.fulfill({ json: { data: [release("office-api")] } })
+        old_requested = true
+        await held
+        await route.fulfill({ json: { data: [release("old-api")] } }).catch(() => {})
+    })
+    try {
+        await owner(page, false, true)
+        const panel = await sessions(page)
+        await expect.poll(() => old_requested).toBe(true)
+        await page.getByRole("combobox", { name: "Server", exact: true }).selectOption("office")
+        await expect.poll(() => old_aborted).toBe(true)
+        await expect(panel.getByRole("radio", { name: "Select API office-api v1", exact: true })).toBeChecked()
+        release_old()
+        await expect(panel.locator(".server_api_release")).toHaveCount(1)
+        await expect(panel.getByRole("link", { name: "office-api v1", exact: true })).toBeVisible()
+        await expect(panel.getByRole("link", { name: "old-api v1", exact: true })).toHaveCount(0)
+    } finally { release_old() }
 })
 
 

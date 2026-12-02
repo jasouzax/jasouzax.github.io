@@ -73,7 +73,7 @@ const runtime_keys = [
     "window_actions",
     "server_sessions_empty",
     "server_api_title", "server_api_source", "server_api_deploy", "server_api_refresh", "server_api_rollback", "server_api_stop", "server_api_empty", "server_api_pending", "server_api_done", "server_api_error",
-    "server_api_usage",
+    "server_api_usage", "server_api_select",
     "previous",
     "forward",
     "folder_navigation",

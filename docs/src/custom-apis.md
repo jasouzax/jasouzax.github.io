@@ -93,6 +93,10 @@ The bridge connects only after the release activates. Do not await readiness at 
 
 ## Owner Sessions
 
+Choose an API version with its radio control before rolling back or stopping it. Tab reaches the selected version; arrow keys choose another version. The API link opens that version on its isolated API origin. Selection stays on that version after a status refresh, and mutation controls lock selection while a request is pending. An empty supervisor displays “No API versions deployed.”
+
+Changing the Server selector disposes the previous node's API panel and aborts its pending requests. A delayed status response cannot replace the new node's versions. Deployment errors retain the entered source path and previous release. These controls use the same owner/passkey and CSRF checks as the API administration BFF.
+
 On `/server`, open Sessions and use Custom APIs. Enter an absolute `.auto.js` path that exists in the Node listener's filesystem and deploy it. Each version shows its source path and online state, plus rollback (when a previous release exists) and stop. Changes require a current owner session and CSRF. A failed candidate keeps the prior version active; the entered path and loaded list remain available for correction. Browser automation scripts/windows and Node API releases are separate sessions, even when they use similarly named source files.
 
 The fixed BFF is GET `/api/_/apis`, POST `/api/_/apis/deploy` with `{source}`, and POST `/api/_/apis/rollback|stop` with `{id,version}`. It never sends cookies/bearers to the supervisor and cannot execute arbitrary supervisor commands. The node selector targets that node's supervisor; API links use the isolated public origin. API ids have durable node ownership across versions. A conflict identifies the existing holder; an offline holder never causes fallback to another server. Preserve `registry-revision.json` with API state, and stop the final version to release its id.
