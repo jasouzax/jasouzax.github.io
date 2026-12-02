@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSyn
 import { basename, dirname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { infra_revision } from "../cloud/revision.ts"
+import { source_metadata } from "../node/source_metadata.ts"
 
 const source_root = fileURLToPath(new URL("../../../", import.meta.url))
 const forbidden = (name: string) => name === ".env" || name.startsWith(".env.") || name.startsWith(".dev.vars") || name === ".npmrc" || name.endsWith(".onion") || name === "server.json" || name.includes(".tfvars") || /(?:\.tfstate(?:\..*)?|\.tfplan)$/.test(name)
@@ -40,7 +41,7 @@ export function stage_application(source: string, stage: string, revision: numbe
     copyFileSync(join(source, "tsconfig.json"), join(stage, "tsconfig.json"))
     for (const name of ["package-lock.json", "Dockerfile", ".dockerignore"]) if (existsSync(join(source, name))) copyFileSync(join(source, name), join(stage, name))
     const manifest = JSON.parse(readFileSync(join(source, "package.json"), "utf8"))
-    writeFileSync(join(stage, "package.json"), JSON.stringify({ name: "jazu", version: manifest.version, private: true, type: "module", main: "src/cli/bootstrap.cjs", dependencies: manifest.dependencies, optionalDependencies: manifest.optionalDependencies, jazu_build: { infra_revision: revision } }, null, 2))
+    writeFileSync(join(stage, "package.json"), JSON.stringify({ name: "jazu", version: manifest.version, private: true, type: "module", main: "src/cli/bootstrap.cjs", dependencies: manifest.dependencies, optionalDependencies: manifest.optionalDependencies, jazu_build: { infra_revision: revision, ...(source_metadata(source)?{source:source_metadata(source)}:{}) } }, null, 2))
 }
 export function compile_program(source: string, input: string, output: string, compiler?: string, flags: string[] = []): void {
     const local = join(source, ".cache/toolchain")
@@ -66,7 +67,7 @@ export async function native_build(root: string, options: { source?: string, com
     if (!inside(realpathSync(work), realpathSync(applications[0])) || !inside(realpathSync(work), resolve(destination))) throw new Error("Packaged application move escapes its build directory")
     renameSync(applications[0], destination)
     compile_launcher(source, join(artifact, process.platform === "win32" ? "jazu.exe" : "jazu"), options.compiler)
-    writeFileSync(join(artifact, "BUILD.json"), JSON.stringify({ version: manifest.version, platform: process.platform, arch: process.arch, infra_revision: infra_revision(source) }, null, 2))
+    writeFileSync(join(artifact, "BUILD.json"), JSON.stringify({ version: manifest.version, platform: process.platform, arch: process.arch, infra_revision: infra_revision(source), ...(source_metadata(source)?{source:source_metadata(source)}:{}) }, null, 2))
     console.log(`Native application ready: ${artifact}`)
     return artifact
 }
