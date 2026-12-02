@@ -129,7 +129,8 @@ The codebase has these directories (each is a component; the generated ones `{co
         - [?] **Windows terminal** `{codebase}/shared/host/pty_win.c` - A packaged ConPTY helper runs the host user's interactive Windows shell with UTF-8 input/output, resizing, exit status and process-tree cleanup. The trusted desktop uses the existing bounded terminal protocol; web browser pages never receive this bridge. Native builds include the helper so the installed application needs no compiler. Achieves `obj:/work/desk`.
 - [/] **Public configuration** `{codebase}/config.json` - Public settings that are safe to share, validated by `{codebase}/shared/config.ts`.
     - [?] `base_url`, `site_name`, `owner` (`name`, `email`, `location`, `github`) - Identity.
-    - [?] `languages`, `default_language` - UI strings per language (`en`, `ja`); every UI string exists in every language.
+    - [/] `languages`, `default_language` - UI strings per language (`en`, `ja`); every UI string exists in every language.
+        > Missing: native desktop labels in every language.
     - [?] `themes`, `default_theme` - Selectable themes.
     - [?] `icons` - The icon token registry (changes with `obj:/show/uix/theme`).
     - [?] `resources` - Tracked site artwork (signature, icon, favicon).

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { validate_nodes, validate_serve, serve_defaults, type Node_Config, type Serve_Config } from "./nodes.ts"
+import { validate_config_input } from "./config/validate.ts"
 
 export type seo_config = {
     description: string
@@ -111,14 +112,16 @@ export function resolve_config(input: Record<string, any>, overrides: Record<str
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Configuration must be an object")
     const given = apply_overrides(input, overrides)
     if (Object.hasOwn(given, "personal_server")) throw new Error("personal_server is retired; configure the servers list instead")
-    const merged: site_config = { ...default_config, ...given,
-        resources: { ...default_config.resources, ...given.resources },
-        pack: { ...default_config.pack, ...given.pack },
-        pwa: { ...default_config.pwa, ...given.pwa },
-        owner: { ...default_config.owner, ...given.owner },
-        deploy: { ...default_config.deploy, ...given.deploy },
+    validate_config_input(given, default_config)
+    const defaults = structuredClone(default_config)
+    const merged: site_config = { ...defaults, ...given,
+        resources: { ...defaults.resources, ...given.resources },
+        pack: { ...defaults.pack, ...given.pack },
+        pwa: { ...defaults.pwa, ...given.pwa },
+        owner: { ...defaults.owner, ...given.owner },
+        deploy: { ...defaults.deploy, ...given.deploy },
         serve: { ...serve_defaults, ...given.serve },
-        render: { ...default_config.render, ...given.render }, seo: merge_seo(given.seo) }
+        render: { ...defaults.render, ...given.render }, seo: merge_seo(given.seo, defaults.seo) }
     if (!merged.languages || Array.isArray(merged.languages) || typeof merged.languages !== "object" || Object.values(merged.languages).some(strings => !strings || typeof strings !== "object" || Array.isArray(strings) || Object.values(strings).some(value => typeof value !== "string"))) throw new Error("languages must map language ids to string dictionaries")
     if (Object.values(merged.resources).some(value => typeof value !== "string")) throw new Error("resources must contain content-relative file paths")
     validate_nodes(merged.servers)
@@ -133,8 +136,7 @@ export function resolve_config(input: Record<string, any>, overrides: Record<str
     return merged
 }
 // config.json may give a partial `seo` block: nested groups are merged one level deep so `seo: { robots: { disallow: [] } }` keeps the other defaults.
-function merge_seo(given: Partial<seo_config> | undefined): seo_config {
-    const base = default_config.seo
+function merge_seo(given: Partial<seo_config> | undefined, base: seo_config): seo_config {
     if (!given) return base
     return {
         ...base, ...given,
