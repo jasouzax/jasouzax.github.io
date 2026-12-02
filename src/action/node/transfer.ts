@@ -5,12 +5,12 @@ import { pipeline } from "node:stream/promises"
 import { homedir } from "node:os"
 import { join } from "node:path"
 import { trusted_key, type SSH_Target } from "./ssh.ts"
-export type Upload = { file: string, name: "source.bundle" | "content.tar" | "native.tar" }
+export type Upload = { file: string, name: "source.bundle" | "content.tar" | "native.tar" | "onion.tar" | "programs.tar" }
 export async function upload_artifacts(target: SSH_Target, directory: string, files: Upload[], pin?: string): Promise<void> {
     if (!/^\/tmp\/jazu-provision\.[A-Za-z0-9]{8,32}$/.test(directory)) throw new Error("Invalid provisioning transfer directory")
     if (new Set(files.map(item => item.name)).size !== files.length) throw new Error("Duplicate provisioning artifact")
     for (const item of files) {
-        if (!["source.bundle", "content.tar", "native.tar"].includes(item.name) || !lstatSync(item.file).isFile() || lstatSync(item.file).isSymbolicLink()) throw new Error("Only regular provisioning artifacts can be uploaded")
+        if (!["source.bundle", "content.tar", "native.tar", "onion.tar", "programs.tar"].includes(item.name) || !lstatSync(item.file).isFile() || lstatSync(item.file).isSymbolicLink()) throw new Error("Only regular provisioning artifacts can be uploaded")
     }
     const known = join(homedir(), ".ssh/known_hosts"), known_hosts = existsSync(known) ? readFileSync(known, "utf8") : "", client = new ssh2.Client()
     await new Promise<void>((resolve, reject) => {

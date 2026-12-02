@@ -9,7 +9,7 @@ import { load_config } from "../../shared/config.ts"
 import { roles, select_roles } from "../server/role.ts"
 import type { flags } from "../cli/config.ts"
 import { electron_command } from "../cli/electron.ts"
-import { readFileSync, writeFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 
 export async function node_command(root: string, flags: flags, requested: string[], ready: () => void = () => {}): Promise<void> {
     const config = await load_config(root, { file: flags.config_file ? String(flags.config_file) : undefined, overrides: flags.config_overrides ? JSON.parse(String(flags.config_overrides)) : undefined })
@@ -21,9 +21,8 @@ export async function node_command(root: string, flags: flags, requested: string
         const { manage_command } = await import("./node/manage.ts")
         const status = await manage_command(config.servers, flags.node_selected ? String(flags.node_target) : process.env.JAZU_NODE_ID, requested.includes("update") || roles.length ? "update" : "status", Boolean(flags.node_selected), roles)
         if (roles.length) {
-            const file = String(flags.config_file), source = JSON.parse(readFileSync(file, "utf8"))
-            source.servers.find((node: {id: string}) => node.id === status.id).roles = status.roles
-            writeFileSync(file, JSON.stringify(source, null, 2) + "\n")
+            const node=await(await import("./node/catalog.ts")).persist_node_roles(String(flags.config_file),status.id,status.roles)
+            await(await import("./node/enroll.ts")).enroll_node_cloud(root,flags,node)
         }
         console.log(JSON.stringify(status, null, 2)); return
     }
@@ -39,8 +38,8 @@ export async function node_command(root: string, flags: flags, requested: string
     const health = { id, commit, roles: selected, ready: false }, mark_ready = () => { health.ready = true; ready() }
     try {
         const http_roles = selected.filter(name => ["repo", "api", "pipeline"].includes(name))
-        if (http_roles.length) {
-            const port = 8788 + Math.min(...http_roles.map(name => roles.findIndex(role => role.name === name)))
+        if (http_roles.length||process.env.JAZU_HTTP_PORT) {
+            const port = Number(process.env.JAZU_HTTP_PORT??8788 + Math.min(...http_roles.map(name => roles.findIndex(role => role.name === name))))
             server = (await import("../server/main.ts")).start_listener(root, { ...flags, port: flags.port ?? String(port), ...(descriptor?.deployment || process.env.JAZU_ENGINE_BRANCH ? { engine_branch: descriptor?.deployment?.branch ?? process.env.JAZU_ENGINE_BRANCH! } : {}) }, http_roles, health, environment)
             await Promise.all([server.listening ? Promise.resolve() : once(server, "listening"), server.api_ready])
         }

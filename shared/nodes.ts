@@ -9,6 +9,8 @@ export type Deployment_Config = {
     service_scope?: "system" | "user"
     init?: "systemd" | "openrc" | "runit"
     site_directory?: string
+    http_port?: number
+    runit_directory?: "/var/service"|"/etc/service"|"/run/runit/service"
     container?: string
     image?: string
     env_file?: string
@@ -22,7 +24,7 @@ export type Node_Config = { id: string, roles: string[], serve?: Partial<Serve_C
 export function validate_deployment(value: unknown): asserts value is Deployment_Config {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("deployment must be an object")
     const d = value as Deployment_Config
-    if (Object.keys(d).some(key => !["method", "directory", "branch", "service", "service_scope", "init", "site_directory", "container", "image", "env_file", "env_files", "ports", "ssh_fingerprint", "origin", "health_url"].includes(key))) throw new Error("Unknown deployment setting; SSH credentials belong in the private environment")
+    if (Object.keys(d).some(key => !["method", "directory", "branch", "service", "service_scope", "init", "site_directory", "http_port", "runit_directory", "container", "image", "env_file", "env_files", "ports", "ssh_fingerprint", "origin", "health_url"].includes(key))) throw new Error("Unknown deployment setting; SSH credentials belong in the private environment")
     if (!["exe", "script", "container"].includes(d.method)) throw new Error("deployment.method must be exe, script or container")
     if (typeof d.directory !== "string" || !d.directory.startsWith("/") || d.directory === "/" || /[\x00-\x1f]/.test(d.directory) || d.directory.split("/").includes("..")) throw new Error("deployment.directory must be an absolute POSIX installation path")
     if (typeof d.branch !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9/_-]*$/.test(d.branch) || d.branch.includes("//") || d.branch.endsWith("/")) throw new Error("deployment.branch must be a Git branch name")
@@ -31,6 +33,8 @@ export function validate_deployment(value: unknown): asserts value is Deployment
     if (d.init !== undefined && !["systemd", "openrc", "runit"].includes(d.init)) throw new Error("deployment.init must be systemd, openrc or runit")
     if (d.service_scope === "user" && d.init && d.init !== "systemd") throw new Error("User service scope requires systemd")
     if (d.site_directory !== undefined && (!d.site_directory.startsWith("/") || d.site_directory === "/" || /[\x00-\x1f]/.test(d.site_directory) || d.site_directory.split("/").includes(".."))) throw new Error("deployment.site_directory must be an absolute POSIX site path")
+    if(d.http_port!==undefined&&(d.method==="container"||!Number.isInteger(d.http_port)||d.http_port<1||d.http_port>65535))throw Error("deployment.http_port must be a native node's TCP listener port")
+    if(d.runit_directory!==undefined&&(d.init!=="runit"||!["/var/service","/etc/service","/run/runit/service"].includes(d.runit_directory)))throw Error("Invalid active runit service directory")
     if (d.method === "container" && (!d.container || !/^[a-z0-9][a-z0-9_-]*$/.test(d.container))) throw new Error("Container deployments require a container name")
     if (d.image !== undefined && !/^[a-z0-9][a-z0-9/_.:-]*$/.test(d.image)) throw new Error("Invalid container image name")
     if (d.env_file !== undefined && (!d.env_file.startsWith("/") || /[\x00-\x1f]/.test(d.env_file))) throw new Error("deployment.env_file must be an absolute path on the node")
@@ -75,6 +79,18 @@ export function validate_nodes(value: unknown): asserts value is Node_Config[] {
 }
 export function node_origin(base_url: string, id: string): string { validate_nodes([{ id, roles: [] }]); return `https://${id}-server.${new URL(base_url).hostname}` }
 export function role_nodes(nodes: Node_Config[], role: string): Node_Config[] { return nodes.filter(node => node.roles.includes(role)) }
+export function node_listener_port(node:Node_Config):number{
+    const selected=node.roles.filter(name=>["repo","api","pipeline"].includes(name))
+    if(!selected.length)throw Error("The node has no HTTP role")
+    const internal=node.deployment?.method==="container"&&node.deployment.site_directory?8788:node.deployment?.http_port??8788+Math.min(...selected.map(name=>roles.findIndex(role=>role.name===name)))
+    if(!Number.isFinite(internal))throw Error("The node has no HTTP role")
+    if(node.deployment?.method==="container"){
+        const mapping=(node.deployment.ports??["127.0.0.1:8789:8788"]).find(port=>Number(port.split(":").at(-1))===internal)
+        if(mapping)return Number(mapping.split(":").at(-2))
+        throw Error("The container has no loopback listener mapping")
+    }
+    return internal
+}
 export function role_origin(config: { base_url: string, servers: Node_Config[] }, role: string): string | undefined {
     const node = role_nodes(config.servers, role)[0]
     return node ? node_origin(config.base_url, node.id) : undefined

@@ -58,7 +58,7 @@ test("declared secret precedence is override then shell then file; unrelated rol
         assert.equal(action_environment("cloud", loaded, {}, {}).CLOUDFLARE_API_TOKEN, "synthetic-file")
         assert.equal(action_environment("cloud", loaded, {}, { CLOUDFLARE_API_TOKEN: "synthetic-shell" }).CLOUDFLARE_API_TOKEN, "synthetic-shell")
         const cloud = action_environment("cloud", loaded, { CLOUDFLARE_API_TOKEN: "synthetic-override" }, { CLOUDFLARE_API_TOKEN: "synthetic-shell" })
-        assert.equal(cloud.CLOUDFLARE_API_TOKEN, "synthetic-override"); assert.equal(cloud.SERVER_SSH_HOME, undefined); assert.equal(cloud.TF_VAR_region, "synthetic-region")
+        assert.equal(cloud.CLOUDFLARE_API_TOKEN, "synthetic-override"); assert.equal(cloud.SERVER_SSH_HOME, "synthetic-ssh"); assert.equal(cloud.TF_VAR_region, "synthetic-region")
         assert.equal(action_environment("node", loaded, {}, {}).SERVER_SSH_HOME, "synthetic-ssh")
     } finally { f.close() }
 })

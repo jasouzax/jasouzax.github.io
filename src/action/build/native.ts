@@ -8,13 +8,14 @@ import { infra_revision } from "../cloud/revision.ts"
 import { source_metadata } from "../node/source_metadata.ts"
 
 const source_root = fileURLToPath(new URL("../../../", import.meta.url))
-const forbidden = (name: string) => name === ".env" || name.startsWith(".env.") || name.startsWith(".dev.vars") || name === ".npmrc" || name.endsWith(".onion") || name === "server.json" || name.includes(".tfvars") || /(?:\.tfstate(?:\..*)?|\.tfplan)$/.test(name)
+const forbidden = (input: string) => {const name=input.toLowerCase();return name === ".env" || name.startsWith(".env.") || name.startsWith(".dev.vars") || name === ".npmrc" || name.endsWith(".onion") || name === "server.json" || name.includes(".tfvars") || /(?:\.tfstate(?:\..*)?|\.tfplan)$/.test(name)}
 function inside(root: string, file: string): boolean { const path = relative(root, file); return !path.startsWith(`..${sep}`) && path !== ".." && !path.startsWith(sep) && !/^[A-Za-z]:/.test(path) }
 function copy_tree(source: string, destination: string, boundary: string, modules = false, parents = new Set<string>()): void {
     const name = basename(source)
     if (forbidden(name) || [".git", ".cache", ".terraform"].includes(name) || !modules && ["node_modules", "dist", "tests", "test", "user_data", "workspace", "home"].includes(name)) return
     const target = realpathSync(source)
     if (!inside(boundary, target)) throw new Error("Application input symlink escapes its runtime root")
+    if(relative(boundary,target).split(/[\\/]/).some(part=>forbidden(part)||[".git",".cache",".terraform"].includes(part.toLowerCase())||!modules&&["user_data","workspace","home"].includes(part.toLowerCase())))throw Error("Application input symlink resolves to private runtime data")
     const stat = lstatSync(target)
     if (stat.isDirectory()) {
         if (parents.has(target)) throw new Error("Application input contains a symlink cycle")

@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "no
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { parseEnv } from "node:util"
-import { access_literal, access_value, access_variable, append_access } from "../../../../src/action/node/access.ts"
+import { access_literal, access_value, access_variable, append_access,check_new_access } from "../../../../src/action/node/access.ts"
 import { parse_target } from "../../../../src/action/node/ssh.ts"
 test("private SSH values round-trip punctuation without dotenv escape corruption", () => {
     for (const password of ["p:a@ss", "a#b c", 'a"b', "a'b", "a`b", "a\\n\\b", "a'\"`#\\$()=@:秘密"]) {
@@ -27,6 +27,10 @@ test("saving new node access preserves the existing file byte for byte and refus
         assert.equal(append_access(file, "home", "user:synthetic@host").added, true)
         assert(readFileSync(file, "utf8").startsWith(original + "\n"))
         const saved = readFileSync(file, "utf8")
+        check_new_access(file,"home","user:synthetic@host")
+        assert.throws(()=>check_new_access(file,"home","user:different@host"),/Different access/)
+        assert.throws(()=>check_new_access(file,"home"),/Different access/)
+        assert.equal(readFileSync(file,"utf8"),saved)
         assert.equal(append_access(file, "home", "user:synthetic@host").added, false)
         assert.equal(readFileSync(file, "utf8"), saved)
         assert.throws(() => append_access(file, "home", "user:different@host"), /already exist/)

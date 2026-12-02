@@ -27,3 +27,12 @@ test("a dependency junction outside node_modules cannot drag unrelated files int
         assert.throws(() => stage_application(source, join(root, "stage"), 1), /symlink escapes/)
     } finally { rmSync(root, { recursive: true, force: true }) }
 })
+test("a source alias cannot turn private inputs inside the checkout into packaged application code",()=>{
+    const root=mkdtempSync(join(tmpdir(),"jazu-native-private-alias-")),source=join(root,"source"),secret=join(source,".env.private")
+    try{
+        mkdirSync(join(source,"src"),{recursive:true});mkdirSync(secret);writeFileSync(join(secret,"private.txt"),"synthetic private input")
+        symlinkSync(secret,join(source,"src/alias"),process.platform==="win32"?"junction":"dir")
+        assert.throws(()=>stage_application(source,join(root,"stage"),1),/private runtime data/)
+        assert(!existsSync(join(root,"stage/src/alias/private.txt")))
+    }finally{rmSync(root,{recursive:true,force:true})}
+})

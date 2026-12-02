@@ -3,7 +3,7 @@ import { validate_nodes } from "../../../shared/nodes.ts"
 export type Init_System = "systemd" | "openrc" | "runit"
 export type Service_File = { path: string, text: string, mode: number }
 export type Service_Plan = { name: string, files: Service_File[], enable: string[][], disable: string[][] }
-export type Service_Input = { id: string, directory: string, executable: string, args: string[], env_file: string }
+export type Service_Input = { id: string, directory: string, executable: string, args: string[], env_file?: string, suffix?: "tunnel",runit_directory?:string }
 const shell = (value: string) => "'" + value.replace(/'/g, "'\\''") + "'"
 const unit = (value: string, expand = true) => '"' + value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/%/g, "%%").replace(/\$/g, () => expand ? "$$" : "$") + '"'
 export function detect_init(paths: Iterable<string>): Init_System {
@@ -15,9 +15,10 @@ export function detect_init(paths: Iterable<string>): Init_System {
 }
 export function service_plan(init: Init_System, input: Service_Input): Service_Plan {
     validate_nodes([{ id: input.id, roles: [] }])
-    for (const value of [input.directory, input.executable, input.env_file]) if (!value.startsWith("/") || value.split("/").includes("..") || /[\x00-\x1f]/.test(value)) throw new Error("Service paths must be absolute and contain no control characters")
+    for (const value of [input.directory, input.executable, ...(input.env_file?[input.env_file]:[])]) if (!value.startsWith("/") || value.split("/").includes("..") || /[\x00-\x1f]/.test(value)) throw new Error("Service paths must be absolute and contain no control characters")
     if (input.args.some(value => /[\x00-\x1f]/.test(value))) throw new Error("Service arguments cannot contain control characters")
-    const name = `jazu-${input.id}`, argv = [input.executable, ...input.args, "--env", input.env_file]
+    if(input.suffix!==undefined&&input.suffix!=="tunnel")throw Error("Invalid service suffix")
+    const name = `jazu-${input.id}${input.suffix?"-"+input.suffix:""}`, argv = [input.executable, ...input.args, ...(input.env_file?["--env",input.env_file]:[])]
     // The CLI dotenv reader handles the same syntax across all three init systems.
     // Never source a dotenv file as shell code.
     if (init === "systemd") return { name, files: [{ path: `/etc/systemd/system/${name}.service`, mode: 0o644,
@@ -28,7 +29,9 @@ export function service_plan(init: Init_System, input: Service_Input): Service_P
         text: `#!/sbin/openrc-run\nname=${shell(name)}\ndescription='JAZU node'\ncommand=${shell(input.executable)}\ncommand_args=${shell(argv.slice(1).map(shell).join(" "))}\ncommand_user='jazu:jazu'\ndirectory=${shell(input.directory)}\nsupervisor=supervise-daemon\nrespawn_delay=5\numask=0077\ndepend() { need net; }\n` }],
         enable: [["rc-update", "add", name, "default"], ["rc-service", name, "start"]], disable: [["rc-service", name, "stop"], ["rc-update", "del", name, "default"]] }
     if (init !== "runit") throw new Error("Unknown init system")
+    const active=input.runit_directory??"/var/service"
+    if(!["/var/service","/etc/service","/run/runit/service"].includes(active))throw Error("Invalid active runit service directory")
     return { name, files: [{ path: `/etc/sv/${name}/run`, mode: 0o755,
         text: `#!/bin/sh\nset -eu\numask 077\ncd ${shell(input.directory)}\nexec chpst -u jazu:jazu ${command}\n` }],
-        enable: [["ln", "-s", `/etc/sv/${name}`, `/var/service/${name}`], ["sv", "up", `/var/service/${name}`]], disable: [["sv", "down", `/var/service/${name}`], ["rm", `/var/service/${name}`]] }
+        enable: [["ln", "-s", `/etc/sv/${name}`, `${active}/${name}`], ["sv", "up", `${active}/${name}`]], disable: [["sv", "down", `${active}/${name}`], ["rm", `${active}/${name}`]] }
 }

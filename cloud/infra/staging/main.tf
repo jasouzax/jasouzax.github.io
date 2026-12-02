@@ -62,6 +62,7 @@ resource "cloudflare_dns_record" "api" {
 }
 
 resource "cloudflare_workers_script" "router" {
+  keep_bindings = ["secret_text"]
   account_id          = var.account_id
   script_name         = var.staging_worker_name
   main_module         = "worker.js"

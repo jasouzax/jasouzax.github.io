@@ -2,7 +2,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { resolve_config } from "../../shared/config.ts"
-import { node_origin, role_origin, role_nodes } from "../../shared/nodes.ts"
+import { node_origin, role_origin, role_nodes,node_listener_port } from "../../shared/nodes.ts"
 import { roles } from "../../src/server/role.ts"
 import { actions } from "../../src/cli/registry.ts"
 import { headers_file } from "../../engine/routes/_headers.tsx"
@@ -44,4 +44,11 @@ test("deployment settings select separate script and container installs without 
     const container = { method: "container", directory: "/srv/jazu/staging", branch: "staging", container: "jazu-staging", ports: ["127.0.0.1:8789:8788"] }
     assert.equal(resolve_config({servers:[{id:"personal", roles:["repo"], deployment:script}, {id:"staging",roles:["api"],deployment:container}]}).servers.length, 2)
     for (const d of [{...script,directory:"/"}, {...script,directory:"/srv/../root"}, {...script,branch:"--upload-pack=x"}, {...script,service:"x;id"}, {...container,ports:["/var/run/docker.sock:/var/run/docker.sock"]}, {...container,ports:["99999:80"]}]) assert.throws(() => resolve_config({servers:[{id:"bad",roles:[],deployment:d}]}))
+})
+test("cloud node ports follow allocated native listeners and container loopback mappings",()=>{
+    assert.equal(node_listener_port({id:"home",roles:["api"],deployment:{method:"exe",directory:"/opt/jazu/nodes/home/code",site_directory:"/opt/jazu/nodes/home/site",branch:"staging",service:"jazu-home",http_port:41000}}),41000)
+    const node={id:"home",roles:["api"],deployment:{method:"container" as const,directory:"/opt/jazu/nodes/home/code",site_directory:"/opt/jazu/nodes/home/site",branch:"staging",container:"jazu-home",ports:["127.0.0.1:42000:8788"]}}
+    assert.equal(node_listener_port(node),42000)
+    assert.equal(node_listener_port({...node,deployment:{...node.deployment,site_directory:undefined,ports:["127.0.0.1:43000:8790"]}}),43000)
+    assert.throws(()=>node_listener_port({...node,deployment:{...node.deployment,ports:[]}}),/no loopback listener mapping/)
 })

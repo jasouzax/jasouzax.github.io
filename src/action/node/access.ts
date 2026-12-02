@@ -21,6 +21,12 @@ export function access_literal(value: string): string {
     }
     return `'base64:${Buffer.from(value).toString("base64")}'`
 }
+export function check_new_access(file:string,id:string,value?:string):void{
+    const key=access_variable(id)
+    if(existsSync(file)&&(!lstatSync(file).isFile()||lstatSync(file).isSymbolicLink()))throw Error("Private node access requires a regular environment file")
+    const current=existsSync(file)?parseEnv(readFileSync(file,"utf8"))[key]:undefined
+    if(current!==undefined&&(!value||JSON.stringify(parse_target(current))!==JSON.stringify(parse_target(value))))throw Error("Different access settings already exist for this node; preserve that association before provisioning another host")
+}
 export function append_access(file: string, id: string, value: string): { added: boolean } {
     const key = access_variable(id), literal = access_literal(value), path = resolve(file), lock = `${path}.jazu-access.lock`
     let guard: number

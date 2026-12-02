@@ -4,6 +4,7 @@ import { parseEnv } from "node:util"
 import { createECDH, createHash, generateKeyPairSync, randomBytes } from "node:crypto"
 import { join } from "node:path"
 import type { site_config } from "../../../shared/config.ts"
+import { node_listener_port } from "../../../shared/nodes.ts"
 import { inspect_object_migrations, type Object_Migration } from "./object_migrations.ts"
 import { permission_problems } from "./permissions.ts"
 
@@ -36,6 +37,7 @@ function append_generated(file: string, values: Record<string, string>, env: Nod
 export async function cloud_preflight(root: string, config: site_config, env: NodeJS.ProcessEnv = process.env, request: typeof fetch = fetch, options: { persist?: boolean } = {}): Promise<{ account: string, zone: string, token_id: string, access_service_token_id?: string, object_migrations: Object_Migration | null }> {
     const required = ["CLOUDFLARE_API_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]
     const problems = required.filter(name => !env[name]?.trim()).map(name => `missing ${name}`)
+    for(const node of (config.servers??[]).filter(node=>node.roles.some(role=>["repo","api","pipeline"].includes(role)))){try{node_listener_port(node)}catch(error){problems.push(`node ${node.id}: ${error instanceof Error?error.message:"invalid HTTP listener"}`)}}
     const origin_secret = env.ORIGIN_HMAC_SECRET || env.TF_VAR_origin_hmac_secret
     if (origin_secret && origin_secret.length < 32) problems.push("ORIGIN_HMAC_SECRET must be at least 32 characters")
     const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

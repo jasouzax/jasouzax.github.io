@@ -6,15 +6,16 @@ import { promisify, parseEnv } from "node:util"
 import { existsSync, mkdirSync, openSync, closeSync, unlinkSync, realpathSync, statfsSync, cpSync, mkdtempSync, readdirSync, lstatSync, readFileSync, writeFileSync, rmSync } from "node:fs"
 import { join, resolve, dirname, sep } from "node:path"
 import { validate_nodes, type Node_Config } from "../../../shared/nodes.ts"
-import { sign_origin } from "../../../shared/sign.ts"
+import { node_health } from "./health.ts"
 import { command_failure, stream_command } from "./command.ts"
 import { reusable_runtime, runtime_dockerfile } from "./runtime.ts"
 import { container_build_mib } from "./storage.ts"
 import { source_roots, source_files, public_source_name, source_layer_supported, source_layer } from "./source.ts"
 import { role_environment, roles as registered_roles } from "../../../shared/protocol/role.ts"
-import { node_secrets } from "./secrets.ts"
+import { node_secrets,node_environment } from "./secrets.ts"
 import { service_active,service_operation } from "./service_manager.ts"
 import { source_metadata } from "./source_metadata.ts"
+import { add_onion_artifact } from "./artifacts.ts"
 
 const execute = promisify(execFile)
 export type Command = (file: string, args: string[], cwd: string, environment?: NodeJS.ProcessEnv) => Promise<string>
@@ -35,18 +36,20 @@ const environment_names = (node: Node_Config) => role_environment(node.roles)
 export function container_args(node: Node_Config, image: string, environment: NodeJS.ProcessEnv = {}): string[] {
     const d = node.deployment!, name = d.container!
     const site=d.site_directory?"/site/site":"/site/code"
-    const local = { id: node.id, roles: node.roles, ...(node.serve ? { serve: node.serve } : {}) }
-    return ["create", "--name", name, "--init", "--restart", "unless-stopped", "--label", `jazu.node=${node.id}`, "--memory", "2g", "--cpus", "1", "--pids-limit", "512", "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${name}-state,dst=${site}/.server`, "--mount", `type=volume,src=${name}-home,dst=/home/jazu`, ...environment_names(node).filter(key => environment[key] !== undefined).flatMap(key => ["--env", key]), "--env", "JAZU_LISTEN_HOST=0.0.0.0", "--env", `JAZU_NODE_ID=${node.id}`, "--env", `JAZU_ENGINE_BRANCH=${d.branch}`, "--env", `JAZU_SERVER_CONFIG=${site}/.server/server.json`, "--workdir", site, "--env", "SERVER_ROOT=/", ...(d.ports ?? ["127.0.0.1:8789:8788"]).flatMap(port => ["--publish", port]), image, "node", ...node.roles, `--config=${site}/.server/node-site.json`, `--config.servers=${JSON.stringify([local])}`, ...(d.origin ? [`--config.base_url=${d.origin}`, `--JAZU_ORIGIN=${d.origin}`] : [])]
+    const local = { id: node.id, roles: node.roles, ...(node.serve ? { serve: {...node.serve,...(d.site_directory?{host:"0.0.0.0"}:{})} } : {}) }
+    return ["create", "--name", name, "--init", "--restart", "unless-stopped", "--label", `jazu.node=${node.id}`, "--memory", "2g", "--cpus", "1", "--pids-limit", "512", "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${name}-state,dst=${site}/.server`, "--mount", `type=volume,src=${name}-home,dst=/home/jazu`, ...environment_names(node).filter(key => environment[key] !== undefined).flatMap(key => ["--env", key]), "--env", "JAZU_LISTEN_HOST=0.0.0.0", ...(d.site_directory?["--env","JAZU_HTTP_PORT=8788"]:[]), "--env", `JAZU_NODE_ID=${node.id}`, "--env", `JAZU_ENGINE_BRANCH=${d.branch}`, "--env", `JAZU_SERVER_CONFIG=${site}/.server/server.json`, "--workdir", site, "--env", "SERVER_ROOT=/", ...(d.ports ?? ["127.0.0.1:8789:8788"]).flatMap(port => ["--publish", port]), image, "node", ...node.roles, `--config=${site}/.server/node-site.json`, `--config.servers=${JSON.stringify([local])}`, ...(d.origin ? [`--config.base_url=${d.origin}`, `--JAZU_ORIGIN=${d.origin}`] : [])]
 }
 export function bootstrap_program(node: Node_Config, remote: string, paths: {root:string,bundle:string,checkout:string,programs:string,content?:string,modules?:string,site?:string,config?:string} = {root:"/site/code",bundle:"/tmp/source.bundle",checkout:"/tmp/checkout",programs:"/opt/jazu/runtime/resources/app/build"}): string {
     const local = { id: node.id, roles: node.roles, ...(node.serve ? {serve:node.serve} : {}) }
     return `import fs from 'node:fs';import {execFileSync as run} from 'node:child_process';
+${node.serve?.onion&&node.deployment!.site_directory?`if(process.getuid?.()===0){const uid=Number(run('id',['-u','jazu'],{encoding:'utf8'}).trim()),gid=Number(run('id',['-g','jazu'],{encoding:'utf8'}).trim());if(!uid||!Number.isInteger(uid)||!Number.isInteger(gid))throw Error('The image needs a non-root jazu user');if(fs.existsSync('/tmp/onion.tar')){const stat=fs.lstatSync('/tmp/onion.tar');if(!stat.isFile()||stat.isSymbolicLink())throw Error('Invalid onion archive');fs.chownSync('/tmp/onion.tar',uid,gid)}process.setgroups([]);process.setgid(gid);process.setuid(uid);}`:""}
 const root=${JSON.stringify(paths.root)},site=${JSON.stringify(paths.site??(node.deployment!.site_directory?"/site/site":paths.root))};fs.mkdirSync(root,{recursive:true});fs.mkdirSync(site,{recursive:true});if(!fs.existsSync(root+'/.git')){run('git',['clone','--no-checkout','--branch',${JSON.stringify(node.deployment!.branch)},${JSON.stringify(paths.bundle)},${JSON.stringify(paths.checkout)}],{stdio:'pipe'});fs.cpSync(${JSON.stringify(paths.checkout)}+'/.git',root+'/.git',{recursive:true});fs.rmSync(${JSON.stringify(paths.checkout)},{recursive:true,force:true});run('git',['-C',root,'reset','--hard','HEAD'],{stdio:'pipe'});}
 run('git',['-C',root,'remote','set-url','origin',${JSON.stringify(remote)}],{stdio:'pipe'});
 const modules=${JSON.stringify(paths.modules ?? "/opt/jazu/runtime/resources/app/node_modules")};if(!fs.existsSync(modules))throw Error('Installed runtime dependencies are missing');if(!fs.existsSync(root+'/node_modules'))fs.symlinkSync(modules,root+'/node_modules',process.platform==='win32'?'junction':'dir');
 if(fs.existsSync(${JSON.stringify(paths.content ?? "/tmp/content.tar")}))run('tar',['-xf',${JSON.stringify(paths.content ?? "/tmp/content.tar")},'-C',site],{stdio:'pipe'});
+${node.serve?.onion?`if(fs.existsSync('/tmp/onion.tar')){run('tar',['-xf','/tmp/onion.tar','-C',site],{stdio:'pipe'});const secure=file=>{const stat=fs.lstatSync(file);if(stat.isSymbolicLink())throw Error('Onion keys must not be symlinks');fs.chmodSync(file,stat.isDirectory()?0o700:0o600);if(stat.isDirectory())for(const child of fs.readdirSync(file))secure(file+'/'+child)};secure(site+'/'+${JSON.stringify(node.serve.onion)});fs.rmSync('/tmp/onion.tar');}`:""}
 fs.mkdirSync(site+'/.server',{recursive:true});const authored=${JSON.stringify(paths.config??"/tmp/node-site.json")};const config=JSON.parse(fs.readFileSync(fs.existsSync(authored)?authored:root+'/config.json','utf8'));config.servers=[${JSON.stringify(local)}];${node.deployment!.origin ? `config.base_url=${JSON.stringify(node.deployment!.origin)};` : ''}fs.writeFileSync(site+'/.server/node-site.json',JSON.stringify(config));
-if(!fs.existsSync(site+'/.server/server.json'))fs.writeFileSync(site+'/.server/server.json',JSON.stringify({repos_dir:site+'/.server/repos',state_dir:site+'/.server',site:{project:'jazu',dir:root,branch:${JSON.stringify(node.deployment!.branch)}}}));
+if(!fs.existsSync(site+'/.server/server.json'))fs.writeFileSync(site+'/.server/server.json',JSON.stringify({repos_dir:site+'/.server/repos',state_dir:site+'/.server',...(site!==root?{catalog_dir:site}:{}),site:{project:'jazu',dir:root,branch:${JSON.stringify(node.deployment!.branch)}}}));
 const programs=${JSON.stringify(paths.programs)};if(fs.existsSync(programs)){fs.mkdirSync(root+'/build',{recursive:true});for(const entry of fs.readdirSync(programs,{withFileTypes:true})){const target=root+'/build/'+entry.name;if(fs.existsSync(target))continue;if(entry.isDirectory())fs.symlinkSync(programs+'/'+entry.name,target,process.platform==='win32'?'junction':'dir');else if(entry.isFile())fs.copyFileSync(programs+'/'+entry.name,target);}}`
 }
 const allowed_input = (path: string): boolean => {
@@ -86,7 +89,7 @@ function stage_context(source: string, programs = true): string {
         throw error
     }
 }
-export async function manage_node(request: Managed_Request, run: Command = command, options: { minimum_mib?: number, wait?: () => Promise<void>, directory?: string, transfer?: typeof transfer_content, free_mib?: (root: string) => number, initial?: boolean } = {}): Promise<Managed_Status> {
+export async function manage_node(request: Managed_Request, run: Command = command, options: { minimum_mib?: number, wait?: () => Promise<void>, directory?: string, transfer?: typeof transfer_content, free_mib?: (root: string) => number, initial?: boolean, prepare_container?:(node:Node_Config)=>Promise<void>,health?:(node:Node_Config,commit:string)=>Promise<boolean> } = {}): Promise<Managed_Status> {
     validate_nodes([request.node])
     const node = request.node, d = node.deployment
     if (!d) throw new Error("Configure servers[].deployment before managing this node")
@@ -155,7 +158,7 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         if (branch !== d.branch) { await git("switch", d.branch); changed = true }
         await git("merge", "--ff-only", tip); changed = true
         if (d.method === "script") {
-            const site = JSON.parse(readFileSync(d.site_directory && previous_sidecar ? sidecar : join(site_root, "config.json"), "utf8"))
+            const site = JSON.parse(readFileSync(join(site_root,"config.json"), "utf8"))
             const nodes: Node_Config[] = site.servers ?? []
             const same_installation = (item: Node_Config) => item.id === node.id || item.deployment?.directory === d.directory
             site.servers = nodes.some(same_installation) ? nodes.map(item => same_installation(item) ? node : item) : [...nodes, node]
@@ -164,7 +167,7 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             await run("npm", ["ci", "--no-audit", "--no-fund"], root)
             await build_site()
             if(request.secrets!==undefined){
-                writeFileSync(node_env,request.secrets+`JAZU_NODE_ID=${node.id}\nJAZU_ENGINE_BRANCH=${d.branch}\nJAZU_SERVER_CONFIG=${join(site_root,".server/server.json")}\n`,{mode:0o600});env_changed=true
+                writeFileSync(node_env,node_environment(node,request.secrets),{mode:0o600});env_changed=true
             }
             stopped = true; await system("restart")
         } else {
@@ -198,37 +201,32 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             const loader = `${d.container}-load-${process.pid}`
             const bootstrap = bootstrap_program(node, remote)
             const container_site=d.site_directory?"/site/site":"/site/code"
-            await run("docker", ["create", "--name", loader, "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${d.container}-state,dst=${container_site}/.server`, "--entrypoint", "node", image, "--input-type=module", "-e", bootstrap], root)
+            await run("docker", ["create", "--name", loader,...(d.site_directory&&node.serve?.onion?["--user","0"]:[]), "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${d.container}-state,dst=${container_site}/.server`, "--entrypoint", "node", image, "--input-type=module", "-e", bootstrap], root)
             try {
                 await run("docker", ["cp", bundle, `${loader}:/tmp/source.bundle`], root)
                 if(d.site_directory){const authored=join(context,"node-site.json");writeFileSync(authored,readFileSync(join(site_root,"config.json")));await run("docker",["cp",authored,`${loader}:/tmp/node-site.json`],root)}
+                // Private onion keys enter only the new site volume, after the image build is finished.
+                if(d.site_directory&&node.serve?.onion){const artifacts={directory:context,files:[],checksums:{},branch:d.branch,commit:tip,dispose(){}};await add_onion_artifact(artifacts,site_root,node.serve.onion);await run("docker",["cp",join(context,"onion.tar"),`${loader}:/tmp/onion.tar`],root)}
                 await run("docker", ["start", "--attach", loader], root)
                 if (existsSync(join(site_root, "content"))) await (options.transfer ?? transfer_content)(site_root, context, loader, allowed_input,{file:"docker",args:["cp","-",`${loader}:${container_site}`]})
             } finally { await capture(run, "docker", ["rm", loader], root) }
             if (was_active) { await run("docker", ["stop", d.container!], root); stopped = true }
             const existing = await capture(run, "docker", ["inspect", "--format", "{{.Id}}", d.container!], root)
             if (existing) { backup = `${d.container}-previous-${process.pid}`; await run("docker", ["rename", d.container!, backup], root); replaced = true }
+            await options.prepare_container?.(node)
             await run("docker", container_args(node, image, environment), root, environment); created = true
             await run("docker", ["start", d.container!], root)
         }
         // A fresh container renders its LAN site before publishing browser readiness.
         // Allow that cold start on small hosts while retaining the previous container.
-        const readiness_attempts = d.method === "container" ? 150 : 30
+        const readiness_attempts = d.method === "container" ? 150 : d.site_directory?90:30
         for (let attempt = 0; attempt < readiness_attempts; attempt++) {
             await (options.wait ?? (() => new Promise<void>(resolve => setTimeout(resolve, 2000))))()
             if (await active()) {
                 // A second observation catches immediate restart loops.
                 await (options.wait ?? (() => new Promise<void>(resolve => setTimeout(resolve, 2000))))()
                 if (await active()) {
-                    if (d.health_url) {
-                        try {
-                            const headers = await sign_origin(new Request(d.health_url), environment.ORIGIN_HMAC_SECRET!, "node-management")
-                            const response = await fetch(d.health_url, { headers, signal: AbortSignal.timeout(2000), redirect: "error" })
-                            if (response.status !== 200) { await response.body?.cancel(); continue }
-                            const info = await response.json() as {id?:string,commit?:string,roles?:string[],ready?:boolean}
-                            if (info.id !== node.id || info.commit !== tip || !info.ready || JSON.stringify(info.roles?.toSorted()) !== JSON.stringify(node.roles.toSorted())) continue
-                        } catch { continue }
-                    }
+                    if(d.health_url&&!(options.health?await options.health(node,tip):await node_health(node,d.health_url,environment.ORIGIN_HMAC_SECRET!,{commit:tip})))continue
                     if(d.method==="container"&&request.secrets!==undefined){writeFileSync(node_env,request.secrets+`JAZU_NODE_ID=${node.id}\n`,{mode:0o600});env_changed=true}
                     const result=await status(true)
                     if(backup)await run("docker",["rm",backup],root).catch(()=>{/* Keep a retired container if cleanup fails after successful activation. */})
