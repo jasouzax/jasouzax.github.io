@@ -2,6 +2,7 @@
 import { hostname } from "node:os"
 import { action_def } from "./registry.ts"
 import { Syntax_Error, type Action_Request, type Invocation } from "./parse.ts"
+import { new_node_arguments } from "../action/node/request.ts"
 
 export type Dependency = { id: number, when: "done" | "ready" }
 export type Process_Node = { id: number, label: string, request: Action_Request, kind: "task" | "service", needs: Dependency[], target?: string, selected?: boolean, skip_make?: boolean }
@@ -38,6 +39,7 @@ export function process_graph(invocation: Invocation): Process_Node[] {
         }
         if (request.action !== "node") { add(request, request.action); continue }
         const operation = request.modifiers.find(word => management.includes(word))
+        if (operation === "new") try { new_node_arguments(request.operands) } catch (error) { throw new Syntax_Error((error as Error).message) }
         const first = graph.length
         if (operation === "new" || operation === "go" || operation === "update" && request.operands.length) {
             selected = request.operands[0]
