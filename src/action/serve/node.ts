@@ -12,19 +12,19 @@ import { hash_token, load_server_config, make_token } from "../../server/config/
 import { start_runner } from "../../server/pipeline/runner.ts"
 import { sync_repositories } from "../../server/repo/git/hooks.ts"
 
-export async function local_origin(root: string, secret: string): Promise<{ url: URL, repository_auth?: string, close(): Promise<void> }> {
+export async function local_origin(root: string, secret: string): Promise<{ url: URL, repository_auth?: string, activate(origin: URL): Promise<void>, close(): Promise<void> }> {
     const file = join(root, ".server/serve/server.json"), config = existsSync(file) ? load_server_config(file) : undefined
     const token = config ? make_token() : undefined
     if (config && token) config.collaborators["jazu-local-owner"] = { role: "owner", token_hash: hash_token(token) }
-    const apis = new Api_Manager(join(root, ".server/serve/apis"), fileURLToPath(new URL("../../server/api/child.ts", import.meta.url)))
+    const environment = { ORIGIN_HMAC_SECRET: secret, JAZU_ORIGIN: "" }
+    const apis = new Api_Manager(join(root, ".server/serve/apis"), fileURLToPath(new URL("../../server/api/child.ts", import.meta.url)), environment)
     const server = personal_server({ secret, repositories: {}, apis, config, local_owner: true, roles: ["repo", "api", "pipeline"], host: "127.0.0.1", port: 0 })
     let runner: ReturnType<typeof start_runner> | undefined
     const controller = new AbortController()
     try {
         await once(server, "listening")
-        await apis.restore()
         if (config) { sync_repositories(config); runner = start_runner(config, { offline: true, runtime: { directory: fileURLToPath(new URL("../../../", import.meta.url)), signal: controller.signal } }) }
-        return { url: new URL(`http://127.0.0.1:${(server.address() as { port: number }).port}`), ...(token ? { repository_auth: `Basic ${Buffer.from(`jazu-local-owner:${token}`).toString("base64")}` } : {}), async close() { runner?.stop(); controller.abort(); await runner?.idle(); await apis.close(); await new Promise<void>(resolve => { server.close(() => resolve()); server.closeAllConnections() }) } }
+        return { url: new URL(`http://127.0.0.1:${(server.address() as { port: number }).port}`), ...(token ? { repository_auth: `Basic ${Buffer.from(`jazu-local-owner:${token}`).toString("base64")}` } : {}), async activate(origin) { environment.JAZU_ORIGIN = origin.origin; await apis.restore() }, async close() { runner?.stop(); controller.abort(); await runner?.idle(); await apis.close(); await new Promise<void>(resolve => { server.close(() => resolve()); server.closeAllConnections() }) } }
     } catch (error) { runner?.stop(); controller.abort(); await runner?.idle(); await apis.close(); server.close(); server.closeAllConnections(); throw error }
 }
 
