@@ -4,6 +4,7 @@ locals {
   plain_bindings = concat(
     [
       { name = "DOMAIN", type = "plain_text", text = var.domain },
+      { name = "API_ORIGIN", type = "plain_text", text = "https://api.${var.domain}" },
       { name = "INFRA_REVISION", type = "plain_text", text = var.infra_revision },
       { name = "PAGES_ORIGIN", type = "plain_text", text = local.pages_origin },
       { name = "NODE_ORIGINS", type = "plain_text", text = jsonencode({ for id, node in var.nodes : id => "https://${id}-server.${var.domain}" }) },

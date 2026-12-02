@@ -5,9 +5,10 @@
     "compatibility_date": "2026-11-04",
     "compatibility_flags": ["enable_request_signal"],
     "workers_dev": false,
-    "routes": [{ "pattern": "staging.jasouza.com/*", "zone_name": "jasouza.com" }],
+    "routes": [{ "pattern": "staging.jasouza.com/*", "zone_name": "jasouza.com" }, { "pattern": "api-staging.jasouza.com/*", "zone_name": "jasouza.com" }],
     "vars": {
         "DOMAIN": "staging.jasouza.com",
+        "API_ORIGIN": "https://api-staging.jasouza.com",
         "PAGES_ORIGIN": "https://jazu-staging.pages.dev",
         "PUBLIC_PROJECTS": "[\"jazu\"]",
         "PUBLIC_PROJECTS_MANIFEST": "/projects/git.json",

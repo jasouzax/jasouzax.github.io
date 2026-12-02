@@ -2,6 +2,10 @@ output "staging_url" {
   value = "https://${var.staging_domain}"
 }
 
+output "api_origin" {
+  value = "https://${local.api_domain}"
+}
+
 output "work_database_id" {
   value = cloudflare_d1_database.work.id
 }

@@ -1,4 +1,7 @@
 # This root owns staging only. It never references production Terraform resources/state.
+locals {
+  api_domain = "api-${var.staging_domain}"
+}
 resource "cloudflare_pages_project" "site" {
   account_id        = var.account_id
   name              = var.staging_pages_project
@@ -49,6 +52,15 @@ resource "cloudflare_dns_record" "site" {
   depends_on = [cloudflare_pages_domain.site]
 }
 
+resource "cloudflare_dns_record" "api" {
+  zone_id = var.zone_id
+  name    = local.api_domain
+  type    = "CNAME"
+  content = cloudflare_pages_project.site.subdomain
+  proxied = true
+  ttl     = 1
+}
+
 resource "cloudflare_workers_script" "router" {
   account_id          = var.account_id
   script_name         = var.staging_worker_name
@@ -65,6 +77,7 @@ resource "cloudflare_workers_script" "router" {
     { name = "SERVER_HUB", type = "durable_object_namespace", class_name = "Server_Hub" },
     { name = "API_LIVE", type = "durable_object_namespace", class_name = "Api_Live" },
     { name = "DOMAIN", type = "plain_text", text = var.staging_domain },
+    { name = "API_ORIGIN", type = "plain_text", text = "https://${local.api_domain}" },
     { name = "PAGES_ORIGIN", type = "plain_text", text = "https://${cloudflare_pages_project.site.subdomain}" },
     { name = "PUBLIC_PROJECTS", type = "plain_text", text = var.public_projects },
     { name = "PUBLIC_PROJECTS_MANIFEST", type = "plain_text", text = "/projects/git.json" },
@@ -104,4 +117,11 @@ resource "cloudflare_workers_route" "router" {
   pattern    = "${var.staging_domain}/*"
   script     = cloudflare_workers_script.router.script_name
   depends_on = [cloudflare_dns_record.site]
+}
+
+resource "cloudflare_workers_route" "api" {
+  zone_id    = var.zone_id
+  pattern    = "${local.api_domain}/*"
+  script     = cloudflare_workers_script.router.script_name
+  depends_on = [cloudflare_dns_record.api]
 }
