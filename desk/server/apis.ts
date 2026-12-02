@@ -7,6 +7,7 @@ export function mount_api_sessions(root: HTMLElement, controls: HTMLElement = ro
     const abort = new AbortController()
     let disposed = false, busy = false, revision = 0
     let releases: Release[] = [], selected = ""
+    const selection_group = `server-api-${crypto.randomUUID()}`
     root.className = "server_api_sessions"
     const notice = document.createElement("p"); notice.setAttribute("role", "status"); notice.setAttribute("aria-live", "polite")
     const form = document.createElement("form"), source = document.createElement("input")
@@ -17,13 +18,19 @@ export function mount_api_sessions(root: HTMLElement, controls: HTMLElement = ro
     const deploy = option_button(text("server_api_deploy"), "upload"); deploy.type = "submit"
     const refresh = option_button(text("server_api_refresh"), "refresh")
     const list = document.createElement("div"); list.className = "server_api_releases"
+    list.setAttribute("role", "radiogroup"); list.setAttribute("aria-label", text("server_api_title"))
     const rollback = option_button(text("server_api_rollback"), "refresh", () => command("rollback"))
     const stop = option_button(text("server_api_stop"), "pause", () => command("stop"))
     rollback.dataset.apiAction = "rollback"; stop.dataset.apiAction = "stop"
     const sync_selection = () => {
         const release = releases.find(item => `${item.id}/v${item.version}` === selected)
         rollback.disabled = busy || !release?.previous; stop.disabled = busy || !release
-        for (const entry of list.querySelectorAll<HTMLElement>("[data-api-key]")) entry.toggleAttribute("data-selected", entry.dataset.apiKey === selected)
+        for (const entry of list.querySelectorAll<HTMLElement>("[data-api-key]")) {
+            const checked = entry.dataset.apiKey === selected
+            entry.toggleAttribute("data-selected", checked)
+            const radio = entry.querySelector<HTMLInputElement>('input[type="radio"]')!
+            radio.checked = checked; radio.disabled = busy
+        }
     }
     const command = (action: string) => {
         const release = releases.find(item => `${item.id}/v${item.version}` === selected)
@@ -45,11 +52,14 @@ export function mount_api_sessions(root: HTMLElement, controls: HTMLElement = ro
         const nodes = releases.map(release => {
             const article = document.createElement("article"); article.className = "desk_side_item server_api_release"; article.dataset.apiKey = `${release.id}/v${release.version}`
             const title = document.createElement("h4"), link = document.createElement("a")
+            const radio = document.createElement("input"); radio.type = "radio"; radio.name = selection_group; radio.value = article.dataset.apiKey
+            radio.setAttribute("aria-label", `${text("server_api_select")} ${release.id} v${release.version}`)
+            radio.addEventListener("change", () => { if (!busy && radio.checked) { selected = radio.value; sync_selection() } })
             link.href = new URL(`/api/${encodeURIComponent(release.id)}/v${release.version}/`, release.origin ?? location.origin).href; link.textContent = `${release.id} v${release.version}`; title.append(link)
             const info = document.createElement("p"); info.textContent = `${text(release.online ? "server_script_running" : "server_script_stopped")} · ${release.source}`
-            article.append(title, info)
+            title.prepend(radio, " "); article.append(title, info)
             if (release.transports?.includes("websocket")) { const usage = document.createElement("p"); usage.className = "server_api_usage"; usage.textContent = text("server_api_usage"); article.append(usage) }
-            article.addEventListener("click", () => { selected = `${release.id}/v${release.version}`; sync_selection() })
+            article.addEventListener("click", () => { if (!busy) { selected = `${release.id}/v${release.version}`; sync_selection() } })
             return article
         })
         list.replaceChildren(...nodes); sync_selection()

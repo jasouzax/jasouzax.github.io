@@ -173,6 +173,37 @@ test("owner Sessions manages API versions and retains edits through automation u
     await expect(apis.locator(".server_api_release")).toHaveCount(0)
 })
 
+test("Sessions keyboard selection targets the exact API version on the selected node", async ({ page }) => {
+    const calls: { node: string | null, path: string, body: any }[] = []
+    const releases = [1, 2].map(version => ({ id: "counter", version, source: `/home/user/counter-v${version}.auto.js`, current: "a".repeat(64), previous: "b".repeat(64), online: true, origin: "https://api.example.com" }))
+    await page.route("**/api/_/session*", route => route.fulfill({ json: { user: { role: "owner", email: "owner@example.com", name: "Owner" }, csrf: "test-csrf", google_enabled: true } }))
+    await page.route("**/api/_/apis**", async route => {
+        const url = new URL(route.request().url())
+        if (route.request().method() === "GET") return route.fulfill({ json: { data: releases } })
+        expect(route.request().headers()["x-jazu-csrf"]).toBe("test-csrf")
+        calls.push({ node: url.searchParams.get("node"), path: url.pathname, body: route.request().postDataJSON() })
+        return route.fulfill({ json: { data: { stopped: true } } })
+    })
+    await owner(page, false, true)
+    const panel = await sessions(page)
+    await page.getByRole("combobox", { name: "Server", exact: true }).selectOption("office")
+    const first = panel.getByRole("radio", { name: "Select API counter v1", exact: true })
+    const second = panel.getByRole("radio", { name: "Select API counter v2", exact: true })
+    await expect(first).toBeChecked()
+    await first.focus(); await first.press("ArrowDown")
+    await expect(second).toBeChecked(); await expect(second).toBeFocused()
+    const options = page.locator('[data-options-for="server:sessions"]')
+    const rollback = options.locator('[data-api-action="rollback"]')
+    await rollback.focus(); await rollback.press("Enter")
+    await expect.poll(() => calls.length).toBe(1)
+    expect(calls[0]).toEqual({ node: "office", path: "/api/_/apis/rollback", body: { id: "counter", version: 2 } })
+    await expect(second).toBeChecked()
+    const stop = options.locator('[data-api-action="stop"]')
+    await stop.focus(); await stop.press("Enter")
+    await expect.poll(() => calls.length).toBe(2)
+    expect(calls[1]).toEqual({ node: "office", path: "/api/_/apis/stop", body: { id: "counter", version: 2 } })
+})
+
 test("Sessions groups scripts and opens sites, scripts and orphan windows in view mode", async ({ page }) => {
     const api = await owner(page), panel = await sessions(page)
     await expect(panel.locator(".server_session_script")).toHaveCount(1)
