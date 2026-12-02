@@ -3,6 +3,7 @@
     "name": "jazu_router",
     "main": "../../router/index.ts",
     "compatibility_date": "2026-11-04",
+    "compatibility_flags": ["enable_request_signal"],
     "workers_dev": false,
     "routes": [
         {
@@ -16,6 +17,7 @@
     ],
     "vars": {
         "DOMAIN": "jasouza.com",
+        "API_ORIGIN": "https://api.jasouza.com",
         "PAGES_ORIGIN": "https://jazu-1ws.pages.dev",
         "PUBLIC_PROJECTS": "[\"jazu\",\"galactic-strike\",\"hypro\",\"stesis\",\"lasortech\",\"linguachat\",\"dost-assistant\",\"eva\",\"aswang-king\",\"traffic\",\"obbo\",\"ncl-pos\",\"gdsc\",\"noble-city\"]",
         "PUBLIC_PROJECTS_MANIFEST": "/projects/git.json",
@@ -30,6 +32,7 @@
     ],
     "durable_objects": {
         "bindings": [
+            { "name": "API_LIVE", "class_name": "Api_Live" },
             {
                 "name": "SERVER_HUB",
                 "class_name": "Server_Hub"
@@ -52,7 +55,8 @@
             "new_sqlite_classes": [
                 "Realtime_Hub"
             ]
-        }
+        },
+        { "tag": "api-live-v1", "new_sqlite_classes": ["Api_Live"] }
     ],
     "keep_vars": true,
     "d1_databases": [

@@ -14,6 +14,12 @@ import { apis_route } from "../api/apis.ts"
 import { local_repository } from "../repo/local.ts"
 export async function api_route(request: Request, env: worker_env, context?: worker_context): Promise<Response> {
     const url = new URL(request.url), path = url.pathname
+    if (path === "/api/_/api-registry") return env.SERVER_HUB ? env.SERVER_HUB.get(env.SERVER_HUB.idFromName("main")).fetch(request) : api_error("api_offline", "API registry unavailable", 503)
+    if (/^\/api\/_\/live\/[a-z0-9-]+\/v[1-9][0-9]{0,3}\/[a-f0-9]{64}$/.test(path)) {
+        const relay = env.API_LIVE
+        if (!relay) return api_error("api_offline", "Live transport unavailable", 503)
+        return relay.get(relay.idFromName(path)).fetch(request)
+    }
     if (path.startsWith("/api/_/repo/")) return local_repository(request, env)
     if (path === "/api/_/apis" || path.startsWith("/api/_/apis/")) return apis_route(request, env)
     if (path.startsWith("/api/_/projects/")) return projects_route(request, env)

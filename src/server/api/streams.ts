@@ -11,6 +11,7 @@ export class Api_Channel {
     private sequence = 0
     private bytes = 0
     private listeners = new Set<(data: unknown) => unknown>()
+    private watchers = new Set<() => void>()
     readonly name: string
     constructor(name: string) { this.name = name }
     get cursor(): string { return `${this.epoch}:${this.sequence}` }
@@ -21,6 +22,7 @@ export class Api_Channel {
         const value = JSON.parse(json), item = { id: `${this.epoch}:${++this.sequence}`, event, data: value }
         this.events.push(item); this.bytes += Buffer.byteLength(json)
         while (this.events.length > 256 || this.bytes > history_limit) this.bytes -= Buffer.byteLength(JSON.stringify(this.events.shift()!.data))
+        this.changed()
         for (const listener of this.listeners) { try { const result = listener(JSON.parse(json)); if (result && typeof (result as any).then === "function") void Promise.resolve(result).catch(() => {}) } catch { /* One consumer cannot prevent fanout. */ } }
         return item.id
     }
@@ -33,6 +35,12 @@ export class Api_Channel {
         if (typeof listener !== "function" || this.listeners.size >= 64) throw new Error("Invalid subscriber or topic subscriber limit reached")
         this.listeners.add(listener); return () => this.listeners.delete(listener)
     }
+    watch(listener: () => void): () => void {
+        if (this.watchers.size >= 128) throw new Error("Stream watcher limit reached")
+        this.watchers.add(listener)
+        return () => this.watchers.delete(listener)
+    }
+    changed(): void { for (const listener of this.watchers) { try { listener() } catch {} } }
 }
 export type Api_Socket = { readonly closed: boolean, send(data: unknown): string, onmessage: ((data: unknown) => unknown | Promise<unknown>) | null, onclose: (() => void) | null, close(): void }
 export class Api_Stream_Output {
@@ -41,7 +49,7 @@ export class Api_Stream_Output {
     readonly socket?: Api_Socket
     constructor(channel: Api_Channel, transport: "sse" | "websocket", socket?: Api_Socket) { this.channel = channel; this.transport = transport; this.socket = socket }
 }
-type Connection = { output: Api_Stream_Output, call: Api_Call, expires: number, idle: number, cursor: string }
+type Connection = { output: Api_Stream_Output, call: Api_Call, expires: number, idle: number, cursor: string, unwatch?: () => void, dropped?: () => void }
 export class Api_Streams {
     readonly channels = new Map<string, Api_Channel>()
     readonly connections = new Map<string, Connection>()
@@ -95,8 +103,18 @@ export class Api_Streams {
     private connection(id: string): Connection {
         const connection = this.connections.get(id)
         if (!connection || connection.expires <= Date.now() || connection.idle <= Date.now()) { this.drop(id); throw new Api_Error("stream_expired", "Stream expired; reconnect", 410) }
-        connection.idle = Date.now() + 60000
+        connection.idle = connection.unwatch ? connection.expires : Date.now() + 60000
         return connection
+    }
+    // A live relay observes changes, then dispatches an ordinary read to recheck policy.
+    // There is no timer or event queue per subscriber; retained channel history is the buffer.
+    observe(id: string, changed: () => void, dropped: () => void): { expires: number, close(): void } {
+        const connection = this.connection(id)
+        if (connection.unwatch) throw new Error("Stream already observed")
+        connection.unwatch = connection.output.channel.watch(changed)
+        connection.dropped = dropped
+        connection.idle = connection.expires
+        return { expires: connection.expires, close: () => this.drop(id) }
     }
     async command(call: Api_Call): Promise<unknown> {
         const command = call.stream!, connection = this.connection(command.id)
@@ -115,11 +133,13 @@ export class Api_Streams {
     }
     socket(): { output: Api_Stream_Output, socket: Api_Socket } {
         let closed = false
-        const channel = new Api_Channel("socket"), socket: Api_Socket = { get closed() { return closed }, send: value => { if (closed) throw new Error("Socket closed"); return channel.emit(value) }, onmessage: null, onclose: null, close: () => { closed = true } }
+        const channel = new Api_Channel("socket"), socket: Api_Socket = { get closed() { return closed }, send: value => { if (closed) throw new Error("Socket closed"); return channel.emit(value) }, onmessage: null, onclose: null, close: () => { closed = true; channel.changed() } }
         return { output: new Api_Stream_Output(channel, "websocket", socket), socket }
     }
     drop(id: string): void {
         const connection = this.connections.get(id); this.connections.delete(id)
+        connection?.unwatch?.()
+        connection?.dropped?.()
         try { const result: unknown = connection?.output.socket?.onclose?.(); if (result && typeof (result as any).then === "function") void Promise.resolve(result).catch(() => {}) } catch { /* Cleanup must always release capabilities. */ }
     }
     close(): void { clearInterval(this.timer); for (const id of this.connections.keys()) this.drop(id); this.tickets.clear(); this.channels.clear() }

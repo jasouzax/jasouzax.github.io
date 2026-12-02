@@ -2,9 +2,10 @@
   "name": "jazu-local",
   "main": "../../router/index.ts",
   "compatibility_date": "2026-11-04",
-  "durable_objects": { "bindings": [{ "name": "REALTIME", "class_name": "Realtime_Hub" }, { "name": "SERVER_HUB", "class_name": "Server_Hub" }] },
-  "migrations": [{ "tag": "realtime-v1", "new_sqlite_classes": ["Realtime_Hub"] }, { "tag": "server-v1", "new_sqlite_classes": ["Server_Hub"] }],
-  "vars": { "DOMAIN": "localhost", "PAGES_ORIGIN": "http://127.0.0.1:8080", "PUBLIC_PROJECTS": "[]" },
+  "compatibility_flags": ["enable_request_signal"],
+  "durable_objects": { "bindings": [{ "name": "REALTIME", "class_name": "Realtime_Hub" }, { "name": "SERVER_HUB", "class_name": "Server_Hub" }, { "name": "API_LIVE", "class_name": "Api_Live" }] },
+  "migrations": [{ "tag": "realtime-v1", "new_sqlite_classes": ["Realtime_Hub"] }, { "tag": "server-v1", "new_sqlite_classes": ["Server_Hub"] }, { "tag": "api-live-v1", "new_sqlite_classes": ["Api_Live"] }],
+  "vars": { "DOMAIN": "localhost", "SITE_ORIGIN": "http://localhost:8787", "API_ORIGIN": "http://api.localhost:8787", "PAGES_ORIGIN": "http://127.0.0.1:8080", "PUBLIC_PROJECTS": "[]" },
   "d1_databases": [{ "binding": "DB", "database_name": "jazu-local", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "../../db/migrations" }],
   "r2_buckets": [{ "binding": "ASSETS", "bucket_name": "jazu-local-assets" }],
   "kv_namespaces": [{ "binding": "REGISTRY", "id": "00000000000000000000000000000000" }]

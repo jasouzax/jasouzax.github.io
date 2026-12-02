@@ -8,8 +8,8 @@ export class Api_Process {
     readonly pending = new Map<number, { resolve: (result: Api_Result) => void, timer: ReturnType<typeof setTimeout> }>()
     private sequence = 0
     manifest: Api_Manifest | null = null
-    constructor(entry: string, release: string, source: string, exited: () => void, log: (text: string) => void) {
-        const env = { ...process.env }; if (process.versions.electron) env.ELECTRON_RUN_AS_NODE = "1"
+    constructor(entry: string, release: string, source: string, exited: () => void, log: (text: string) => void, environment: NodeJS.ProcessEnv = {}) {
+        const env = { ...process.env, ...environment }; if (process.versions.electron) env.ELECTRON_RUN_AS_NODE = "1"
         this.child = fork(entry, [release, source], { env, stdio: ["ignore", "pipe", "pipe", "ipc"], execArgv: [], windowsHide: true })
         this.stopped = new Promise(resolve => { this.child.once("exit", () => resolve()); this.child.once("error", () => resolve()) })
         this.child.stdout?.on("data", bytes => log(String(bytes).slice(0, 4096)))

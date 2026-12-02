@@ -2,6 +2,10 @@ output "pages_origin" {
   value = local.pages_origin
 }
 
+output "api_origin" {
+  value = "https://api.${var.domain}"
+}
+
 output "assets_bucket" {
   value = cloudflare_r2_bucket.assets.name
 }

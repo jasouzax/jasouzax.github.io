@@ -29,7 +29,8 @@ export async function node_command(root: string, flags: flags, requested: string
     if (selected.includes("people")) throw new Error("The people service is not implemented; select the available node roles explicitly")
     const environment: NodeJS.ProcessEnv = { ...process.env, JAZU_NODE_ID: id, JAZU_NODE_ROLES: selected.join(","), JAZU_ORIGIN: process.env.JAZU_ORIGIN ?? new URL(config.base_url).origin }
     if ((environment.SERVER_AGENT_SECRET ?? "").length < 32) throw new Error("Set SERVER_AGENT_SECRET to at least 32 characters for the node's Worker link")
-    let server: import("node:http").Server | undefined, channels: { close(): void, failure: Promise<void> } | undefined, lan: import("./serve.ts").Serve_Handle | undefined
+    let server: ReturnType<typeof import("../server/main.ts").start_listener> | undefined, channels: { close(): void, failure: Promise<void> } | undefined, lan: import("./serve.ts").Serve_Handle | undefined
+    let browser: ReturnType<typeof spawn> | undefined
     const descriptor = config.servers.find(node => node.id === id)
     let commit = "unknown"
     try { commit = execFileSync("git", ["rev-parse", "HEAD"], {cwd: root, encoding:"utf8", stdio:["ignore","pipe","ignore"]}).trim() } catch {}
@@ -38,8 +39,8 @@ export async function node_command(root: string, flags: flags, requested: string
         const http_roles = selected.filter(name => ["repo", "api", "pipeline"].includes(name))
         if (http_roles.length) {
             const port = 8788 + Math.min(...http_roles.map(name => roles.findIndex(role => role.name === name)))
-            server = (await import("../server/main.ts")).start_listener(root, { ...flags, port: flags.port ?? String(port), ...(descriptor?.deployment || process.env.JAZU_ENGINE_BRANCH ? { engine_branch: descriptor?.deployment?.branch ?? process.env.JAZU_ENGINE_BRANCH! } : {}) }, http_roles, health)
-            if (!server.listening) await once(server, "listening")
+            server = (await import("../server/main.ts")).start_listener(root, { ...flags, port: flags.port ?? String(port), ...(descriptor?.deployment || process.env.JAZU_ENGINE_BRANCH ? { engine_branch: descriptor?.deployment?.branch ?? process.env.JAZU_ENGINE_BRANCH! } : {}) }, http_roles, health, environment)
+            await Promise.all([server.listening ? Promise.resolve() : once(server, "listening"), server.api_ready])
         }
         if (descriptor?.serve) {
             const { serve_command } = await import("./serve.ts")
@@ -52,13 +53,21 @@ export async function node_command(root: string, flags: flags, requested: string
             delete env.ELECTRON_RUN_AS_NODE; delete env.JAZU_PROCESS_WORKER
             const command = electron_command(executable, [fileURLToPath(new URL("../main.ts", import.meta.url))], env)
             const child = spawn(command.executable, command.args, { cwd: root, env, stdio: ["ignore", "inherit", "inherit", "ipc"], windowsHide: true })
+            browser = child
             child.on("message", (message: any) => { if (message?.type === "ready") mark_ready() })
-            const [code] = await once(child, "exit")
+            const [code] = await Promise.race([once(child, "exit"), server?.api_failure ?? new Promise<never>(() => {})])
             if (code !== 0) throw new Error(`Browser role exited ${code}`)
         } else {
             channels = (await import("../server/link/main.ts")).start_channels(root, environment)
             mark_ready()
-            await Promise.race([new Promise<void>(resolve => { const stop = () => resolve(); process.once("SIGINT", stop); process.once("SIGTERM", stop) }), channels.failure])
+            await Promise.race([new Promise<void>(resolve => { const stop = () => resolve(); process.once("SIGINT", stop); process.once("SIGTERM", stop) }), channels.failure, server?.api_failure ?? new Promise<never>(() => {})])
         }
-    } finally { channels?.close(); await lan?.close(); server?.close(); server?.closeAllConnections() }
+    } finally {
+        if (browser && browser.exitCode === null && browser.signalCode === null) {
+            const child = browser, exited = once(child, "exit").catch(() => {})
+            const timer = setTimeout(() => child.kill("SIGKILL"), 3000)
+            child.kill(); await exited; clearTimeout(timer)
+        }
+        channels?.close(); await lan?.close(); server?.close(); server?.closeAllConnections()
+    }
 }

@@ -7,6 +7,7 @@ import { Api_Process } from "./process.ts"
 import { api_failure, type Api_Call, type Api_Manifest, type Api_Result } from "../../../shared/api/types.ts"
 import { valid_subdomain_id } from "../../../shared/content/ids.ts"
 type Release = { id: string, version: number, source: string, current: string, previous?: string }
+type Registration = { publish(ids: string[]): Promise<void>, restore?(ids: string[]): Promise<void>, failure?: Promise<never>, reconcile?(ids: string[]): void, close?(): void }
 export class Api_Manager {
     readonly active = new Map<string, Api_Process>()
     readonly releases = new Map<string, Release>()
@@ -20,7 +21,13 @@ export class Api_Manager {
     readonly control: DatabaseSync
     readonly directory: string
     readonly entry: string
-    constructor(directory: string, entry: string) {
+    private environment: NodeJS.ProcessEnv
+    private registration?: Registration
+    readonly failure: Promise<never>
+    constructor(directory: string, entry: string, environment: NodeJS.ProcessEnv = {}, registration?: Registration) {
+        this.environment = environment
+        this.registration = registration
+        this.failure = registration?.failure ?? new Promise<never>(() => {})
         this.directory = directory; this.entry = entry
         mkdirSync(join(directory, "releases"), { recursive: true, mode: 0o700 })
         const lock = join(directory, "supervisor.sqlite")
@@ -64,7 +71,7 @@ export class Api_Manager {
             const attempt = (this.attempts.get(key) ?? 0) + 1; this.attempts.set(key, attempt)
             this.audit("exit", { key, retry: attempt })
             this.retries.set(key, setTimeout(() => { this.retries.delete(key); void this.serial(() => this.restore_one(key)).catch(() => {}) }, Math.min(30000, 200 * 2 ** Math.min(attempt, 8))))
-        }, text => this.audit("script_log", { source, text }))
+        }, text => this.audit("script_log", { source, text }), this.environment)
         this.children.add(child)
         return child
     }
@@ -78,7 +85,16 @@ export class Api_Manager {
         try { const manifest = await child.ready; if (`${manifest.id}/v${manifest.version}` !== key) throw new Error("Restored API identity changed"); child.activate() }
         catch (error) { child.terminate(); this.audit("restore_failed", { key }); throw error }
     }
-    async restore(): Promise<void> { for (const key of this.releases.keys()) try { await this.restore_one(key) } catch { /* Failed autostarts remain desired and retry with backoff. */ } }
+    private ids(releases = this.releases): string[] { return [...new Set([...releases.values()].map(release => release.id))].sort() }
+    async restore(): Promise<void> {
+        try { if (this.registration) await (this.registration.restore ? this.registration.restore(this.ids()) : this.registration.publish(this.ids())) }
+        catch (error) {
+            if ((error as { fatal?: boolean })?.fatal) throw error
+            this.registration?.reconcile?.(this.ids())
+            this.audit("registration_pending", { reason: "registry unavailable" })
+        }
+        for (const key of this.releases.keys()) try { await this.restore_one(key) } catch { /* Failed autostarts remain desired and retry with backoff. */ }
+    }
     deploy(source: string): Promise<Api_Manifest> {
         return this.serial(async () => {
             source = resolve(source)
@@ -100,7 +116,15 @@ export class Api_Manager {
     }
     private async activate(key: string, candidate: Api_Process, record: Release): Promise<void> {
         if (this.closing || !candidate.child.connected) throw new Error("API process is no longer available")
-        const updated = new Map(this.releases); updated.set(key, record); this.save(updated)
+        const updated = new Map(this.releases); updated.set(key, record)
+        try {
+            await this.registration?.publish(this.ids(updated))
+            if (this.closing || !candidate.child.connected) throw Error("API process is no longer available")
+            this.save(updated)
+        } catch (error) {
+            try { await this.registration?.publish(this.ids()) } catch { this.registration?.reconcile?.(this.ids()) }
+            throw error
+        }
         const old = this.active.get(key)
         this.releases.set(key, record); this.active.set(key, candidate); this.attempts.delete(key)
         const retry = this.retries.get(key); if (retry) clearTimeout(retry); this.retries.delete(key)
@@ -126,7 +150,16 @@ export class Api_Manager {
     }
     stop(id: string, version: number): Promise<void> {
         return this.serial(async () => {
-            const key = `${id}/v${version}`, updated = new Map(this.releases); updated.delete(key); this.save(updated); this.releases.delete(key)
+            const key = `${id}/v${version}`, updated = new Map(this.releases); updated.delete(key)
+            try {
+                await this.registration?.publish(this.ids(updated))
+                if (this.closing) throw Error("API supervisor is closing")
+                this.save(updated)
+            } catch (error) {
+                try { await this.registration?.publish(this.ids()) } catch { this.registration?.reconcile?.(this.ids()) }
+                throw error
+            }
+            this.releases.delete(key)
             const retry = this.retries.get(key); if (retry) clearTimeout(retry); this.retries.delete(key)
             const child = this.active.get(key); this.active.delete(key); child?.stop(); this.audit("stop", { key })
         })
@@ -136,6 +169,7 @@ export class Api_Manager {
     close(): Promise<void> {
         if (this.closing_task) return this.closing_task
         this.closing = true
+        this.registration?.close?.()
         this.closing_task = (async () => { for (const timer of this.retries.values()) clearTimeout(timer); this.retries.clear(); const children = [...this.children]; for (const child of children) child.terminate(); this.active.clear(); await Promise.all(children.map(child => child.stopped)); this.control.exec("ROLLBACK"); this.control.close() })()
         return this.closing_task
     }

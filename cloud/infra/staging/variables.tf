@@ -24,12 +24,12 @@ variable "worker_bundle" {
 variable "object_migration_enabled" {
   type        = bool
   default     = true
-  description = "Apply the initial realtime-v1 to server-v1 class migration. Set false after it has been applied; never replay it."
+  description = "Apply the namespace migration discovered by setup.ts. Never replay an already-applied migration."
 }
 
 variable "object_migrations" {
   type        = object({ old_tag = optional(string), new_tag = string, new_sqlite_classes = list(string) })
-  default     = { new_tag = "server-v1", new_sqlite_classes = ["Realtime_Hub", "Server_Hub"] }
+  default     = { new_tag = "server-v1", new_sqlite_classes = ["Realtime_Hub", "Server_Hub", "Api_Live"] }
   description = "Discovered by setup.ts; existing namespaces are never recreated by routine updates."
 }
 

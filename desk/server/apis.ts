@@ -2,7 +2,7 @@ import { option_button, option_group } from "../menu/options.ts"
 /* API releases use the Node supervisor; browser automation scripts remain independent sessions. */
 import { get_auth } from "../work/sign.ts"
 import { text } from "../index.ts"
-type Release = { id: string, version: number, source: string, current: string, previous?: string, online: boolean, transports?: string[] }
+type Release = { id: string, version: number, source: string, current: string, previous?: string, online: boolean, transports?: string[], origin?: string }
 export function mount_api_sessions(root: HTMLElement, controls: HTMLElement = root, node: () => string = () => ""): () => void {
     const abort = new AbortController()
     let disposed = false, busy = false, revision = 0
@@ -45,7 +45,7 @@ export function mount_api_sessions(root: HTMLElement, controls: HTMLElement = ro
         const nodes = releases.map(release => {
             const article = document.createElement("article"); article.className = "desk_side_item server_api_release"; article.dataset.apiKey = `${release.id}/v${release.version}`
             const title = document.createElement("h4"), link = document.createElement("a")
-            link.href = `/api/${encodeURIComponent(release.id)}/v${release.version}/`; link.textContent = `${release.id} v${release.version}`; title.append(link)
+            link.href = new URL(`/api/${encodeURIComponent(release.id)}/v${release.version}/`, release.origin ?? location.origin).href; link.textContent = `${release.id} v${release.version}`; title.append(link)
             const info = document.createElement("p"); info.textContent = `${text(release.online ? "server_script_running" : "server_script_stopped")} · ${release.source}`
             article.append(title, info)
             if (release.transports?.includes("websocket")) { const usage = document.createElement("p"); usage.className = "server_api_usage"; usage.textContent = text("server_api_usage"); article.append(usage) }

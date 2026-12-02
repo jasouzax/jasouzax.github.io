@@ -9,8 +9,11 @@ import { type Work_Env } from "../api/work.ts"
 import { type Server_Env } from "../api/server.ts"
 import { render_server_page, server_page_path } from "../render/page.ts"
 import { local_request } from "./local.ts"
+import { api_origins } from "../gateway/origin.ts"
+import { custom_api_route, versioned_target } from "../gateway.ts"
 export { Realtime_Hub } from "../room/room.ts"
 export { Server_Hub } from "../hub/hub.ts"
+export { Api_Live } from "../gateway/relay.ts"
 
 type object_result = {
     body?: ReadableStream<Uint8Array>
@@ -28,6 +31,11 @@ export type worker_env = Work_Env & Server_Env & {
     NODE_ORIGINS?: string
     PERSONAL_ORIGIN?: string
     ORIGIN_HMAC_SECRET?: string
+    API_ORIGIN?: string
+    SITE_ORIGIN?: string
+    LOCAL_API_PORT?: string
+    LOCAL_SITE_PORT?: string
+    API_LIVE?: { idFromName(name: string): unknown, get(id: unknown): { fetch(request: Request): Promise<Response> } }
     ACCESS_CLIENT_ID?: string
     ACCESS_CLIENT_SECRET?: string
     LOCAL_HOSTS?: string
@@ -49,6 +57,7 @@ export async function route(request: Request, env: worker_env, upstream: fetcher
         // RFC security contact is the one public dot-directory endpoint.
         if (path !== "/.well-known/security.txt") return api_error("bad_path", "Invalid path", 400)
     }
+    if (url.origin === api_origins(request, env).api) return versioned_target(url.pathname) ? custom_api_route(request, env, upstream, context) : api_error("not_found", "Only custom APIs are served on this origin", 404)
     const projects: string[] = JSON.parse(env.PUBLIC_PROJECTS ?? "[]").filter(valid_subdomain_id)
     const candidate = /^\/(?:projects\/([a-z0-9_-]+)(?:\.git)?\/|api\/_\/(?:git|ci)\/([a-z0-9_-]+)(?:\/|$))/.exec(path)
     const subdomain = url.hostname.endsWith(`.${env.DOMAIN}`) ? url.hostname.slice(0, -(env.DOMAIN.length + 1)) : undefined

@@ -57,7 +57,7 @@ test("Worker gateway and real Node listener use signed envelopes, strip cookies 
         const env = { DOMAIN: "example.com", PAGES_ORIGIN: "https://pages.example.com", PERSONAL_ORIGIN: origin, ORIGIN_HMAC_SECRET: secret }
         const seen: Request[] = []
         const upstream = async (request: Request) => { seen.push(request.clone()); return fetch(request) }
-        const request = new Request("https://example.com/api/sample/v1/", { headers: { cookie: "unrelated-private-cookie=value", authorization: "Bearer a-service-token" } })
+        const request = new Request("https://api.example.com/api/sample/v1/", { headers: { cookie: "unrelated-private-cookie=value", authorization: "Bearer a-service-token" } })
         const response = await custom_api_route(request, env, upstream)
         assert.equal(response.status, 200); assert.equal((await response.json() as any).data.label, "original")
         assert.equal(response.headers.get("set-cookie"), null); assert.match(response.headers.get("content-security-policy")!, /sandbox/)
@@ -65,7 +65,7 @@ test("Worker gateway and real Node listener use signed envelopes, strip cookies 
         const bundle = await build({ entryPoints: ["cloud/router/index.ts"], bundle: true, write: false, platform: "browser", format: "esm" })
         const runtime = new Miniflare(convertV4MiniflareOptions({ modules: true, script: bundle.outputFiles[0].text, compatibilityDate: "2026-11-04", bindings: env, outboundService: async edge_request => fetch(new Request(new URL(new URL(edge_request.url).pathname, origin), { method: edge_request.method, headers: Object.fromEntries(edge_request.headers.entries()), body: await edge_request.text() })) }))
         try {
-            const edge = await runtime.dispatchFetch("https://example.com/api/sample/v1/")
+            const edge = await runtime.dispatchFetch("https://api.example.com/api/sample/v1/")
             assert.equal(edge.status, 200); assert.equal((await edge.json() as any).data.label, "original")
             const retired = await runtime.dispatchFetch("https://example.com/api/sample")
             assert.equal(retired.status, 501)
@@ -79,7 +79,7 @@ test("Worker gateway and real Node listener use signed envelopes, strip cookies 
         const headers = await sign_origin(management, secret, "api-admin"), text = await management.text()
         assert.equal((await fetch(management.url, { method: "POST", headers, body: text })).status, 200)
         assert.equal((await fetch(management.url, { method: "POST", headers, body: text })).status, 401)
-        assert.equal((await custom_api_route(new Request("https://example.com/api/sample/v1/"), env, upstream)).status, 404)
+        assert.equal((await custom_api_route(new Request("https://api.example.com/api/sample/v1/"), env, upstream)).status, 404)
     } finally { await manager.close(); await new Promise<void>(resolve => { server.close(() => resolve()); server.closeAllConnections() }); rmSync(root, { recursive: true, force: true }) }
 })
 

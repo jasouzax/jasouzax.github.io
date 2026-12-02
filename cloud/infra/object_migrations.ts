@@ -1,7 +1,7 @@
 /* Discover existing namespaces before uploads; code updates must never replay namespace creation. */
 import { createHash } from "node:crypto"
 export type Object_Migration = { old_tag?: string, new_tag: string, new_sqlite_classes: string[] }
-const classes = ["Realtime_Hub", "Server_Hub"]
+const classes = ["Realtime_Hub", "Server_Hub", "Api_Live"]
 export async function inspect_object_migrations(account: string, worker: string, token: string, request: typeof fetch = fetch): Promise<Object_Migration | null> {
     if (!/^[a-f0-9]{32}$/i.test(account) || !/^[a-zA-Z0-9_-]+$/.test(worker) || !token) throw new Error("Invalid Durable Object inspection inputs")
     const list = async (resource: string): Promise<any[]> => {

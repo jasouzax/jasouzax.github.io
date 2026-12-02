@@ -28,7 +28,7 @@ test("hooks verify exact bytes before replay, outbound delivery retries/deduplic
         try {
             const chunks = []; for await (const chunk of incoming) chunks.push(chunk)
             const headers = Object.fromEntries(Object.entries(incoming.headers).filter(([, value]) => typeof value === "string")) as Record<string, string>
-            const response = await runtime.dispatchFetch(`https://example.com${incoming.url}`, { method: incoming.method, headers, ...(["GET", "HEAD"].includes(incoming.method!) ? {} : { body: Buffer.concat(chunks).toString() }) })
+            const response = await runtime.dispatchFetch(`https://api.example.com${incoming.url}`, { method: incoming.method, headers, ...(["GET", "HEAD"].includes(incoming.method!) ? {} : { body: Buffer.concat(chunks).toString() }) })
             outgoing.writeHead(response.status, Object.fromEntries(response.headers)); outgoing.end(new Uint8Array(await response.arrayBuffer()))
         } catch { outgoing.writeHead(500); outgoing.end() }
     }).listen(0, "127.0.0.1")
