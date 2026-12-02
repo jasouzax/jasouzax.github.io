@@ -12,7 +12,7 @@ import { notebook_cell_content } from "../../../shared/notebook/render.tsx"
 import { scene_heading } from "../scene.tsx"
 
 function prose(ctx: render_ctx, source: string, title: string, path: string): child {
-    const nodes = markdown_nodes(source)
+    const nodes = markdown_nodes(source, path)
     const plain = (node: child): string => Array.isArray(node) ? node.map(plain).join("") : node && typeof node === "object" ? "children" in node ? node.children.map(plain).join("") : node.literal_text : typeof node === "string" || typeof node === "number" ? String(node) : ""
     const first = nodes.findIndex(node => node && typeof node === "object" && "tag" in node)
     const heading = nodes[first]
@@ -52,7 +52,7 @@ function window_content(ctx: render_ctx, node: xml_node, title: string): child {
             try { return <div class="book_notebook">{parse_notebook(source).cells.map(cell => <section class="notebook_cell">{notebook_cell_content(cell, 2)}</section>)}</div> }
             catch { return <pre><code>{source}</code></pre> }
         }
-        return mime === "text/markdown" ? <div class="book_prose">{prose(ctx, source, title, path)}</div> : <pre><code>{source}</code></pre>
+        return mime === "text/markdown" ? <div class="book_prose">{prose(ctx, source, title, path || ctx.model.resource_bases?.get(node) || "")}</div> : <pre><code>{source}</code></pre>
     }
     const url = path.replace(/^file:\/\//, "")
     if (mime.startsWith("image/") && published_resource(ctx.model, path)) return <figure><img src={url} alt={node.attrs.name ?? ""}/></figure>

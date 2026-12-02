@@ -12,6 +12,8 @@ import { year_fraction } from "../helper/dates.ts"
 import { normalize_path, parent_path, path_depth } from "../../shared/util.ts"
 import { expand_objects } from "../tags/objects.ts"
 import { collect_resources } from "./resources/collect.ts"
+import { private_resources } from "./resources/private.ts"
+import { collect_transitive_resources } from "./resources/transitive.ts"
 import { configured_resource } from "./resources.ts"
 import { project_declarations } from "../../shared/content/pipeline.ts"
 import { Source_Manifest } from "./manifest.ts"
@@ -38,6 +40,10 @@ export type site_model = {
     prints: xml_node[]
     plugins: xml_node[]
     resources: Map<string, string>
+    private_resources?: Set<string>
+    resource_dependencies?: Map<string, Set<string>>
+    resource_bases?: Map<xml_node, string>
+    inline_resources?: { source: string, url: string, text: string, extension: string }[]
     icons: icon_registry
     diag: diagnostics
     now: number
@@ -95,6 +101,7 @@ export function load_site(root: string, config: site_config, diag: diagnostics, 
     const sources = model.sources = new Source_Manifest(root, force_parse)
     for (const file of source_files(content_dir)) {
         const roots = sources.xml(file)
+        model.private_resources = private_resources(content_dir, roots, model.private_resources)
         validate_roots(roots, diag)
         for (const node of roots) {
             walk_nodes(node, child => {
@@ -117,6 +124,7 @@ export function load_site(root: string, config: site_config, diag: diagnostics, 
     }
     expand_objects(model)
     collect_resources(model)
+    collect_transitive_resources(model)
     check_pages(model)
     return model
 }

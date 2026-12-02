@@ -11,7 +11,10 @@ import { notebook_mime } from "../../shared/notebook.ts"
 export function markdown_body(item: desk_window, signal: AbortSignal): HTMLElement {
     const body = document.createElement("div")
     body.className = "desk_wbox_body_doc"
-    const draw = (bytes: Uint8Array) => { if (!signal.aborted) body.replaceChildren(to_dom(markdown_nodes(new TextDecoder().decode(bytes)))) }
+    const draw = (bytes: Uint8Array) => {
+        const source = item.path || item.el.dataset.resourceBase
+        if (!signal.aborted) body.replaceChildren(to_dom(markdown_nodes(new TextDecoder().decode(bytes), source && /^(?:file:\/\/)?\/srv\//.test(source) ? source : undefined)))
+    }
     signal.addEventListener("abort", subscribe_edits(item, draw), { once: true })
     void item.file!.arrayBuffer().then(buffer => {
         draw(latest_bytes(item) ?? new Uint8Array(buffer))
