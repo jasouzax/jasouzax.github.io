@@ -139,6 +139,22 @@ test("container bootstrap creates a real Git checkout, preserves state and keeps
         assert.equal(lstatSync(join(site,"build/busybox")).isSymbolicLink(),true)
     }finally{f.close()}
 })
+test("new container bootstrap keeps authored content and state separate from its clean source checkout",()=>{
+    const f=fixture(),code=join(f.root,"code"),site=join(f.root,"authored"),modules=join(f.root,"modules"),programs=join(f.root,"programs"),config=join(f.root,"node-site.json")
+    try{
+        const bundle=join(f.root,"source.bundle");f.git(f.origin,"bundle","create",bundle,"refs/heads/master")
+        mkdirSync(modules);mkdirSync(programs);mkdirSync(join(site,".server"),{recursive:true});writeFileSync(join(site,".server/keep"),"persistent")
+        writeFileSync(config,JSON.stringify({title:"Authored site",servers:[]}))
+        const node:Node_Config={id:"home",roles:["api"],deployment:{method:"container",directory:"/opt/jazu/nodes/home/code",site_directory:"/opt/jazu/nodes/home/site",branch:"master",container:"jazu-home"}}
+        execFileSync(process.execPath,["--input-type=module","-e",bootstrap_program(node,"https://example.invalid/source.git",{root:code,site,config,bundle,checkout:join(f.root,"clone"),programs,modules})],{stdio:"pipe"})
+        assert.equal(JSON.parse(readFileSync(join(site,".server/node-site.json"),"utf8")).title,"Authored site")
+        assert.equal(readFileSync(join(site,".server/keep"),"utf8"),"persistent")
+        assert.equal(f.git(code,"status","--porcelain","--untracked-files=no"),"")
+        const args=container_args(node,"jazu:synthetic")
+        assert(args.includes("type=volume,src=jazu-home-state,dst=/site/site/.server"));assert.equal(args[args.indexOf("--workdir")+1],"/site/site")
+        assert(args.includes("--config=/site/site/.server/node-site.json"))
+    }finally{f.close()}
+})
 function container_fixture(f:ReturnType<typeof fixture>,failure:"build"|"health"|undefined){
     for(const name of ["src","shared","engine","desk","cloud","extension"]){mkdirSync(join(f.origin,name));writeFileSync(join(f.origin,name,"entry.ts"),"export {}")}
     for(const name of ["package-lock.json","tsconfig.json","Dockerfile",".dockerignore"])writeFileSync(join(f.origin,name),"fixture")

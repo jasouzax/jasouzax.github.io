@@ -17,6 +17,7 @@ import { append_access,access_variable } from "./access.ts"
 import type { Install_Request } from "./install.ts"
 import { provisioning_source } from "./source_metadata.ts"
 import type { Node_Artifacts } from "./artifacts.ts"
+import type { Node_Method } from "./request.ts"
 export async function local_shell(program:string,privileged=false):Promise<string>{
     if(process.platform!=="linux")throw Error("Local node provisioning requires Linux; supply an SSH target for a Linux host")
     return new Promise((resolve,reject)=>{
@@ -38,23 +39,27 @@ export async function persist_new_node(file:string,node:Node_Config):Promise<voi
     try {
         if(!lstatSync(file).isFile()||lstatSync(file).isSymbolicLink())throw Error("The node catalog requires a regular config.json file")
         const config=JSON.parse(readFileSync(file,"utf8")),servers=config.servers??[]
-        validate_nodes([...servers,node]);config.servers=[...servers,node]
+        const existing=servers.find((item:Node_Config)=>item.id===node.id)
+        if(existing?.deployment)throw Error("Duplicate node deployment in the public catalog")
+        config.servers=existing?servers.map((item:Node_Config)=>item.id===node.id?{...item,...node}:item):[...servers,node];validate_nodes(config.servers)
         writeFileSync(temporary,JSON.stringify(config,null,2)+"\n",{mode:lstatSync(file).mode&0o777,flag:"wx"});renameSync(temporary,file)
     } finally {if(existsSync(temporary))unlinkSync(temporary);closeSync(handle);unlinkSync(lock)}
 }
 export async function new_command(root:string,flags:flags,config:site_config):Promise<void>{
     const id=String(flags.node_target??""),method=String(flags.node_new_method??"script")
     validate_nodes([{id,roles:[]}])
-    if(!["script","exe"].includes(method))throw Error("Container provisioning is awaiting its installation step")
+    if(!["script","exe","container"].includes(method))throw Error("Choose the exe, script or container installation method")
     if(!flags.config_file)throw Error("Node creation requires an authored config.json file")
-    if(config.servers.some(node=>node.id===id))throw Error("This node name already exists in the public catalog")
+    const authored=config.servers.find(node=>node.id===id)
+    if(authored?.deployment)throw Error("This node name already has a deployment in the public catalog")
+    if(authored?.roles.includes("people"))throw Error("The people service is not implemented")
     const connection=flags.node_new_remote==="true"?process.env.JAZU_NODE_CONNECT_TARGET:undefined
     if(flags.node_new_remote==="true"&&!connection)throw Error("The new node's private SSH target is missing")
     const target=connection?parse_target(connection):undefined
     if(!target&&process.platform!=="linux")throw Error("Local node provisioning requires Linux; supply an SSH target for a Linux host")
     const env_file=process.env.JAZU_ENV_FILE??join(root,".env")
     if(connection&&process.env[access_variable(id)]&&process.env[access_variable(id)]!==connection)throw Error("Private access already exists for this node name")
-    const secrets=node_secrets([],{...process.env,JAZU_ORIGIN:new URL(config.base_url).origin})
+    const secrets=node_secrets(authored?.roles??[],{...process.env,JAZU_ORIGIN:new URL(config.base_url).origin})
     const shell=(program:string,privileged=false)=>target?ssh_shell(target,program,undefined,privileged):local_shell(program,privileged)
     const host=parse_host_probe(await shell(host_probe_program))
     const selected=provisioning_source(fileURLToPath(new URL("../../../",import.meta.url)),root)
@@ -64,13 +69,13 @@ export async function new_command(root:string,flags:flags,config:site_config):Pr
         artifacts=await prepare_node_artifacts(selected.directory,root,branch)
         const copied_native=method==="exe"&&await add_native_artifact(artifacts,host)
         console.log(`Installing prerequisites for node ${id}`)
-        const prerequisites=await shell(prerequisite_program(host,{method:method as "script"|"exe",build:method==="exe"&&!copied_native}),true)
+        const prerequisites=await shell(prerequisite_program(host,{method:method as Node_Method,build:method==="exe"&&!copied_native,browser:method!=="container"&&authored?.roles.includes("browser"),tor:method!=="container"&&Boolean(authored?.serve?.onion)}),true)
         if(prerequisites.trim()!=="ready=true")throw Error(prerequisites.startsWith("error=")?prerequisites.slice(6).trim():"The host did not confirm its prerequisites")
         staging=target?(await shell("umask 077; mktemp -d /tmp/jazu-provision.XXXXXXXX\n")).trim():mkdtempSync("/tmp/jazu-provision.AB")
         if(!/^\/tmp\/jazu-provision\.[A-Za-z0-9]{8,32}$/.test(staging))throw Error("The host returned an invalid transfer directory")
         if(target)await upload_artifacts(target,staging,artifacts.files)
         else for(const item of artifacts.files)copyFileSync(item.file,join(staging,item.name))
-        const home=`/opt/jazu/nodes/${id}`,node:Node_Config={id,roles:[],deployment:{method:method as "script"|"exe",directory:home+"/code",site_directory:home+"/site",branch,service:`jazu-${id}`,init:host.init,env_file:home+"/site/.env",origin:new URL(config.base_url).origin}}
+        const home=`/opt/jazu/nodes/${id}`,node:Node_Config={...authored,id,roles:authored?.roles??[],deployment:{method:method as Node_Method,directory:home+"/code",site_directory:home+"/site",branch,...(method==="container"?{container:`jazu-${id}`,image:`jazu-${id}`}:{service:`jazu-${id}`}),init:host.init,env_file:home+"/site/.env",origin:new URL(config.base_url).origin}}
         const request:Install_Request={node,staging,checksums:artifacts.checksums,commit:artifacts.commit,remote,config,secrets}
         const bundle=(await build({entryPoints:[fileURLToPath(new URL("./install.ts",import.meta.url))],bundle:true,write:false,format:"esm",platform:"node",target:"node22",logLevel:"silent"})).outputFiles[0].text
         const delimiter="JAZU_"+randomUUID().replace(/-/g,"")

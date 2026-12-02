@@ -13,6 +13,8 @@ import { container_build_mib } from "./storage.ts"
 import { source_roots, source_files, public_source_name, source_layer_supported, source_layer } from "./source.ts"
 import { role_environment, roles as registered_roles } from "../../../shared/protocol/role.ts"
 import { node_secrets } from "./secrets.ts"
+import { service_active,service_operation } from "./service_manager.ts"
+import { source_metadata } from "./source_metadata.ts"
 
 const execute = promisify(execFile)
 export type Command = (file: string, args: string[], cwd: string, environment?: NodeJS.ProcessEnv) => Promise<string>
@@ -32,18 +34,19 @@ export const container_environment = role_environment(registered_roles.map(role 
 const environment_names = (node: Node_Config) => role_environment(node.roles)
 export function container_args(node: Node_Config, image: string, environment: NodeJS.ProcessEnv = {}): string[] {
     const d = node.deployment!, name = d.container!
+    const site=d.site_directory?"/site/site":"/site/code"
     const local = { id: node.id, roles: node.roles, ...(node.serve ? { serve: node.serve } : {}) }
-    return ["create", "--name", name, "--init", "--restart", "unless-stopped", "--label", `jazu.node=${node.id}`, "--memory", "2g", "--cpus", "1", "--pids-limit", "512", "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${name}-state,dst=/site/code/.server`, "--mount", `type=volume,src=${name}-home,dst=/home/jazu`, ...environment_names(node).filter(key => environment[key] !== undefined).flatMap(key => ["--env", key]), "--env", "JAZU_LISTEN_HOST=0.0.0.0", "--env", `JAZU_NODE_ID=${node.id}`, "--env", `JAZU_ENGINE_BRANCH=${d.branch}`, "--env", "JAZU_SERVER_CONFIG=/site/code/.server/server.json", "--workdir", "/site/code", "--env", "SERVER_ROOT=/", ...(d.ports ?? ["127.0.0.1:8789:8788"]).flatMap(port => ["--publish", port]), image, "node", ...node.roles, "--config=/site/code/.server/node-site.json", `--config.servers=${JSON.stringify([local])}`, ...(d.origin ? [`--config.base_url=${d.origin}`, `--JAZU_ORIGIN=${d.origin}`] : [])]
+    return ["create", "--name", name, "--init", "--restart", "unless-stopped", "--label", `jazu.node=${node.id}`, "--memory", "2g", "--cpus", "1", "--pids-limit", "512", "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${name}-state,dst=${site}/.server`, "--mount", `type=volume,src=${name}-home,dst=/home/jazu`, ...environment_names(node).filter(key => environment[key] !== undefined).flatMap(key => ["--env", key]), "--env", "JAZU_LISTEN_HOST=0.0.0.0", "--env", `JAZU_NODE_ID=${node.id}`, "--env", `JAZU_ENGINE_BRANCH=${d.branch}`, "--env", `JAZU_SERVER_CONFIG=${site}/.server/server.json`, "--workdir", site, "--env", "SERVER_ROOT=/", ...(d.ports ?? ["127.0.0.1:8789:8788"]).flatMap(port => ["--publish", port]), image, "node", ...node.roles, `--config=${site}/.server/node-site.json`, `--config.servers=${JSON.stringify([local])}`, ...(d.origin ? [`--config.base_url=${d.origin}`, `--JAZU_ORIGIN=${d.origin}`] : [])]
 }
-export function bootstrap_program(node: Node_Config, remote: string, paths: {root:string,bundle:string,checkout:string,programs:string,content?:string,modules?:string} = {root:"/site/code",bundle:"/tmp/source.bundle",checkout:"/tmp/checkout",programs:"/opt/jazu/runtime/resources/app/build"}): string {
+export function bootstrap_program(node: Node_Config, remote: string, paths: {root:string,bundle:string,checkout:string,programs:string,content?:string,modules?:string,site?:string,config?:string} = {root:"/site/code",bundle:"/tmp/source.bundle",checkout:"/tmp/checkout",programs:"/opt/jazu/runtime/resources/app/build"}): string {
     const local = { id: node.id, roles: node.roles, ...(node.serve ? {serve:node.serve} : {}) }
     return `import fs from 'node:fs';import {execFileSync as run} from 'node:child_process';
-const root=${JSON.stringify(paths.root)};if(!fs.existsSync(root+'/.git')){run('git',['clone','--no-checkout','--branch',${JSON.stringify(node.deployment!.branch)},${JSON.stringify(paths.bundle)},${JSON.stringify(paths.checkout)}],{stdio:'pipe'});fs.cpSync(${JSON.stringify(paths.checkout)}+'/.git',root+'/.git',{recursive:true});fs.rmSync(${JSON.stringify(paths.checkout)},{recursive:true,force:true});run('git',['-C',root,'reset','--hard','HEAD'],{stdio:'pipe'});}
+const root=${JSON.stringify(paths.root)},site=${JSON.stringify(paths.site??(node.deployment!.site_directory?"/site/site":paths.root))};fs.mkdirSync(root,{recursive:true});fs.mkdirSync(site,{recursive:true});if(!fs.existsSync(root+'/.git')){run('git',['clone','--no-checkout','--branch',${JSON.stringify(node.deployment!.branch)},${JSON.stringify(paths.bundle)},${JSON.stringify(paths.checkout)}],{stdio:'pipe'});fs.cpSync(${JSON.stringify(paths.checkout)}+'/.git',root+'/.git',{recursive:true});fs.rmSync(${JSON.stringify(paths.checkout)},{recursive:true,force:true});run('git',['-C',root,'reset','--hard','HEAD'],{stdio:'pipe'});}
 run('git',['-C',root,'remote','set-url','origin',${JSON.stringify(remote)}],{stdio:'pipe'});
 const modules=${JSON.stringify(paths.modules ?? "/opt/jazu/runtime/resources/app/node_modules")};if(!fs.existsSync(modules))throw Error('Installed runtime dependencies are missing');if(!fs.existsSync(root+'/node_modules'))fs.symlinkSync(modules,root+'/node_modules',process.platform==='win32'?'junction':'dir');
-if(fs.existsSync(${JSON.stringify(paths.content ?? "/tmp/content.tar")}))run('tar',['-xf',${JSON.stringify(paths.content ?? "/tmp/content.tar")},'-C',root],{stdio:'pipe'});
-fs.mkdirSync(root+'/.server',{recursive:true});const config=JSON.parse(fs.readFileSync(root+'/config.json','utf8'));config.servers=[${JSON.stringify(local)}];${node.deployment!.origin ? `config.base_url=${JSON.stringify(node.deployment!.origin)};` : ''}fs.writeFileSync(root+'/.server/node-site.json',JSON.stringify(config));
-fs.mkdirSync(root+'/.server',{recursive:true});if(!fs.existsSync(root+'/.server/server.json'))fs.writeFileSync(root+'/.server/server.json',JSON.stringify({repos_dir:root+'/.server/repos',state_dir:root+'/.server',site:{project:'jazu',dir:root,branch:${JSON.stringify(node.deployment!.branch)}}}));
+if(fs.existsSync(${JSON.stringify(paths.content ?? "/tmp/content.tar")}))run('tar',['-xf',${JSON.stringify(paths.content ?? "/tmp/content.tar")},'-C',site],{stdio:'pipe'});
+fs.mkdirSync(site+'/.server',{recursive:true});const authored=${JSON.stringify(paths.config??"/tmp/node-site.json")};const config=JSON.parse(fs.readFileSync(fs.existsSync(authored)?authored:root+'/config.json','utf8'));config.servers=[${JSON.stringify(local)}];${node.deployment!.origin ? `config.base_url=${JSON.stringify(node.deployment!.origin)};` : ''}fs.writeFileSync(site+'/.server/node-site.json',JSON.stringify(config));
+if(!fs.existsSync(site+'/.server/server.json'))fs.writeFileSync(site+'/.server/server.json',JSON.stringify({repos_dir:site+'/.server/repos',state_dir:site+'/.server',site:{project:'jazu',dir:root,branch:${JSON.stringify(node.deployment!.branch)}}}));
 const programs=${JSON.stringify(paths.programs)};if(fs.existsSync(programs)){fs.mkdirSync(root+'/build',{recursive:true});for(const entry of fs.readdirSync(programs,{withFileTypes:true})){const target=root+'/build/'+entry.name;if(fs.existsSync(target))continue;if(entry.isDirectory())fs.symlinkSync(programs+'/'+entry.name,target,process.platform==='win32'?'junction':'dir');else if(entry.isFile())fs.copyFileSync(programs+'/'+entry.name,target);}}`
 }
 const allowed_input = (path: string): boolean => {
@@ -68,6 +71,8 @@ function stage_context(source: string, programs = true): string {
             const target = join(context, name); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, bytes, { mode: parseInt(mode, 8) & 0o777 }); copied.add(name)
         }
         if (source_files.some(name => !copied.has(name))) throw new Error("Container metadata files must be committed")
+        const metadata=source_metadata(source)
+        if(metadata){const file=join(context,"package.json"),manifest=JSON.parse(readFileSync(file,"utf8"));manifest.jazu_build={...manifest.jazu_build,source:metadata};writeFileSync(file,JSON.stringify(manifest))}
         mkdirSync(join(context, "build"))
         if (programs && existsSync(join(source, "build"))) for (const dir of readdirSync(join(source, "build"), { withFileTypes: true })) if (dir.isDirectory()) {
             for (const file of readdirSync(join(source, "build", dir.name), { withFileTypes: true })) if (file.isFile() && allowed_input(join(source, "build", dir.name, file.name))) {
@@ -81,7 +86,7 @@ function stage_context(source: string, programs = true): string {
         throw error
     }
 }
-export async function manage_node(request: Managed_Request, run: Command = command, options: { minimum_mib?: number, wait?: () => Promise<void>, directory?: string, transfer?: typeof transfer_content, free_mib?: (root: string) => number } = {}): Promise<Managed_Status> {
+export async function manage_node(request: Managed_Request, run: Command = command, options: { minimum_mib?: number, wait?: () => Promise<void>, directory?: string, transfer?: typeof transfer_content, free_mib?: (root: string) => number, initial?: boolean } = {}): Promise<Managed_Status> {
     validate_nodes([request.node])
     const node = request.node, d = node.deployment
     if (!d) throw new Error("Configure servers[].deployment before managing this node")
@@ -98,18 +103,8 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     const space = () => { if (options.free_mib) return options.free_mib(root); const disk = statfsSync(root); return Math.floor(Number(disk.bavail) * Number(disk.bsize) / 1048576) }
     const available_mib = space()
     const init = d.init ?? "systemd"
-    const privileged = (file: string, args: string[]) => process.getuid?.() === 0 ? run(file,args,root) : run("sudo",["-n",file,...args],root)
-    const system = (action: string) => {
-        if (init === "openrc") return privileged("rc-service", [d.service!, action])
-        if (init === "runit") return privileged("sv", [action === "stop" ? "down" : action, `/var/service/${d.service!}`])
-        return d.service_scope === "user" ? run("systemctl", ["--user", action, d.service!], root) : privileged("systemctl", [action, d.service!])
-    }
-    const active = async () => {
-        if (d.method === "container") return (await capture(run, "docker", ["inspect", "--format", "{{.State.Running}}", d.container!], root)) === "true"
-        if (init === "openrc") { try { await run("rc-service", [d.service!, "status"], root); return true } catch { return false } }
-        if (init === "runit") return (await capture(run,"sv",["status",`/var/service/${d.service!}`],root)).startsWith("run:")
-        return (await capture(run, "systemctl", [...(d.service_scope === "user" ? ["--user"] : []), "is-active", d.service!], root)) === "active"
-    }
+    const system = (action: "stop"|"restart") => service_operation(d,action,run,root)
+    const active = async () => d.method === "container" ? (await capture(run,"docker",["inspect","--format","{{.State.Running}}",d.container!],root)) === "true" : service_active(d,run,root)
     const status = async (updated = false): Promise<Managed_Status> => ({ id: node.id, method: d.method, branch: await git("branch", "--show-current"), commit: await git("rev-parse", "HEAD"), roles: node.roles, version: JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version ?? "unknown", active: await active(), available_mib, updated })
     if (request.operation === "status") return status()
     // Git worktrees have a .git file; resolve Git's own directory without assuming its layout.
@@ -127,7 +122,7 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     try { fd = openSync(lock_path, "wx", 0o600) } catch { throw new Error("Another update holds this checkout's lock; inspect it before retrying") }
     try {
     if(request.secrets!==undefined){
-        if(d.method!=="script"||!d.site_directory||d.env_file!==join(d.site_directory,".env")||node_secrets(node.roles,parseEnv(request.secrets))!==request.secrets)throw Error("Role secret refresh requires a managed node's scoped environment")
+        if(!d.site_directory||d.env_file!==join(d.site_directory,".env")||node_secrets(node.roles,parseEnv(request.secrets))!==request.secrets)throw Error("Role secret refresh requires a managed node's scoped environment")
         if(!lstatSync(node_env).isFile()||lstatSync(node_env).isSymbolicLink())throw Error("The managed node environment must be a regular file")
         previous_env=readFileSync(node_env)
     }
@@ -141,7 +136,8 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         if (available_mib < minimum) throw new Error(`Update requires at least ${minimum} MiB free; ${available_mib} MiB available`)
         const files = d.env_files ?? (d.env_file ? [d.env_file] : []), default_env = join(root, ".env")
         const private_values = files.length ? Object.assign({}, ...files.map(file => parseEnv(readFileSync(file, "utf8")))) : { ...process.env, ...(existsSync(default_env) ? parseEnv(readFileSync(default_env, "utf8")) : {}) }
-        const environment: NodeJS.ProcessEnv = Object.fromEntries(environment_names(node).filter(key => private_values[key] !== undefined).map(key => [key, private_values[key]]))
+        const scoped_values=request.secrets===undefined?private_values:parseEnv(request.secrets)
+        const environment: NodeJS.ProcessEnv = Object.fromEntries(environment_names(node).filter(key => scoped_values[key] !== undefined).map(key => [key, scoped_values[key]]))
         if ((d.health_url || d.method === "container") && (environment.ORIGIN_HMAC_SECRET ?? "").length < 32 || d.method === "container" && (environment.SERVER_AGENT_SECRET ?? "").length < 32) throw new Error("The selected host environment requires its node agent and origin secrets")
         if (d.method === "script" && init === "systemd") {
             const state = await run("systemctl", [...(d.service_scope === "user" ? ["--user"] : []), "show", "--property=LoadState", "--value", d.service!], root)
@@ -151,8 +147,8 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             await run("docker", ["version", "--format", "{{.Server.Version}}"], root)
             if (await run("docker", ["info", "--format", "{{.MemoryLimit}}"], root) !== "true") throw new Error("Docker memory limits are unavailable; enable the host memory cgroup controller and reboot before updating staging")
         }
-        await git("fetch", "--no-tags", "origin", d.branch)
-        const tip = await git("rev-parse", "FETCH_HEAD")
+        if(!options.initial)await git("fetch", "--no-tags", "origin", d.branch)
+        const tip = options.initial?before:await git("rev-parse", "FETCH_HEAD")
         target_before = await git("rev-parse", `refs/heads/${d.branch}`)
         await git("merge-base", "--is-ancestor", target_before, tip)
         if (d.method === "script" && was_active) { await system("stop"); stopped = true }
@@ -201,11 +197,13 @@ export async function manage_node(request: Managed_Request, run: Command = comma
             if (!["https:", "ssh:"].includes(remote_url.protocol) || remote_url.password || remote_url.protocol === "https:" && remote_url.username || remote_url.search || remote_url.hash) throw new Error("The node's origin must be a credential-free HTTPS or SSH URL")
             const loader = `${d.container}-load-${process.pid}`
             const bootstrap = bootstrap_program(node, remote)
-            await run("docker", ["create", "--name", loader, "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${d.container}-state,dst=/site/code/.server`, "--entrypoint", "node", image, "--input-type=module", "-e", bootstrap], root)
+            const container_site=d.site_directory?"/site/site":"/site/code"
+            await run("docker", ["create", "--name", loader, "--mount", `type=volume,src=${site_volume(node, image)},dst=/site`, "--mount", `type=volume,src=${d.container}-state,dst=${container_site}/.server`, "--entrypoint", "node", image, "--input-type=module", "-e", bootstrap], root)
             try {
                 await run("docker", ["cp", bundle, `${loader}:/tmp/source.bundle`], root)
+                if(d.site_directory){const authored=join(context,"node-site.json");writeFileSync(authored,readFileSync(join(site_root,"config.json")));await run("docker",["cp",authored,`${loader}:/tmp/node-site.json`],root)}
                 await run("docker", ["start", "--attach", loader], root)
-                if (existsSync(join(root, "content"))) await (options.transfer ?? transfer_content)(root, context, loader, allowed_input)
+                if (existsSync(join(site_root, "content"))) await (options.transfer ?? transfer_content)(site_root, context, loader, allowed_input,{file:"docker",args:["cp","-",`${loader}:${container_site}`]})
             } finally { await capture(run, "docker", ["rm", loader], root) }
             if (was_active) { await run("docker", ["stop", d.container!], root); stopped = true }
             const existing = await capture(run, "docker", ["inspect", "--format", "{{.Id}}", d.container!], root)
@@ -231,8 +229,10 @@ export async function manage_node(request: Managed_Request, run: Command = comma
                             if (info.id !== node.id || info.commit !== tip || !info.ready || JSON.stringify(info.roles?.toSorted()) !== JSON.stringify(node.roles.toSorted())) continue
                         } catch { continue }
                     }
-                    if (backup) await run("docker", ["rm", backup], root)
-                    return status(true)
+                    if(d.method==="container"&&request.secrets!==undefined){writeFileSync(node_env,request.secrets+`JAZU_NODE_ID=${node.id}\n`,{mode:0o600});env_changed=true}
+                    const result=await status(true)
+                    if(backup)await run("docker",["rm",backup],root).catch(()=>{/* Keep a retired container if cleanup fails after successful activation. */})
+                    return result
                 }
             }
         }

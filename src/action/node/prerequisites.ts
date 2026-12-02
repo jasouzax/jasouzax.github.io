@@ -20,11 +20,22 @@ export function parse_host_probe(output: string): Host_Probe {
     if (fields.platform !== "linux" || !["x64", "arm64"].includes(fields.architecture) || !["apt-get", "dnf", "yum", "pacman", "apk", "zypper"].includes(fields.manager) || !["systemd", "openrc", "runit"].includes(fields.init) || !/^\d+$/.test(fields.root)) throw new Error("The host returned an invalid prerequisite report")
     return { platform: "linux", architecture: fields.architecture as Host_Probe["architecture"], manager: fields.manager as Package_Manager, init: fields.init as Host_Probe["init"], root: fields.root === "0" }
 }
-export function package_commands(manager: Package_Manager, options: { method: Node_Method, tor?: boolean, build?: boolean }): string[][] {
+export type Prerequisite_Options = { method: Node_Method, tor?: boolean, build?: boolean, browser?: boolean }
+export function package_commands(manager: Package_Manager, options: Prerequisite_Options): string[][] {
     const packages = ["ca-certificates", "curl", "tar", "xz-utils", "git", "nodejs", "npm"]
     if (options.method !== "container" || options.build) packages.push("python3", "make", "g++")
     if (options.method === "container") packages.push(manager === "apt-get" ? "docker.io" : "docker")
     if (options.tor) packages.push("tor")
+    if(options.method==="exe"||options.browser){
+        const desktop:Record<Package_Manager,string[]>={
+            "apt-get":["libgtk-3-0","libgtk-4-1","libnss3","libasound2","libgbm1","libxss1","libxtst6","libatk-bridge2.0-0","libdrm2"],
+            dnf:["gtk3","gtk4","nss","alsa-lib","mesa-libgbm","libXScrnSaver","libXtst","at-spi2-atk","libdrm"],
+            yum:["gtk3","gtk4","nss","alsa-lib","mesa-libgbm","libXScrnSaver","libXtst","at-spi2-atk","libdrm"],
+            pacman:["gtk3","gtk4","nss","alsa-lib","mesa","libxss","libxtst","at-spi2-core","libdrm"],
+            apk:["gtk+3.0","gtk4.0","nss","alsa-lib","mesa-gbm","libxss","libxtst","at-spi2-core","libdrm"],
+            zypper:["gtk3-tools","gtk4-tools","mozilla-nss","libasound2","libgbm1","libXss1","libXtst6","at-spi2-atk-common","libdrm2"]
+        };packages.push(...desktop[manager])
+    }
     const mapped = packages.map(name => name === "xz-utils" && manager !== "apt-get" ? "xz" : name === "g++" && ["dnf", "yum", "zypper"].includes(manager) ? "gcc-c++" : name === "g++" && manager === "pacman" ? "gcc" : name)
     switch (manager) {
         case "apt-get": return [["apt-get", "update"], ["apt-get", "install", "-y", "--no-install-recommends", ...mapped]]
@@ -36,7 +47,7 @@ export function package_commands(manager: Package_Manager, options: { method: No
     }
 }
 const quote = (value: string) => "'" + value.replace(/'/g, "'\\''") + "'"
-export function prerequisite_program(host: Host_Probe, options: { method: Node_Method, tor?: boolean, build?: boolean }): string {
+export function prerequisite_program(host: Host_Probe, options: Prerequisite_Options): string {
     // Validate reports again at this boundary; shell operands originate only in this module's package vocabulary.
     parse_host_probe(`platform=${host.platform}\narchitecture=${host.architecture}\nmanager=${host.manager}\ninit=${host.init}\nroot=${host.root ? 0 : 1000}`)
     const commands = package_commands(host.manager, options)
@@ -44,6 +55,7 @@ export function prerequisite_program(host: Host_Probe, options: { method: Node_M
 export DEBIAN_FRONTEND=noninteractive
 export PATH=/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 [ "$(id -u)" = 0 ] || { printf '%s\\n' 'error=Prerequisite installation requires root'; exit 0; }
+${host.manager==="apk"&&(options.method==="exe"||options.browser)?"printf '%s\\n' 'error=The official Electron runtime requires glibc; use a glibc Linux host or choose container'; exit 0":""}
 ${commands.map(args => `${args.map(quote).join(" ")} >/dev/null 2>&1 || { printf '%s\\n' ${quote("error=Package installation failed: " + args.join(" "))}; exit 0; }`).join("\n")}
 node_ready() { node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||a===22&&b>=18?0:1)' >/dev/null 2>&1; }
 if ! node_ready; then

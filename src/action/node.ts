@@ -1,5 +1,6 @@
 /* Select local node roles without importing Electron; only browser relaunches the common entry in Electron. */
 import { hostname } from "node:os"
+import { validate_source_metadata } from "./node/source_metadata.ts"
 import { once } from "node:events"
 import { spawn, execFileSync } from "node:child_process"
 import { createRequire } from "node:module"
@@ -34,7 +35,7 @@ export async function node_command(root: string, flags: flags, requested: string
     let browser: ReturnType<typeof spawn> | undefined
     const descriptor = config.servers.find(node => node.id === id)
     let commit = "unknown"
-    try { commit = execFileSync("git", ["rev-parse", "HEAD"], {cwd: fileURLToPath(new URL("../../", import.meta.url)), encoding:"utf8", stdio:["ignore","pipe","ignore"]}).trim() } catch {}
+    try { commit = execFileSync("git", ["rev-parse", "HEAD"], {cwd: fileURLToPath(new URL("../../", import.meta.url)), encoding:"utf8", stdio:["ignore","pipe","ignore"]}).trim() } catch { try { const metadata=JSON.parse(readFileSync(new URL("../../package.json",import.meta.url),"utf8")).jazu_build?.source;validate_source_metadata(metadata);commit=metadata.commit } catch {} }
     const health = { id, commit, roles: selected, ready: false }, mark_ready = () => { health.ready = true; ready() }
     try {
         const http_roles = selected.filter(name => ["repo", "api", "pipeline"].includes(name))

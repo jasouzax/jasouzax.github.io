@@ -7,15 +7,17 @@ import { validate_nodes, type Node_Config } from "../../../shared/nodes.ts"
 import { command, type Command } from "./update.ts"
 import { service_plan } from "./service.ts"
 import { node_secrets } from "./secrets.ts"
+import type { transfer_content } from "./content.ts"
 export type Install_Request = { node: Node_Config, staging: string, checksums: Record<string,string>, commit: string, remote: string, config: Record<string,unknown>, secrets: string }
-export async function install_node(request: Install_Request, run: Command = command, options: { minimum_mib?: number, wait?: () => Promise<void> } = {}): Promise<{ id: string, active: true, commit: string }> {
+export type Install_Options = {minimum_mib?:number,wait?:()=>Promise<void>,transfer?:typeof transfer_content}
+export async function install_node(request: Install_Request, run: Command = command, options: Install_Options = {}): Promise<{ id: string, active: true, commit: string }> {
     validate_nodes([request.node])
     const {node,staging}=request,d=node.deployment
-    if(!d||!["script","exe"].includes(d.method))throw Error("This installer requires an executable or script deployment")
+    if(!d)throw Error("Node installation requires deployment settings")
     if(process.getuid?.()!==0)throw Error("Node installation requires root")
     if(node_secrets(node.roles,parseEnv(request.secrets))!==request.secrets)throw Error("The node environment must contain only its declared role values")
     const home=`/opt/jazu/nodes/${node.id}`
-    if(d.directory!==home+"/code"||d.site_directory!==home+"/site"||d.service!==`jazu-${node.id}`||d.service_scope==="user")throw Error("New node paths must use their dedicated installation directory")
+    if(d.directory!==home+"/code"||d.site_directory!==home+"/site"||d.env_file!==home+"/site/.env"||(d.method!=="container"?d.service!==`jazu-${node.id}`:d.container!==`jazu-${node.id}`)||d.service_scope==="user")throw Error("New node paths must use their dedicated installation directory")
     if(!/^\/tmp\/jazu-provision\.[A-Za-z0-9]{8,32}$/.test(staging)||!lstatSync(staging).isDirectory()||lstatSync(staging).isSymbolicLink())throw Error("Invalid provisioning staging directory")
     if(!/^[0-9a-f]{40,64}$/.test(request.commit))throw Error("Invalid provisioning revision")
     const remote=new URL(request.remote)
@@ -27,6 +29,7 @@ export async function install_node(request: Install_Request, run: Command = comm
         if(hash.digest("hex")!==request.checksums[name])throw Error("Provisioning artifact checksum mismatch")
     }
     if(existsSync(home))throw Error("The node installation directory already exists; inspect it before retrying")
+    if(d.method==="container")return(await import("./install_container.ts")).install_container(request,run,options)
     const plan=service_plan(d.init??"systemd",{id:node.id,directory:d.site_directory,executable:d.method==="exe"?join(home,"application/jazu"):"/usr/bin/env",args:[...(d.method==="exe"?[]:["PATH=/usr/local/bin:/usr/bin:/bin","node",join(d.directory,"src/main.ts")]),"node","--config",join(d.site_directory,".server/node-site.json"),`--JAZU_NODE_ID=${node.id}`],env_file:join(d.site_directory,".env")})
     for(const file of plan.files)if(existsSync(file.path))throw Error("The boot-service destination already exists; inspect it before retrying")
     mkdirSync("/opt/jazu/nodes",{recursive:true,mode:0o755})
