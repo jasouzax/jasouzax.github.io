@@ -27,7 +27,7 @@ export async function test_command(root: string, request: Action_Request, flags:
 }
 
 export async function check_command(root: string, flags: flags): Promise<void> {
-    if (flags.report && flags.report !== true && flags.report !== "tiers") throw Error("Unknown check report; choose --report tiers")
+    if (flags.report && flags.report !== true && flags.report !== "tiers" && flags.report !== "motion") throw Error("Unknown check report; choose --report tiers or --report motion")
     const result = await run_build(root, flags, true)
     check_links(result.model)
     check_media(result.model)

@@ -18,8 +18,8 @@
         content: '';
         position: absolute;
         inset: 0 auto 0 0;
-        width: .5ch;
-        background: var(--accent);
+        width: 100%;
+        background: linear-gradient(to right, var(--caret-color, var(--accent)) 0 .5ch, transparent .5ch);
         opacity: 0;
         animation: role_caret_17 16s linear infinite 1s;
     }
@@ -86,13 +86,13 @@ body:has(#motion_pause:checked) { @include still_roles; }
     @keyframes role_caret_#{$n} {
         0% {
             opacity: 1;
-            left: 0;
+            transform: translateX(0);
             animation-timing-function: steps(#{$n}, jump-start);
         }
 
         9% {
             opacity: 1;
-            left: 100%;
+            transform: translateX(100%);
             animation-timing-function: step-end;
         }
 
@@ -113,19 +113,19 @@ body:has(#motion_pause:checked) { @include still_roles; }
 
         19% {
             opacity: 1;
-            left: 100%;
+            transform: translateX(100%);
             animation-timing-function: steps(#{$n}, end);
         }
 
         24% {
             opacity: 1;
-            left: 0;
+            transform: translateX(0);
         }
 
         24.01%,
         100% {
             opacity: 0;
-            left: 0;
+            transform: translateX(0);
         }
     }
 }

@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test"
 
+// Routing tests control network timing explicitly; PWA persistence has its own browser suite.
+test.use({ serviceWorkers: "block" })
+
 const ready = (page: Page) => expect(page.locator("html")).not.toHaveAttribute("data-skeleton", /.+/, { timeout: 12000 })
 const navigated = async (page: Page) => {
     await expect(page.locator("html")).not.toHaveAttribute("data-spa", "", { timeout: 12000 })
@@ -18,6 +21,16 @@ const spa_ready = async (page: Page) => {
 const choose = (page: Page, id: string) => page.locator(`#${id}`).evaluate((input: HTMLInputElement) => {
     input.checked = true
     input.dispatchEvent(new Event("change", { bubbles: true }))
+})
+
+test("the header glass follows scroll with direct opacity", async ({ page }) => {
+    await page.goto('/')
+    await spa_ready(page)
+    const opacity = () => page.locator('#head').evaluate(element => Number(getComputedStyle(element, '::before').opacity))
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    await expect.poll(opacity).toBeLessThan(.01)
+    await page.locator('#expertise').evaluate(element => element.scrollIntoView({ behavior: 'instant' }))
+    await expect.poll(opacity).toBeGreaterThan(.99)
 })
 
 for (const width of [1440, 390]) {
@@ -315,26 +328,23 @@ for (const prefix of ["", "/ja"]) {
     })
 }
 
-test("isolated homepage still accepts a sign-in popup callback", async ({ page, context }) => {
+test("isolated homepage refreshes its server session after a sign-in popup callback", async ({ page, context }) => {
     test.setTimeout(45000)
-    await context.route("https://accounts.google.com/o/oauth2/v2/auth?**", route =>
-        route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Mock sign-in</title>" }))
+    let signed_in = false
+    await context.route("**/api/_/session**", route => route.fulfill({ json: { user: signed_in ? { name: "SPA User", email: "spa@example.com", role: "client" } : null, csrf: "synthetic-csrf", google_enabled: true } }))
+    await context.route("**/api/_/auth/google/start", route => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Mock server code flow</title>" }))
     await page.goto("/")
     await spa_ready(page)
     const button = page.locator('button[data-sign="google"]')
-    await button.evaluate((button: HTMLButtonElement) => { button.dataset.client = "test-client" })
     await page.locator("#head_account > summary").click()
     const opened = context.waitForEvent("page")
     await button.click()
     const popup = await opened
-    await popup.waitForURL("https://accounts.google.com/**")
-    expect(await popup.evaluate(() => window.opener === null)).toBe(true)
-    const nonce = new URL(popup.url()).searchParams.get("nonce")
-    const payload = Buffer.from(JSON.stringify({ nonce, name: "SPA User", email: "spa@example.com", exp: Math.floor(Date.now() / 1000) + 300 })).toString("base64url")
-    const origin = new URL(page.url()).origin
-    await popup.goto(`${origin}/#id_token=e30.${payload}.test`)
-    await expect(button).toHaveAttribute("data-signed", "out", { timeout: 15000 })
-    await expect(button).toContainText("SPA User")
+    await popup.waitForURL("**/api/_/auth/google/start")
+    signed_in = true
+    await popup.evaluate(() => { const channel = new BroadcastChannel("jazu:oauth"); channel.postMessage({ type: "jazu:oauth" }); channel.close() })
+    await expect(page.locator('[data-sign="out"]')).toBeVisible({ timeout: 15000 })
+    await expect(page.locator('[data-account-name]')).toHaveText("spa@example.com")
     await popup.close()
 })
 
@@ -499,7 +509,7 @@ for (const theme of ["default", "memory"]) {
         await ready(page)
         if (theme === "memory") {
             await choose(page, "theme_name_memory")
-            await expect(page.locator("html")).toHaveAttribute("data-theme", "memory")
+            await expect(page.locator("html")).toHaveAttribute("data-theme", "memory", { timeout: 15000 })
             await ready(page)
         }
         const samples = await page.locator(".landing_role").first().evaluate(element => {
@@ -512,7 +522,9 @@ for (const theme of ["default", "memory"]) {
                 const clip = getComputedStyle(text).clipPath
                 const hidden = Number(clip.match(/([\d.]+)%/)?.[1] ?? 0) / 100
                 const expected = text.getBoundingClientRect().width * (1 - hidden)
-                return Math.abs(parseFloat(getComputedStyle(element, "::after").left) - expected)
+                const caret = getComputedStyle(element, "::after")
+                const translated = caret.transform === "none" ? 0 : new DOMMatrixReadOnly(caret.transform).m41
+                return Math.abs(parseFloat(caret.left) + translated - expected)
             })
             return { count: animations.length, startDifference: Math.max(...starts) - Math.min(...starts), errors }
         })

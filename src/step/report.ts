@@ -2,17 +2,26 @@
 import { join } from "node:path"
 import { existsSync, readFileSync } from "node:fs"
 import { capability_report } from "../../engine/check/tiers.ts"
+import { motion_report } from "../../engine/check/motion.ts"
 import { output_directory, output_file } from "../../shared/paths.ts"
 import type { flags } from "../cli/config.ts"
 
 export async function print_report(root: string, flags: flags, current?: ReadonlyMap<string, string | Uint8Array>): Promise<void> {
-    if (flags.report !== true && flags.report !== "tiers") throw Error("Unknown check report; choose --report tiers")
+    if (flags.report !== true && flags.report !== "tiers" && flags.report !== "motion") throw Error("Unknown check report; choose --report tiers or --report motion")
     let files = current
     if (!files) {
         const out = output_directory(root, String(flags.out ?? "dist")), manifest = join(out, ".jazu_output.json")
         if (!existsSync(manifest)) throw Error("No generated output is available for the capability report")
         const names: string[] = JSON.parse(readFileSync(manifest, "utf8"))
         files = new Map(names.filter(name => /\.(?:css|js|mjs)$/i.test(name)).map(name => [name, readFileSync(output_file(out, name))]))
+    }
+    if (flags.report === "motion") {
+        const rows = motion_report(files)
+        console.log("Motion properties: every stylesheet in the current build, including the inline skeleton")
+        console.log("Transform/opacity candidates require browser profiling; discrete state changes are listed separately. Dynamic values cannot be proved statically.")
+        for (const category of ["compositor candidate", "layout", "paint", "discrete state", "dynamic/unresolved"] as const) console.log(`  ${category}: ${rows.filter(row => row.category === category).length}`)
+        for (const row of rows) console.log(`  ${row.file}:${row.line} ${row.kind} ${row.selector} -> ${row.property} [${row.category}] (${row.value})`)
+        return
     }
     console.log("Browser capability tiers: CSS and JavaScript in the current build")
     console.log("Tier 0: native documents; tier 1: baseline CSS; tier 2: enhanced CSS; tier 3: JavaScript applications.")
