@@ -173,6 +173,7 @@ The codebase has these directories (each is a component; the generated ones `{co
         - [?] `icon` - Head navigation icon as PUA token, e.g. `[home]`.
         - [?] `rank` - Larger numbers show earlier in navigation order.
         - [?] `info` - Description used for SEO meta or tooltip.
+        - [ ] `description` - Optional concise SEO description on a page, project or blog; it overrides metadata without shortening the visible `info` or project slide descriptions.
         - [?] `lang` *(optional)* - Language, default is the configured default, e.g. `en`, `ja`.
         - [?] `noindex` *(optional)* - Boolean, removes the page from search engine files.
         - [?] `menu` *(optional)* - Boolean, if false hides the page from dropdowns, suggestions and search.
