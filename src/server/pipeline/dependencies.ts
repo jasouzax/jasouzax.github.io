@@ -2,6 +2,28 @@
 import { accessSync, constants, existsSync, lstatSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync } from "node:fs"
 import { join, relative, isAbsolute, dirname, basename, resolve } from "node:path"
 
+// Only the ordinary frozen-lock install can be satisfied by an already validated immutable installation.
+export function shareable_dependency_command(directory: string, step: { command: string, args: string[] }): boolean {
+    if (!/^npm(?:\.cmd|\.exe)?$/i.test(basename(step.command)) || step.args[0] !== "ci" || step.args.slice(1).some(arg => !["--no-audit", "--no-fund"].includes(arg))) return false
+    try {
+        const manifest = JSON.parse(readFileSync(join(directory, "package.json"), "utf8"))
+        const lock = JSON.parse(readFileSync(join(directory, "package-lock.json"), "utf8")), installed = lock.packages?.[""]
+        if (!installed) return false
+        for (const key of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]) {
+            const entries = (value: Record<string, unknown> = {}) => JSON.stringify(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+            if (entries(manifest[key]) !== entries(installed[key])) return false
+        }
+        return !["preinstall", "install", "postinstall", "prepublish", "preprepare", "prepare", "postprepare"].some(name => manifest.scripts?.[name])
+    } catch { return false }
+}
+
+export function borrow_runtime_dependencies(directory: string, step: { command: string, args: string[] }): boolean {
+    if (!shareable_dependency_command(directory, step)) return false
+    // Detach borrowed links before revalidating; a private installation is left to npm ci itself.
+    detach_runtime_dependencies(directory)
+    return link_runtime_dependencies(directory)
+}
+
 // npm installers may follow a top-level link and mutate the packaged runtime.
 // Remove only the link itself; npm will create a private installation in its place.
 export function detach_runtime_dependencies(directory: string): void {

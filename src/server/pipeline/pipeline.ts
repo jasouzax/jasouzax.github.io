@@ -16,7 +16,7 @@ import { enqueue } from "./queue.ts"
 import type { Server_Config } from "../config/repositories.ts"
 import { push_upstream } from "./sync.ts"
 import { child_environment, run_command } from "./process.ts"
-import { detach_runtime_dependencies, prepare_dependency_command } from "./dependencies.ts"
+import { prepare_dependency_command, borrow_runtime_dependencies } from "./dependencies.ts"
 
 export type Step_Command = { name: string, command: string, args: string[], timeout_ms?: number, credentials?: string[], continue?: boolean }
 export type Pipeline_Steps = { install?: Step_Command, ci: Step_Command[], build?: Step_Command[], deploy?: Step_Command[], publish?: Step_Command }
@@ -53,6 +53,16 @@ function git_must(args: string[], cwd: string, env: NodeJS.ProcessEnv, log: Log,
     return result.stdout
 }
 
+async function run_prepared_command(step: Step_Command, dir: string, env: NodeJS.ProcessEnv, log: Log) {
+    const started = Date.now()
+    if (borrow_runtime_dependencies(dir, step)) {
+        log(`\n[dependencies] ${step.name}: using the matching immutable packaged installation\n`)
+        return { result: { name: step.name, ok: true, code: 0, ms: Date.now() - started }, tail: "", borrowed: true }
+    }
+    prepare_dependency_command(dir, step)
+    return { ...await run_command(step, dir, env, log), borrowed: false }
+}
+
 // `npm ci` is slow, so it runs only when package-lock.json differs from the one the installed node_modules came from.
 async function ensure_dependencies(dir: string, steps: Pipeline_Steps, env: NodeJS.ProcessEnv, log: Log, record: Run_Record): Promise<boolean> {
     if (!steps.install) return true
@@ -61,10 +71,10 @@ async function ensure_dependencies(dir: string, steps: Pipeline_Steps, env: Node
     const hash = createHash("sha256").update(readFileSync(lock)).digest("hex")
     const marker = join(dir, "node_modules", ".jazu_lock")
     if (existsSync(marker) && readFileSync(marker, "utf8") === hash) return true
-    detach_runtime_dependencies(dir)
-    const { result } = await run_command(steps.install, dir, env, log)
+    const { result, borrowed } = await run_prepared_command(steps.install, dir, env, log)
     record.steps.push(result)
     if (!result.ok) return false
+    if (borrowed) return true
     mkdirSync(join(dir, "node_modules"), { recursive: true })
     writeFileSync(marker, hash)
     return true
@@ -134,8 +144,7 @@ async function run_ci(config: Server_Config, commit: string, steps: Pipeline_Ste
     try {
         if (!await ensure_dependencies(dir, steps, env, log, record)) return false
         for (const step of steps.ci) {
-            prepare_dependency_command(dir, step)
-            const { result } = await run_command(expand_command(step, config, commit), dir, env, log)
+            const { result } = await run_prepared_command(expand_command(step, config, commit), dir, env, log)
             record.steps.push(result)
             if (!result.ok && !step.continue) return false
         }
@@ -177,8 +186,7 @@ async function run_cd(config: Server_Config, job: Job, steps: Pipeline_Steps, se
     if (!await ensure_dependencies(config.site.dir, steps, env, log, record)) throw new Error("dependency install failed in the working copy")
     const head = git(["log", "-1", "--format=%H%x09%s"], config.site.dir, env, log).stdout.split("\t")
     for (const step of steps.build ?? []) {
-        prepare_dependency_command(config.site.dir, step)
-        const { result } = await run_command(expand_command(step, config, head[0] ?? ""), config.site.dir, env, log)
+        const { result } = await run_prepared_command(expand_command(step, config, head[0] ?? ""), config.site.dir, env, log)
         record.steps.push(result)
         if (!result.ok && !step.continue) throw new Error(`build failed at "${step.name}"`)
     }
