@@ -4,6 +4,7 @@ import type { Fs_Result } from "../../shared/protocol/wire.ts"
 import { remote_directory } from "../server/fs.ts"
 import { filesystem_initialized, swap_root } from "../fs/opfs.ts"
 import { native_windows } from "./native_windows.ts"
+import { native_audio_controls } from "./audio.ts"
 
 const pending = new Map<number, { resolve: (value: any) => void, reject: (error: Error) => void, timer: number }>()
 let next_id = 1, initialized = false, info: Desktop_Info | null = null, starting = false
@@ -11,6 +12,7 @@ let restore: (() => Promise<void>) | null = null, panel: HTMLElement | null = nu
 let sync_queue: Promise<void> = Promise.resolve()
 let mounting: AbortController | null = null
 let stop_native_windows: (() => void) | null = null
+let stop_audio_controls: (() => void) | null = null
 const local_desk = () => /^\/(?:[a-z]{2}\/)?desk(?:\/|$)/.test(location.pathname) && !!document.querySelector(".desk[data-runtime]")
 
 export function desktop_request<T = unknown>(request: Desktop_Request): Promise<T> {
@@ -27,6 +29,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = ""): HTML
 }
 
 function native_panel(): HTMLElement {
+    stop_audio_controls?.(); stop_audio_controls = null
     const box = element("details"), title = element("summary", "This computer")
     box.className = "desk_native"; box.dataset.nativeDesktop = ""; box.append(title)
     const status = element("p", `${info!.user} · ${info!.platform}${info!.wm ? ` · ${info!.wm}` : ""}`)
@@ -39,6 +42,7 @@ function native_panel(): HTMLElement {
     box.append(clipboard)
     button("Read clipboard", async () => { clipboard.value = (await desktop_request<{ text: string }>({ op: "clipboard_read" })).text })
     button("Write clipboard", () => desktop_request({ op: "clipboard_write", text: clipboard.value }))
+    if (info!.audio_capture) { const capture = native_audio_controls(desktop_request); stop_audio_controls = capture.dispose; box.append(capture.element) }
     if (info!.audio) {
         const label = element("label", "System volume "), volume = element("input")
         volume.type = "range"; volume.min = "0"; volume.max = "100"; volume.value = "50"; volume.setAttribute("aria-label", "System volume")
@@ -80,7 +84,7 @@ function native_panel(): HTMLElement {
 async function apply_desktop(): Promise<void> {
     if (!info) return
     const epoch = ++generation
-    if (!local_desk()) { stop_native_windows?.(); stop_native_windows = null; panel?.remove(); panel = null; const undo = restore; restore = null; await undo?.(); return }
+    if (!local_desk()) { stop_audio_controls?.(); stop_audio_controls = null; stop_native_windows?.(); stop_native_windows = null; panel?.remove(); panel = null; const undo = restore; restore = null; await undo?.(); return }
     await filesystem_initialized()
     if (epoch !== generation || !local_desk()) return
     if (!restore) {
@@ -123,6 +127,7 @@ export function init_native_desktop(): void {
     // Capture precedes init_desk's bubble listener: the next page must initialize against browser handles.
     document.addEventListener("jazu:page", () => {
         generation++; mounting?.abort()
+        stop_audio_controls?.(); stop_audio_controls = null
         stop_native_windows?.(); stop_native_windows = null
         panel?.remove(); panel = null
         const undo = restore; restore = null; void undo?.()
