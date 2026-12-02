@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 import { StringDecoder } from "node:string_decoder"
 import { mkdirSync, openSync, closeSync } from "node:fs"
 import { join } from "node:path"
-import { action_environment, type Loaded_Config } from "../config.ts"
+import { action_environment, refresh_private_config, type Loaded_Config } from "../config.ts"
 import type { Invocation } from "../parse.ts"
 import type { Process_Node, Running_Process, Ready_Info, Launcher } from "../schedule.ts"
 import { node_launch } from "../../action/node/request.ts"
@@ -24,7 +24,7 @@ export function process_launcher(invocation: Invocation, loaded: Loaded_Config):
     const new_connections = new Map<string, string>()
     return (node: Process_Node, ready: Map<number, Ready_Info>): Running_Process => {
         const launch = node_launch(node, invocation)
-        const environment = action_environment(node.request.action, loaded, invocation.env, inherited)
+        const environment = action_environment(node.request.action, refresh_private_config(node.request.action, loaded), invocation.env, inherited)
         if (node.request.action === "node" && node.target) {
             if (launch.connection) { environment.JAZU_NODE_CONNECT_TARGET = launch.connection; new_connections.set(node.target, launch.connection) }
             const connection = new_connections.get(node.target)
