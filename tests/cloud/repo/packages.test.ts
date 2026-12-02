@@ -43,14 +43,19 @@ test("OCI blob CDN redirects strip registry tokens and retain signed URLs and di
     let calls = 0
     const response = await public_package_read(request(`v2/demo/blobs/${hash}`), env, async outgoing => {
         calls++
-        if (calls === 1) return new Response(null, { status: 307, headers: { location: "https://cdn.example.net/blob?signature=synthetic" } })
+        if (calls === 1) return new Response(null, { status: 401, headers: { "www-authenticate": 'Bearer realm="https://ghcr.io/token",service="ghcr.io"' } })
+        if (calls === 2) return Response.json({ token: "public.pull.token" })
+        if (calls === 3) {
+            assert.equal(outgoing.headers.get("authorization"), "Bearer public.pull.token")
+            return new Response(null, { status: 307, headers: { location: "https://cdn.example.net/blob?signature=synthetic" } })
+        }
         assert.equal(outgoing.url, "https://cdn.example.net/blob?signature=synthetic")
         assert.equal(outgoing.headers.get("authorization"), null)
         return new Response("blob", { headers: { "docker-content-digest": hash } })
     })
     assert.equal(response?.status, 200)
     assert.equal(await response?.text(), "blob")
-    assert.equal(calls, 2)
+    assert.equal(calls, 4)
 })
 
 test("OCI public bearer exchange requests only pull and never forwards visitor credentials", async () => {

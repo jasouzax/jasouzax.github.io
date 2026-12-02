@@ -139,3 +139,11 @@ resource "cloudflare_workers_custom_domain" "repositories" {
   hostname   = "repo.${var.staging_domain}"
   service    = cloudflare_workers_script.router.script_name
 }
+
+# A production wildcard route can otherwise intercept this nested custom domain.
+resource "cloudflare_workers_route" "repositories" {
+  zone_id    = var.zone_id
+  pattern    = "repo.${var.staging_domain}/*"
+  script     = cloudflare_workers_script.router.script_name
+  depends_on = [cloudflare_workers_custom_domain.repositories]
+}

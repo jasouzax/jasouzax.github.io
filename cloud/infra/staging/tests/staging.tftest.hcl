@@ -77,7 +77,7 @@ run "staging_resources_and_routing" {
   command = apply
 
   assert {
-    condition     = cloudflare_workers_custom_domain.repositories.hostname == "repo.${var.staging_domain}" && cloudflare_workers_custom_domain.repositories.service == cloudflare_workers_script.router.script_name
+    condition     = cloudflare_workers_custom_domain.repositories.hostname == "repo.${var.staging_domain}" && cloudflare_workers_custom_domain.repositories.service == cloudflare_workers_script.router.script_name && cloudflare_workers_route.repositories.pattern == "repo.${var.staging_domain}/*" && cloudflare_workers_route.repositories.script == cloudflare_workers_script.router.script_name
     error_message = "The staging repository custom domain must invoke only the staging Worker."
   }
 
