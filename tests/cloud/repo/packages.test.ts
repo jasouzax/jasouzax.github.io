@@ -3,12 +3,27 @@ import assert from "node:assert/strict"
 import { public_package_read } from "../../../cloud/repo/packages.ts"
 import { public_repository_catalog } from "../../../shared/content/repo/catalog.ts"
 import { repo_sources } from "../../../shared/content/repo.ts"
+import { route } from "../../../cloud/router/index.ts"
 
 async function environment(sources: string) {
     const catalog = await public_repository_catalog(new Map([["demo", { private: false, pipelines: {}, sources: repo_sources(sources) }]]))
     return { DOMAIN: "example.com", PAGES_ORIGIN: "https://pages.example.net", REPOSITORIES: { get: async (key: string) => key === "repo:demo" ? JSON.stringify(catalog.demo) : null } }
 }
 const request = (path: string, method = "GET") => new Request(`https://repo.example.com/${path}`, { method, headers: { authorization: "Bearer visitor", cookie: "visitor", "CF-Access-Client-Secret": "private" } })
+
+test("the website Worker serves OCI discovery and project packages on its repository hostname", async () => {
+    const env = await environment("npm:demo")
+    const discovery = await route(request("v2/"), env)
+    assert.equal(discovery.status, 200)
+    assert.equal(discovery.headers.get("docker-distribution-api-version"), "registry/2.0")
+    const response = await route(request("npm/demo/demo"), env, async outgoing => {
+        assert.equal(outgoing.url, "https://registry.npmjs.org/demo")
+        assert.equal(outgoing.headers.get("authorization"), null)
+        return Response.json({ name: "demo", "dist-tags": { latest: "1.0.0" } })
+    })
+    assert.equal(response.status, 200)
+    assert.equal((await response.json() as { name: string }).name, "demo")
+})
 
 test("package protocols select only compatible declarations and preserve signed metadata and bytes", async () => {
     const env = await environment("git:https://github.com/team/demo,npm:@team/demo,pypi:Demo_Package,deb:https://first.example.net/apt,deb:https://second.example.net/apt,rpm:https://rpm.example.net/repo")
