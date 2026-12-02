@@ -11,7 +11,7 @@ variable "registry_bucket" {
 }
 
 variable "repository_bindings" {
-  type      = list(object({ name = string, type = string, text = string }))
+  type      = list(object({ name = string, type = string, text = optional(string), namespace_id = optional(string) }))
   default   = []
   sensitive = true
 }

@@ -77,12 +77,22 @@ run "staging_resources_and_routing" {
   command = apply
 
   assert {
+    condition     = cloudflare_workers_custom_domain.repositories.hostname == "repo.${var.staging_domain}" && cloudflare_workers_custom_domain.repositories.service == cloudflare_workers_script.router.script_name && cloudflare_workers_route.repositories.pattern == "repo.${var.staging_domain}/*" && cloudflare_workers_route.repositories.script == cloudflare_workers_script.router.script_name
+    error_message = "The staging repository custom domain must invoke only the staging Worker."
+  }
+
+  assert {
+    condition     = cloudflare_workers_kv_namespace.repositories.title == "${var.staging_worker_name}-repositories" && anytrue([for binding in cloudflare_workers_script.router.bindings : binding.name == "REPOSITORIES" && binding.type == "kv_namespace" && binding.namespace_id == cloudflare_workers_kv_namespace.repositories.id])
+    error_message = "Repository source metadata must use the staging Worker's own KV namespace."
+  }
+
+  assert {
     condition     = anytrue([for binding in cloudflare_workers_script.router.bindings : binding.name == "REALTIME" && binding.type == "durable_object_namespace" && binding.class_name == "Realtime_Hub"]) && anytrue([for binding in cloudflare_workers_script.router.bindings : binding.name == "SERVER_HUB" && binding.type == "durable_object_namespace" && binding.class_name == "Server_Hub"])
     error_message = "Bind the staging realtime and server Durable Object classes."
   }
   assert {
-    condition     = cloudflare_workers_script.router.migrations.old_tag == null && cloudflare_workers_script.router.migrations.new_tag == "server-v1" && toset(cloudflare_workers_script.router.migrations.new_sqlite_classes) == toset(["Realtime_Hub", "Server_Hub"])
-    error_message = "A fresh staging Worker creates both transports without assuming an earlier migration."
+    condition     = cloudflare_workers_script.router.migrations.old_tag == null && cloudflare_workers_script.router.migrations.new_tag == "server-v1" && toset(cloudflare_workers_script.router.migrations.new_sqlite_classes) == toset(["Realtime_Hub", "Server_Hub", "Api_Live"])
+    error_message = "A fresh staging Worker creates all three transports without assuming an earlier migration."
   }
 
   assert {
@@ -128,10 +138,10 @@ run "staging_resources_and_routing" {
 }
 
 
-run "fresh_staging_has_both_transports" {
+run "fresh_staging_has_all_transports" {
   command = plan
   assert {
-    condition     = toset(cloudflare_workers_script.router.migrations.new_sqlite_classes) == toset(["Realtime_Hub", "Server_Hub"])
-    error_message = "A clean staging Worker needs both SQLite transports."
+    condition     = toset(cloudflare_workers_script.router.migrations.new_sqlite_classes) == toset(["Realtime_Hub", "Server_Hub", "Api_Live"])
+    error_message = "A clean staging Worker needs all three SQLite transports."
   }
 }

@@ -1,5 +1,6 @@
 import { repository_route } from "./front.ts"
 import type { worker_env } from "../router/index.ts"
+import { public_package_read } from "./packages.ts"
 /*
  * Public pull-only OCI/Docker registry. Immutable blobs and repository indexes live in a dedicated R2 bucket.
  * Images are published by the authenticated operator tool, not anonymous HTTP writes. No Pi dependency is
@@ -7,7 +8,7 @@ import type { worker_env } from "../router/index.ts"
  */
 type Object_Meta = { size: number, httpEtag: string, range?: { offset: number, length: number } }
 type Object_Body = Object_Meta & { body: ReadableStream<Uint8Array>, text(): Promise<string> }
-export type Registry_Env = { DOMAIN: string, LEGACY_DOMAIN?: string, SITE_DOMAIN?: string, PAGES_ORIGIN?: string, PUBLIC_PROJECTS?: string, PROJECT_CLONE_ORIGINS?: string, PERSONAL_ORIGIN?: string, ORIGIN_HMAC_SECRET?: string, ACCESS_CLIENT_ID?: string, ACCESS_CLIENT_SECRET?: string, BLOBS: { get(key: string, options?: { range?: Headers }): Promise<Object_Body | null>, head(key: string): Promise<Object_Meta | null> } }
+export type Registry_Env = { DOMAIN: string, LEGACY_DOMAIN?: string, SITE_DOMAIN?: string, PAGES_ORIGIN?: string, PUBLIC_PROJECTS?: string, PROJECT_CLONE_ORIGINS?: string, REPOSITORIES?: { get(key: string): Promise<string | null> }, PERSONAL_ORIGIN?: string, ORIGIN_HMAC_SECRET?: string, ACCESS_CLIENT_ID?: string, ACCESS_CLIENT_SECRET?: string, BLOBS: { get(key: string, options?: { range?: Headers }): Promise<Object_Body | null>, head(key: string): Promise<Object_Meta | null> } }
 type Repository_Index = { schema: number, tags: Record<string, string>, manifests: Record<string, string>, blobs: string[] }
 const digest_pattern = /^sha256:[a-f0-9]{64}$/
 const repository_pattern = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*$/
@@ -65,7 +66,11 @@ export default {
                 const cached = await cache.match(request)
                 if (cached) return cached
             }
-            const response = await registry_route(request, env)
+            let response = await registry_route(request, env)
+            if (response.status === 404 && env.REPOSITORIES) {
+                const repository_env = { ...env, DOMAIN: env.SITE_DOMAIN ?? env.DOMAIN.replace(/^repo\./, ""), PAGES_ORIGIN: env.PAGES_ORIGIN ?? "https://invalid.example" } as worker_env
+                response = await public_package_read(request, repository_env) ?? response
+            }
             if (immutable && request.method === "GET" && response.status === 200 && !request.headers.has("range") && cache) context.waitUntil(cache.put(request, response.clone()).catch(() => {}))
             return response
         } catch { return failure("UNKNOWN", "Registry temporarily unavailable", 503) }

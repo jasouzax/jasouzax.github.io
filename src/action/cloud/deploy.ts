@@ -12,6 +12,7 @@ import type { Deployment_Decision } from "./revision.ts"
 import { persist_cloud_outputs } from "./outputs.ts"
 import { roles } from "../../server/role.ts"
 import { activate_state, finish_state_migration, type Remote_State } from "./state.ts"
+import { publish_repository_sources } from "./repositories.ts"
 
 export type asset_upload = Asset_Upload
 
@@ -93,10 +94,14 @@ const targets: Record<string, string[]> = {
     worker: ["cloudflare_workers_script.router", "cloudflare_workers_script_subdomain.router", "cloudflare_workers_route.router", "terraform_data.d1_migrations"],
 }
 
-export async function deploy(root: string, out: string, result: build_result, target: string, dry_run: boolean, options: { plan?: boolean, decision?: Deployment_Decision, execute?: typeof run, publish?: typeof wrangler_pages_deploy, state?: Remote_State } = {}): Promise<void> {
+export async function deploy(root: string, out: string, result: build_result, target: string, dry_run: boolean, options: { plan?: boolean, decision?: Deployment_Decision, execute?: typeof run, publish?: typeof wrangler_pages_deploy, repositories?: typeof publish_repository_sources, state?: Remote_State } = {}): Promise<void> {
     if (!["pages", "worker", "all"].includes(target)) throw new Error("target must be pages, worker or all")
     load_env(root)
-    if (!options.plan && options.decision && !options.decision.apply && (!options.decision.publish || target === "worker")) { console.log("Infrastructure and Pages are already current"); return }
+    if (!options.plan && options.decision && !options.decision.apply && (!options.decision.publish || target === "worker")) {
+        if (!dry_run) await (options.repositories ?? publish_repository_sources)(root, result.model.config.deploy.worker_name, { domain: new URL(result.model.config.base_url).hostname })
+        console.log("Infrastructure and Pages are already current; repository metadata was checked")
+        return
+    }
     const stage = await prepare_deploy(root, out, result, undefined, undefined, options.decision?.revision)
     console.log(`Prepared Pages files, Worker bundle and Terraform variables; ${stage.uploads.length} large assets go to R2. See .cache/deploy/latest.json`)
     if (dry_run) {
@@ -116,6 +121,7 @@ export async function deploy(root: string, out: string, result: build_result, ta
         if (typeof outputs !== "string") throw new Error("Terraform outputs could not be read; no generated credentials were written")
         persist_cloud_outputs(root, JSON.parse(outputs))
     } else console.log("Skipped infrastructure: deployed revision is equal or newer (use cloud force to override)")
+    await (options.repositories ?? publish_repository_sources)(root, result.model.config.deploy.worker_name, { domain: new URL(result.model.config.base_url).hostname })
     if (target !== "worker" && options.decision?.publish !== false) {
         // Terraform has no resource for Pages direct-upload deployments, so this is the one remaining wrangler call.
         ;(options.publish ?? wrangler_pages_deploy)(root, stage.pages_dir, result.model.config.deploy.pages_project, ["--branch", "master"])

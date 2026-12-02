@@ -35,6 +35,7 @@ locals {
   resource_bindings = [
     { name = "ASSETS", type = "r2_bucket", bucket_name = cloudflare_r2_bucket.assets.name },
     { name = "REGISTRY", type = "kv_namespace", namespace_id = cloudflare_workers_kv_namespace.registry.id },
+    { name = "REPOSITORIES", type = "kv_namespace", namespace_id = cloudflare_workers_kv_namespace.repositories.id },
     { name = "DB", type = "d1", id = cloudflare_d1_database.db.id },
     { name = "SERVER_HUB", type = "durable_object_namespace", class_name = "Server_Hub" },
     { name = "API_LIVE", type = "durable_object_namespace", class_name = "Api_Live" },
@@ -53,6 +54,11 @@ resource "cloudflare_r2_bucket" "assets" {
 resource "cloudflare_workers_kv_namespace" "registry" {
   account_id = var.account_id
   title      = var.kv_namespace_title
+}
+
+resource "cloudflare_workers_kv_namespace" "repositories" {
+  account_id = var.account_id
+  title      = "${var.worker_name}-repositories"
 }
 
 resource "cloudflare_d1_database" "db" {
@@ -90,7 +96,7 @@ resource "cloudflare_workers_script" "router" {
   # A clean account needs both cloud transports on the first Worker deployment.
   migrations = var.object_migrations
 
-  bindings = concat(local.plain_bindings, local.resource_bindings, local.secret_bindings)
+  bindings      = concat(local.plain_bindings, local.resource_bindings, local.secret_bindings)
   keep_bindings = ["secret_text"]
 }
 

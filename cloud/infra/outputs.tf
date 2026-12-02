@@ -14,6 +14,10 @@ output "kv_namespace_id" {
   value = cloudflare_workers_kv_namespace.registry.id
 }
 
+output "repository_namespace_id" {
+  value = cloudflare_workers_kv_namespace.repositories.id
+}
+
 output "d1_database_id" {
   value = cloudflare_d1_database.db.id
 }

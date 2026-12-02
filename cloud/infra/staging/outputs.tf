@@ -18,6 +18,14 @@ output "assets_bucket" {
   value = cloudflare_r2_bucket.assets.name
 }
 
+output "repository_namespace_id" {
+  value = cloudflare_workers_kv_namespace.repositories.id
+}
+
+output "repository_origin" {
+  value = "https://${cloudflare_workers_custom_domain.repositories.hostname}"
+}
+
 output "worker_name" {
   value = cloudflare_workers_script.router.script_name
 }

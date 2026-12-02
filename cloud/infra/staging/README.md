@@ -57,3 +57,7 @@ Realtime uses the `REALTIME` binding and exported `Realtime_Hub` Durable Object 
 
 
 Before `plan` or `apply`, `setup.ts` discovers existing Durable Object namespaces and their migration tag. Fresh staging creates both `Realtime_Hub` and `Server_Hub`; routine updates preserve existing namespaces, and partial deployments add only missing classes. Explicit `TF_VAR_object_migration_enabled` / `TF_VAR_object_migrations` inputs override discovery. Secret inheritance is strict and includes the owner subject and claim digest; restore the correct private profile or inherit its deployed bindings rather than replacing them with defaults. The existing D1 replication mode is explicitly disabled.
+
+## Repository host
+
+`repo.staging.jasouza.com` is a Worker custom domain with an explicit staging route, preventing production wildcard routes from intercepting it. Cloudflare provisions its DNS and certificate; wait for certificate activation before declaring the endpoint ready. The Worker binds its own `jazu_staging_router-repositories` namespace. Production repository resources and storage are outside this Terraform root.
