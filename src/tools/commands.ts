@@ -1,5 +1,4 @@
 import { publish_command } from "./publish.ts"
-import { cloud_command } from "../action/cloud.ts"
 import { make_command } from "../action/make.ts"
 import { check_command } from "../action/test.ts"
 import { serve_command } from "../action/serve.ts"
@@ -32,7 +31,7 @@ export async function run_command(args = process.argv.slice(2)): Promise<void> {
         return
     }
     if (command === "publish") { await publish_command(root, flags); return }
-    if (command === "deploy") { await cloud_command(root, flags); return }
+    if (command === "deploy") { await (await import("../action/cloud.ts")).cloud_command(root, flags); return }
     if (command === "build") { await make_command(root, flags); return }
     if (command === "check") { await check_command(root, flags); return }
     if (command === "serve") { await serve_command(root, flags); return }
