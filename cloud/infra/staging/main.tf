@@ -50,18 +50,20 @@ resource "cloudflare_dns_record" "site" {
 }
 
 resource "cloudflare_workers_script" "router" {
-  account_id         = var.account_id
-  script_name        = var.staging_worker_name
-  main_module        = "worker.js"
-  content_file       = var.worker_bundle
-  content_sha256     = filesha256(var.worker_bundle)
-  compatibility_date = var.compatibility_date
-  bindings_inherit   = "strict"
-  migrations         = var.object_migration_enabled ? var.object_migrations : null
+  account_id          = var.account_id
+  script_name         = var.staging_worker_name
+  main_module         = "worker.js"
+  content_file        = var.worker_bundle
+  content_sha256      = filesha256(var.worker_bundle)
+  compatibility_date  = var.compatibility_date
+  compatibility_flags = ["enable_request_signal"]
+  bindings_inherit    = "strict"
+  migrations          = var.object_migration_enabled ? var.object_migrations : null
 
   bindings = [for binding in concat([
     { name = "REALTIME", type = "durable_object_namespace", class_name = "Realtime_Hub" },
     { name = "SERVER_HUB", type = "durable_object_namespace", class_name = "Server_Hub" },
+    { name = "API_LIVE", type = "durable_object_namespace", class_name = "Api_Live" },
     { name = "DOMAIN", type = "plain_text", text = var.staging_domain },
     { name = "PAGES_ORIGIN", type = "plain_text", text = "https://${cloudflare_pages_project.site.subdomain}" },
     { name = "PUBLIC_PROJECTS", type = "plain_text", text = var.public_projects },

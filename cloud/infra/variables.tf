@@ -126,7 +126,7 @@ variable "migrations_enabled" {
 
 variable "object_migrations" {
   type        = object({ old_tag = optional(string), new_tag = string, new_sqlite_classes = list(string) })
-  default     = { new_tag = "server-v1", new_sqlite_classes = ["Realtime_Hub", "Server_Hub"] }
+  default     = { new_tag = "server-v1", new_sqlite_classes = ["Realtime_Hub", "Server_Hub", "Api_Live"] }
   nullable    = true
   description = "The cloud action creates only missing namespaces; null preserves existing ones."
 }

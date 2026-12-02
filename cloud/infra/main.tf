@@ -36,6 +36,7 @@ locals {
     { name = "REGISTRY", type = "kv_namespace", namespace_id = cloudflare_workers_kv_namespace.registry.id },
     { name = "DB", type = "d1", id = cloudflare_d1_database.db.id },
     { name = "SERVER_HUB", type = "durable_object_namespace", class_name = "Server_Hub" },
+    { name = "API_LIVE", type = "durable_object_namespace", class_name = "Api_Live" },
     { name = "REALTIME", type = "durable_object_namespace", class_name = "Realtime_Hub" },
   ]
 
@@ -78,12 +79,13 @@ resource "aws_s3_object" "large_assets" {
 
 # ---- Worker ----
 resource "cloudflare_workers_script" "router" {
-  depends_on         = [terraform_data.d1_migrations, cloudflare_dns_record.node]
-  account_id         = var.account_id
-  script_name        = var.worker_name
-  main_module        = "worker.js"
-  content            = file(var.worker_bundle)
-  compatibility_date = var.compatibility_date
+  depends_on          = [terraform_data.d1_migrations, cloudflare_dns_record.node]
+  account_id          = var.account_id
+  script_name         = var.worker_name
+  main_module         = "worker.js"
+  content             = file(var.worker_bundle)
+  compatibility_date  = var.compatibility_date
+  compatibility_flags = ["enable_request_signal"]
   # A clean account needs both cloud transports on the first Worker deployment.
   migrations = var.object_migrations
 

@@ -3,6 +3,7 @@
     "name": "jazu_staging_router",
     "main": "../../router/index.ts",
     "compatibility_date": "2026-11-04",
+    "compatibility_flags": ["enable_request_signal"],
     "workers_dev": false,
     "routes": [{ "pattern": "staging.jasouza.com/*", "zone_name": "jasouza.com" }],
     "vars": {
@@ -14,6 +15,6 @@
         "PERSONAL_ORIGIN": "https://staging-server.jasouza.com"
     },
     "r2_buckets": [{ "binding": "ASSETS", "bucket_name": "jazu-staging-assets" }],
-    "durable_objects": { "bindings": [{ "name": "REALTIME", "class_name": "Realtime_Hub" }, { "name": "SERVER_HUB", "class_name": "Server_Hub" }] },
-    "migrations": [{ "tag": "realtime-v1", "new_sqlite_classes": ["Realtime_Hub"] }, { "tag": "server-v1", "new_sqlite_classes": ["Server_Hub"] }]
+    "durable_objects": { "bindings": [{ "name": "REALTIME", "class_name": "Realtime_Hub" }, { "name": "SERVER_HUB", "class_name": "Server_Hub" }, { "name": "API_LIVE", "class_name": "Api_Live" }] },
+    "migrations": [{ "tag": "realtime-v1", "new_sqlite_classes": ["Realtime_Hub"] }, { "tag": "server-v1", "new_sqlite_classes": ["Server_Hub"] }, { "tag": "api-live-v1", "new_sqlite_classes": ["Api_Live"] }]
 }
