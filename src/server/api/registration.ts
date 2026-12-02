@@ -28,6 +28,11 @@ export class Api_Registration {
         this.queue = operation.catch(() => {})
         return operation
     }
+    restore(ids: string[]): Promise<void> {
+        // An unused API role has no catalog to reconcile until its first deployment.
+        if (!ids.length && !existsSync(join(this.directory, "registry-revision.json"))) return Promise.resolve()
+        return this.publish(ids)
+    }
     private async send(ids: string[]): Promise<void> {
         if (this.controller.signal.aborted) throw Error("API registry is closed")
         const origin = new URL(this.origin())

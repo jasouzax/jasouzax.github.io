@@ -6,6 +6,7 @@ import { build } from "esbuild"
 import { Miniflare, convertV4MiniflareOptions } from "miniflare"
 import { auth_hash } from "../../cloud/api/auth.ts"
 import { encode_key } from "../../shared/work/crypto.ts"
+import { api_authority } from "../../cloud/gateway/auth.ts"
 
 test("API delegation requires owner CSRF, ignores website cookies and revokes with the main session", { timeout: 30000 }, async () => {
     const bundle = await build({ entryPoints: ["cloud/router/index.ts"], bundle: true, write: false, format: "esm", platform: "browser" })
@@ -56,4 +57,9 @@ test("API delegation requires owner CSRF, ignores website cookies and revokes wi
         assert.equal((await db.prepare("SELECT count(*) AS count FROM api_access_sessions").first())!.count, 0)
         assert(calls.every(call => !JSON.stringify(call).includes(access.token) && !JSON.stringify(call).includes(token)))
     } finally { await runtime.dispose() }
+})
+
+test("public and service-token stream tickets do not query the owner authority database", async () => {
+    const env: any = { DB: { prepare() { throw Error("Public tickets must stay on the node") } } }
+    assert.equal(await api_authority(new Request(`https://api.example.com/api/sample/v1/events?ticket=${"p".repeat(43)}`), env), null)
 })

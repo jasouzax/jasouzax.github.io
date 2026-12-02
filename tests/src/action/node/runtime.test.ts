@@ -8,11 +8,16 @@ import { spawn, execFile } from "node:child_process"
 import { promisify } from "node:util"
 import { createServer } from "node:http"
 import { once } from "node:events"
+import { createHash } from "node:crypto"
 
 test("one node serves the LAN while its cloud is unavailable and starts its roles in one process", async () => {
     const root = mkdtempSync(join(tmpdir(), "jazu-node-lan-")), entry = new URL("../../../../src/action/node.ts", import.meta.url).href
     mkdirSync(join(root,"dist")); writeFileSync(join(root,"dist/index.html"),"<h1>Independent LAN website</h1>");writeFileSync(join(root,"dist/.jazu_output.json"),"{}")
     writeFileSync(join(root,"config.json"),JSON.stringify({base_url:"https://example.com",servers:[{id:"personal",roles:["repo","api"],serve:{host:"127.0.0.1",port:0,static:true}}]}))
+    const source = "const api=new API({id:'offline',version:1,access:'public'});api.get('/',()=>true)", revision = createHash("sha256").update(source).digest("hex")
+    mkdirSync(join(root,".server/apis/releases"),{recursive:true})
+    writeFileSync(join(root,`.server/apis/releases/${revision}.auto.js`),source)
+    writeFileSync(join(root,".server/apis/state.json"),JSON.stringify([{id:"offline",version:1,source:join(root,"offline.auto.js"),current:revision}]))
     const offline = createServer((_request,response)=>{response.writeHead(503);response.end()});let upgrades=0
     offline.on("upgrade",(_request,socket)=>{upgrades++;socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n")})
     offline.listen(0,"127.0.0.1");await once(offline,"listening")

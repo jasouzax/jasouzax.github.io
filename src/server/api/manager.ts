@@ -7,7 +7,7 @@ import { Api_Process } from "./process.ts"
 import { api_failure, type Api_Call, type Api_Manifest, type Api_Result } from "../../../shared/api/types.ts"
 import { valid_subdomain_id } from "../../../shared/content/ids.ts"
 type Release = { id: string, version: number, source: string, current: string, previous?: string }
-type Registration = { publish(ids: string[]): Promise<void>, failure?: Promise<never>, reconcile?(ids: string[]): void, close?(): void }
+type Registration = { publish(ids: string[]): Promise<void>, restore?(ids: string[]): Promise<void>, failure?: Promise<never>, reconcile?(ids: string[]): void, close?(): void }
 export class Api_Manager {
     readonly active = new Map<string, Api_Process>()
     readonly releases = new Map<string, Release>()
@@ -87,7 +87,7 @@ export class Api_Manager {
     }
     private ids(releases = this.releases): string[] { return [...new Set([...releases.values()].map(release => release.id))].sort() }
     async restore(): Promise<void> {
-        try { await this.registration?.publish(this.ids()) }
+        try { if (this.registration) await (this.registration.restore ? this.registration.restore(this.ids()) : this.registration.publish(this.ids())) }
         catch (error) {
             if ((error as { fatal?: boolean })?.fatal) throw error
             this.registration?.reconcile?.(this.ids())
