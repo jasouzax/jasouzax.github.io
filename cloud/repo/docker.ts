@@ -1,5 +1,6 @@
 import { repository_route } from "./front.ts"
 import type { worker_env } from "../router/index.ts"
+import { public_package_read } from "./packages.ts"
 /*
  * Public pull-only OCI/Docker registry. Immutable blobs and repository indexes live in a dedicated R2 bucket.
  * Images are published by the authenticated operator tool, not anonymous HTTP writes. No Pi dependency is
@@ -65,7 +66,11 @@ export default {
                 const cached = await cache.match(request)
                 if (cached) return cached
             }
-            const response = await registry_route(request, env)
+            let response = await registry_route(request, env)
+            if (response.status === 404 && env.REPOSITORIES) {
+                const repository_env = { ...env, DOMAIN: env.SITE_DOMAIN ?? env.DOMAIN.replace(/^repo\./, ""), PAGES_ORIGIN: env.PAGES_ORIGIN ?? "https://invalid.example" } as worker_env
+                response = await public_package_read(request, repository_env) ?? response
+            }
             if (immutable && request.method === "GET" && response.status === 200 && !request.headers.has("range") && cache) context.waitUntil(cache.put(request, response.clone()).catch(() => {}))
             return response
         } catch { return failure("UNKNOWN", "Registry temporarily unavailable", 503) }
