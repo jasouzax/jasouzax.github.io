@@ -25,3 +25,13 @@ export function era_of(year: number, month: number, day: number): era_year | nul
 export function era_of_month(year: number, month: number): era_year | null {
     return era_of(year, month || 6, 15)
 }
+
+// Reject dates outside the named era, including transition days; an empty era means Gregorian.
+export function gregorian_year(era: string, year: number, month: number, day: number): number | null {
+    if (!Number.isInteger(year) || year < 1) return null
+    if (!era) return year
+    const entry = eras.find(([name]) => name === era)
+    if (!entry) return null
+    const result = entry[1] + year - 1, actual = era_of(result, month, day)
+    return actual?.name === era && actual.year === year ? result : null
+}
