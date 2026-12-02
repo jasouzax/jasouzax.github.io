@@ -42,7 +42,7 @@ const modules=${JSON.stringify(paths.modules ?? "/opt/jazu/runtime/resources/app
 if(fs.existsSync(${JSON.stringify(paths.content ?? "/tmp/content.tar")}))run('tar',['-xf',${JSON.stringify(paths.content ?? "/tmp/content.tar")},'-C',root],{stdio:'pipe'});
 fs.mkdirSync(root+'/.server',{recursive:true});const config=JSON.parse(fs.readFileSync(root+'/config.json','utf8'));config.servers=[${JSON.stringify(local)}];${node.deployment!.origin ? `config.base_url=${JSON.stringify(node.deployment!.origin)};` : ''}fs.writeFileSync(root+'/.server/node-site.json',JSON.stringify(config));
 fs.mkdirSync(root+'/.server',{recursive:true});if(!fs.existsSync(root+'/.server/server.json'))fs.writeFileSync(root+'/.server/server.json',JSON.stringify({repos_dir:root+'/.server/repos',state_dir:root+'/.server',site:{project:'jazu',dir:root,branch:${JSON.stringify(node.deployment!.branch)}}}));
-if(fs.existsSync(${JSON.stringify(paths.programs)})){${paths.programs === "/opt/jazu/runtime/resources/app/build" ? `if(!fs.existsSync(root+'/build'))fs.symlinkSync(${JSON.stringify(paths.programs)},root+'/build','dir');` : `fs.cpSync(${JSON.stringify(paths.programs)},root+'/build',{recursive:true});`}}`
+const programs=${JSON.stringify(paths.programs)};if(fs.existsSync(programs)){fs.mkdirSync(root+'/build',{recursive:true});for(const entry of fs.readdirSync(programs,{withFileTypes:true})){const target=root+'/build/'+entry.name;if(fs.existsSync(target))continue;if(entry.isDirectory())fs.symlinkSync(programs+'/'+entry.name,target,process.platform==='win32'?'junction':'dir');else if(entry.isFile())fs.copyFileSync(programs+'/'+entry.name,target);}}`
 }
 const allowed_input = (path: string): boolean => {
         const name = path.split(/[\\/]/).at(-1)!

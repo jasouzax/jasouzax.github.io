@@ -2,7 +2,7 @@ import { once } from "node:events"
 import { personal_server } from "../../../../src/server/repo/index.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, rmSync, existsSync } from "node:fs"
+import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, rmSync, existsSync, lstatSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { execFileSync } from "node:child_process"
@@ -90,6 +90,7 @@ test("container bootstrap creates a real Git checkout, preserves state and keeps
     try{
         writeFileSync(join(f.origin,"config.json"),JSON.stringify({base_url:"https://production.example",servers:[]}))
         writeFileSync(join(f.origin,"engine.mjs"),'import {value} from "node-bootstrap-fixture";export default value;')
+        mkdirSync(join(f.origin,"build"));writeFileSync(join(f.origin,"build/status.wasms.md"),"tracked program status")
         f.git(f.origin,"add",".");f.git(f.origin,"commit","-m","feat: public config")
         const bundle=join(f.root,"source.bundle");f.git(f.origin,"bundle","create",bundle,"refs/heads/master")
         const site=join(f.root,"site"),programs=join(f.root,"programs"),modules=join(f.root,"installed-modules");mkdirSync(join(site,".server"),{recursive:true});mkdirSync(programs)
@@ -97,6 +98,7 @@ test("container bootstrap creates a real Git checkout, preserves state and keeps
         writeFileSync(join(modules,"node-bootstrap-fixture/package.json"),JSON.stringify({name:"node-bootstrap-fixture",type:"module",exports:"./index.js"}))
         writeFileSync(join(modules,"node-bootstrap-fixture/index.js"),'export const value="runtime-linked";')
         writeFileSync(join(site,".server/keep"),"persistent");writeFileSync(join(programs,"public.wasm"),"fixture")
+        mkdirSync(join(programs,"busybox"));writeFileSync(join(programs,"busybox/busybox.wasm"),"packaged program")
         const node:Node_Config={id:"staging",roles:["repo","pipeline"],serve:{static:true},deployment:{method:"container",directory:"/managed/staging",branch:"master",container:"jazu-staging",origin:"https://staging.example"}}
         execFileSync(process.execPath,["--input-type=module","-e",bootstrap_program(node,"https://example.com/public.git",{root:site,bundle,checkout:join(f.root,"clone"),programs,modules})],{stdio:"pipe"})
         assert.equal(execFileSync(process.execPath,["--input-type=module","-e",`import value from ${JSON.stringify(pathToFileURL(join(site,"engine.mjs")).href)};console.log(value)`],{encoding:"utf8"}).trim(),"runtime-linked")
@@ -105,6 +107,9 @@ test("container bootstrap creates a real Git checkout, preserves state and keeps
         assert.equal(JSON.parse(readFileSync(join(site,".server/node-site.json"),"utf8")).base_url,"https://staging.example")
         assert.equal(readFileSync(join(site,".server/keep"),"utf8"),"persistent");assert(!existsSync(join(site,".env")))
         assert.equal(readFileSync(join(site,"build/public.wasm"),"utf8"),"fixture")
+        assert.equal(readFileSync(join(site,"build/status.wasms.md"),"utf8"),"tracked program status")
+        assert.equal(readFileSync(join(site,"build/busybox/busybox.wasm"),"utf8"),"packaged program")
+        assert.equal(lstatSync(join(site,"build/busybox")).isSymbolicLink(),true)
     }finally{f.close()}
 })
 function container_fixture(f:ReturnType<typeof fixture>,failure:"build"|"health"|undefined){
