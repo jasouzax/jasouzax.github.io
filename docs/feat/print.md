@@ -17,7 +17,7 @@
 - [x] Select the `<print>` root by page language: exact, prefix wildcard, then `*` (1.13)
 - [x] Use only published hero data for personal print details
 - [x] Preserve the `beforeprint` date/age refresh (3.10)
-- [ ] Arbitrary print layouts, fonts and the quotation runtime
+- [?] Quotation layout with blank, document-local editable fields and authored print styles/fonts.
 
 ## Contract
 
@@ -29,19 +29,19 @@
 
 **Solution.** `<print>` is a root element like `<theme>`, but it applies only in print mode, and only for the languages it names. A page chooses which one to use with its `print` attribute (`print="resume"`). All print behavior is determined by this element: nothing else in content changes how a page prints. For a page in language L the engine picks the `<print>` named by the page whose `lang` matches best (exact, then prefix wildcard such as `en*`, then `*`).
 
-The engine emits print-only markup (hidden on screen) for pages that name a print mode, using the print mode's layout, and the print mode's styles format it. **Only published information is used.** Personal details come from the website's first `<hero>` (name, `profile` image, and `<item>`s found by their `print` labels); history comes from `<expertise>` (events by `type`, featured projects, skills with their stacks). Any value that is missing is printed as a placeholder (an empty box or line); nothing is invented, and no other personal source exists. This protects the owner: a form such as the 履歴書, which asks for many personal details, can never expose more than the owner chose to publish.
+The engine emits print-only markup (hidden on screen) for pages that name a print mode, using the print mode's layout, and the print mode's styles format it. **Only published information is used.** Personal details come from the matching landing page's first `<hero>` (name and boolean `<item print>` text); history comes from `<expertise>` (events by `type`, featured projects, skills with their stacks). Any value that is missing is printed as a placeholder (an empty box or line); nothing is invented, and no other personal source exists. This protects the owner: a form such as the 履歴書 can never expose more than the owner chose to publish.
 
-Layouts whose data is not in content (the `quotation`, which prints a client's own receipts) are filled in the visitor's browser at print time from their own session (3.10).
+Quotation recipient, commercial details and amounts start blank and can be edited in the current document under print emulation. They are never read from an account or saved session, uploaded or persisted.
 
 **Interface.**
 
 | Element | Attributes | Meaning |
 |---|---|---|
 | `<print>` | `name` (the mode: `resume`, `rirekisho`, `quotation`, `research`, ...), `lang` (`list`, wildcards allowed, default `*`), `size` (paper, e.g. `a4`), `layout` (built-in print layout; default is `name`) | Root |
-| `<style>`, `<font>`, `<palette>`, `<sym>` | as in `<theme>` | Print appearance, scoped to print mode |
+| `<style>`, `<font>` | as in `<theme>` | Print appearance, scoped to print mode |
 
-Labels a layout reads from hero items are listed with the layout (for example `rirekisho`: `name`, `kana`, `birth`, `gender`, `postal`, `address`, `phone`, `email`). Dates and age in a printed form are the build date until the browser replaces them with the day of printing (3.10).
+Résumé name and contacts follow the public-only field mapping in [the authoring guide](../content/print.md); fields such as birth date and profile photo stay blank unless edited locally. Dates and age in a résumé are the build date until the browser replaces them with the day of printing (3.10). Quotation dates start empty.
 
 ## 3.10 Print runtime
 
-On `beforeprint`, replaces the build-date placeholders (date and age) with the day of printing, and fills layouts whose data is not in content (the quotation prints the client's own receipts, read from their session). No other script is needed for printing.
+On `beforeprint`, refreshes résumé date/age and hides quotation editing outlines/carets. Quotation values use native plain-text editing and retain their current document values during printing. Reload resets them. No client account or session data is read for the quotation.

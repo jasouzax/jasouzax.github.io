@@ -17,6 +17,7 @@ import { background_memory } from "./theme/background_memory.tsx"
 import { skeleton_css } from "../style/skeleton.ts"
 import { render_research_paper } from "./print/research.tsx"
 import { render_book } from "./print/book.tsx"
+import { render_quotation } from "./print/quotation.tsx"
 
 export type theme_assets = {
     name: string
@@ -92,6 +93,7 @@ function main_content(ctx: render_ctx): { body: child; tabs: tab[]; has_desk: bo
     }
     parts.push(render_research_paper(ctx))
     parts.push(render_book(ctx))
+    parts.push(render_quotation(ctx))
     return { body: parts, tabs, has_desk }
 }
 function footer(ctx: render_ctx): child {

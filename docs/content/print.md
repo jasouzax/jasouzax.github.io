@@ -1,6 +1,6 @@
 # `<print>`
 
-Turns pages into paper or PDF (a résumé, a Japanese 履歴書 or project research; quotations remain planned) **without printing personal data the owner never published**. Back to [content guide](README.md).
+Turns pages into paper or PDF (a résumé, a Japanese 履歴書, project research, a book or a quotation) **without printing personal data the owner never published**. Back to [content guide](README.md).
 
 ```xml
 <print name="resume" lang="en" layout="resume">
@@ -17,7 +17,7 @@ A page opts in with `print="resume"`. For a page in language L the engine choose
 | `name` | **Required.** The mode name (`resume`, `rirekisho`, `quotation`, `research`, …) |
 | `lang` | `list`, wildcards allowed; default `*` |
 | `size` | Paper size, e.g. `a4` |
-| `layout` | Built-in print layout (default is `name`). Implemented: `resume`, `rirekisho`, `research`, `book`. |
+| `layout` | Built-in print layout (default is `name`). Implemented: `resume`, `rirekisho`, `research`, `book`, `quotation`. |
 
 Children: `<style>`, `<font>` (same as in [themes](theme.md), but scoped to print mode).
 
@@ -32,6 +32,16 @@ The paper is hidden on screen and replaces desktop/navigation during printing. S
 ## Blog books
 
 Use `print="book"` on a blog with `<print name="book" lang="*" layout="book" size="a5"/>`. It prints that blog and public, indexable descendants in authored order, using the same language. The book has a cover, linked contents, chapter starts, online source links and page numbers. It includes authored Markdown/code and published image windows, without desk controls or runtime state. See [nested blogs](blog.md#books). Size accepts `a5` (default), `a4`, `letter`, `legal`; a configured font can be selected with `.blog_book { --book-font: "Your Font"; }`.
+
+## Quotations
+
+Add `print="quotation"` to a page. The bundled `content/prints/quotation.xml` supplies `<print name="quotation" lang="*" layout="quotation" size="a4"/>`. A custom mode can also choose `layout="quotation"` and provide its own styles/fonts. Sizes accept `a4`, `a5`, `letter` and `legal`; select a configured font with `.quotation { --quotation-font: "Your Font"; }`.
+
+The print-only sheet uses the page title as its subject and the matching landing page's first hero for the sender. Only its published name and boolean `<item print="true">` text appear. Recipient, reference, dates, currency, six line-item rows, subtotal, tax/adjustments, total and notes start empty. Amounts are text: the layout never invents prices, applies tax rules or calculates totals.
+
+To fill the sheet, open browser developer tools → Rendering → Emulate CSS media type → print, then click or Tab through its labelled fields. Pasted content is plain text. Print normally when finished; focus outlines and the caret disappear from the PDF. Changes stay in that document, make no upload requests, use no local/session storage, and reset on reload. This form does not read a client's account, receipts or saved session data. Authored styles can change the presentation without changing that data boundary.
+
+Validation: `node --import tsx --test tests/engine/tags/print/quotation.test.ts` and `npx playwright test --config tests/quotation_browser.config.ts`. The browser test builds an isolated synthetic authoring site and checks blank fields, editing, reload, Japanese labels, print-only visibility and a PDF; no example quotation page is deployed.
 
 ## The privacy rule
 
