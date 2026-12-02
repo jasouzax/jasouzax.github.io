@@ -162,12 +162,11 @@ The codebase has these directories (each is a component; the generated ones `{co
         - [ ] **Selective shared compilation** - Shared inputs invalidate only the affected branch of pages, and live per-project repository snapshots are part of the manifest.
     - [?] **Build** `{codebase}/engine/build` - The incremental pipeline: `build.ts`, `graph.ts` (page/style/print/expertise dependency nodes), `cache.ts` (`.cache/hashes.json`), `write.ts` (writes only changed bytes and prunes through `dist/.jazu_output.json`; regenerated static assets get hashed names), `bundle.ts` (esbuild of `{codebase}/desk` and the program WASMs). Achieves `obj:/show/host/isr`, `obj:/show/security/cachebust`.
     - [/] **Check** `{codebase}/engine/check` - Content validation (`check.ts`); warnings are real findings.
-        > Missing: the content check still reports 39 warnings, transitive Markdown/HTML resource discovery, and the `tiers` capability report.
+        > Missing: content validation warnings and the `tiers` capability report.
     - [?] **Helpers** `{codebase}/engine/helper` - Small pure helpers named by role (`dates.ts`, `gitignore.ts`, `raster.ts`) so the import in a TSX traces to the specific helper needing change.
     - [?] **Per-tag vocabularies** `{codebase}/shared/content/tags` - Each tag declares only its own attributes in its vocabulary file `shared/content/tags/{tag}.ts`.
 
 - [/] **Content** `{codebase}/content` - What is on the page, kept apart from the system so a content team can edit it in a predictable layout (`obj:/show/host/cms`). The engine scans every file under `{codebase}/content` and identifies how to interpret it from its type and root tag; XML root types may live anywhere because there are no required folder names or placement rules, while website-wide paths are stored in `{codebase}/config.json`. All content is XML plus attributes; an attribute without value equals "true". This section only carries what a content editor needs to know; how each tag renders or behaves is in `{codebase}/engine` and `{codebase}/desk`.
-    > Missing: transitive Markdown/HTML resource discovery.
     - [/] **Page** `<page>` `cmp:/content/page` - One navigatable URL, with its identity in navigation and search and its contents. Several pages may share a path if their `lang` differs.
         - [?] `path` - URL path, e.g. `/`, `/privacy`. Unique unless `lang` differs. Public slugs keep their hyphens (`galactic-strike`) and changing one needs a redirect.
         - [?] `name` - Name in breadcrumb, dropdown and head navigation, e.g. `Portfolio`.
