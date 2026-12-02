@@ -18,6 +18,10 @@ output "assets_bucket" {
   value = cloudflare_r2_bucket.assets.name
 }
 
+output "repository_namespace_id" {
+  value = cloudflare_workers_kv_namespace.repositories.id
+}
+
 output "worker_name" {
   value = cloudflare_workers_script.router.script_name
 }

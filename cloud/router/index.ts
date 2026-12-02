@@ -43,6 +43,7 @@ export type worker_env = Work_Env & Server_Env & {
     LOCAL_REPO_AUTH?: string
     ASSETS?: { get(key: string, options?: { range: Headers, onlyIf: Headers }): Promise<object_result | null> }
     REGISTRY?: { get(key: string): Promise<string | null> }
+    REPOSITORIES?: { get(key: string): Promise<string | null> }
 }
 type fetcher = (request: Request) => Promise<Response>
 export type worker_context = { waitUntil(promise: Promise<unknown>): void }

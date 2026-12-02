@@ -45,12 +45,14 @@ test("cloud plan invokes init and plan only; apply follows a successful plan and
             if (args[1] === "output") return "{}"
         }
         const publish = () => { calls.push("pages") }
+        const repositories = async () => { calls.push("repositories"); return { written: 0, pruned: 0, changed: false } }
         const decision = deployment_decision(42, 0, 2, 1)
-        await deploy(root, out, result, "all", false, { plan: true, decision, execute, publish }); assert.deepEqual(calls, ["init", "plan"])
+        await deploy(root, out, result, "all", false, { plan: true, decision, execute, publish, repositories }); assert.deepEqual(calls, ["init", "plan"])
         assert.equal(readFileSync(join(root, ".cache/cloud/source/cloud/infra/terraform.tfstate"), "utf8"), "synthetic-state")
         assert(!existsSync(join(root, ".cache/cloud/source/cloud/infra/retired.tf")))
-        calls.length = 0; await deploy(root, out, result, "all", false, { decision, execute, publish }); assert.deepEqual(calls, ["init", "plan", "apply", "output", "pages"])
-        calls.length = 0; await deploy(root, out, result, "all", false, { decision: deployment_decision(42, 43, 2, 1), execute, publish }); assert.deepEqual(calls, ["pages"])
+        calls.length = 0; await deploy(root, out, result, "all", false, { decision, execute, publish, repositories }); assert.deepEqual(calls, ["init", "plan", "apply", "output", "repositories", "pages"])
+        calls.length = 0; await deploy(root, out, result, "all", false, { decision: deployment_decision(42, 43, 2, 1), execute, publish, repositories }); assert.deepEqual(calls, ["repositories", "pages"])
+        calls.length = 0; await deploy(root, out, result, "all", false, { decision: deployment_decision(42, 43, 1, 2), execute, publish, repositories }); assert.deepEqual(calls, ["repositories"], "source metadata can change without changing rendered Pages bytes")
         calls.length = 0
         await assert.rejects(deploy(root, out, result, "all", false, { decision, execute: (_root, _command, args) => { calls.push(args[1]); if (args[1] === "plan") throw new Error("plan rejected") }, publish }), /plan rejected/)
         assert.deepEqual(calls, ["init", "plan"])

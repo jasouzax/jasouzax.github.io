@@ -13,6 +13,11 @@ resource "cloudflare_r2_bucket" "assets" {
   name       = var.staging_assets_bucket_name
 }
 
+resource "cloudflare_workers_kv_namespace" "repositories" {
+  account_id = var.account_id
+  title      = "${var.staging_worker_name}-repositories"
+}
+
 resource "cloudflare_d1_database" "work" {
   account_id       = var.account_id
   name             = "jazu-staging-work"
@@ -62,7 +67,7 @@ resource "cloudflare_dns_record" "api" {
 }
 
 resource "cloudflare_workers_script" "router" {
-  keep_bindings = ["secret_text"]
+  keep_bindings       = ["secret_text"]
   account_id          = var.account_id
   script_name         = var.staging_worker_name
   main_module         = "worker.js"
@@ -86,6 +91,7 @@ resource "cloudflare_workers_script" "router" {
     { name = "PERSONAL_ORIGIN", type = "plain_text", text = var.personal_origin },
     { name = "NODE_ORIGINS", type = "plain_text", text = jsonencode({ staging = var.personal_origin }) },
     { name = "ASSETS", type = "r2_bucket", bucket_name = cloudflare_r2_bucket.assets.name },
+    { name = "REPOSITORIES", type = "kv_namespace", namespace_id = cloudflare_workers_kv_namespace.repositories.id },
     { name = "DB", type = "d1", id = cloudflare_d1_database.work.id },
     { name = "WORK_OWNER_EMAIL", type = "plain_text", text = var.work_owner_email },
     { name = "GOOGLE_ADMIN_SUB", type = "secret_text", text = var.google_admin_sub },
