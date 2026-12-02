@@ -22,6 +22,7 @@ import { Rate_Limit } from "./limits.ts"
 import { Public_Renderer, type Render_Env } from "../render/status.ts"
 import { erase_client_homes } from "../api/work/files.ts"
 import type { Work_Env } from "../api/work.ts"
+import { Api_Registry } from "./api_registry.ts"
 
 type Attachment = { platform?: string, tab?: string, peer?: string, watching?: boolean, subject?: string, session?: string, node?: string, roles?: string[], registration?: string, mounts_revision?: string, apis?: Api_Info[] }
 type Socket = WebSocket & { serializeAttachment(value: unknown): void, deserializeAttachment(): Attachment | null }
@@ -59,9 +60,11 @@ export class Server_Hub {
     readonly #snapshots = new Map<number, Waiting<Snapshot | null>>()
     readonly #limit = new Rate_Limit({ per_key: 30, total: 300 })
     readonly #renderer: Public_Renderer
+    readonly #custom_apis: Api_Registry
 
-    constructor(private ctx: State, private env: Render_Env & Work_Env, private deps: Hub_Deps = {}) {
+    constructor(private ctx: State, private env: Render_Env & Work_Env & { NODE_ORIGINS?: string }, private deps: Hub_Deps = {}) {
         this.#renderer = new Public_Renderer(ctx.storage, env, fetch, deps.now)
+        this.#custom_apis = new Api_Registry(ctx.storage, env)
         const Pair = (globalThis as { WebSocketRequestResponsePair?: new (request: string, response: string) => unknown }).WebSocketRequestResponsePair
         if (Pair) this.ctx.setWebSocketAutoResponse(new Pair("ping", "pong"))
     }
@@ -72,6 +75,8 @@ export class Server_Hub {
         await this.#hydrate()
         const path = new URL(request.url).pathname
         const role = request.headers.get("x-jazu-role")
+        if (path === "/api/_/api-registry") return this.#custom_apis.register(request)
+        if (path.startsWith("/api-owner/") && role === "worker" && request.method === "GET") return this.#custom_apis.owner(path.slice("/api-owner/".length))
         if (this.env.DB && this.ctx.waitUntil && (path === "/connect-agent" && role === "agent" || path === "/status" && role === "worker")) this.ctx.waitUntil(erase_client_homes(this.env).catch(() => {}))
         if (path === "/render/server" && request.method === "GET" && role === "worker") {
             const rendered = await this.#renderer.render()

@@ -45,8 +45,11 @@ test("API delegation requires owner CSRF, ignores website cookies and revokes wi
         assert.equal(allowed.status, 200); assert.equal(allowed.headers.get("access-control-allow-credentials"), null)
         assert.equal(allowed.headers.get("access-control-allow-origin"), "https://example.com")
         assert.equal((await api("/api/sample/v1/private", { headers: { ...headers, origin: "https://evil.example.com" } })).status, 403)
-        assert.equal((await api("/api/sample/v1/events", { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: "{}" })).status, 200)
-        const upgrades = await Promise.all([api(`/api/sample/v1/events?ticket=${ticket}`), api(`/api/sample/v1/events?ticket=${ticket}`)])
+        const stream_ticket = await api("/api/sample/v1/events", { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: "{}" })
+        assert.equal(stream_ticket.status, 200)
+        const delegated = (await stream_ticket.json() as any).data.ticket
+        assert.equal(delegated, `owner.${ticket}`)
+        const upgrades = await Promise.all([api(`/api/sample/v1/events?ticket=${delegated}`), api(`/api/sample/v1/events?ticket=${delegated}`)])
         assert.deepEqual(upgrades.map(response => response.status).sort(), [200, 404])
         await db.prepare("DELETE FROM auth_sessions WHERE token_hash = ?").bind(hash).run()
         assert.equal((await api("/api/sample/v1/private", { headers })).status, 403)

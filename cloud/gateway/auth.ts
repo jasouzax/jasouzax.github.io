@@ -8,6 +8,7 @@ import { api_origins, type Api_Origin_Env } from "./origin.ts"
 type Authority = { session: Auth_Session, hash: string }
 type Record = { session_hash: string, subject: string }
 const opaque = /^[A-Za-z0-9_-]{43}$/
+export const origin_ticket = (value: string): string => value.startsWith("owner.") && opaque.test(value.slice(6)) ? value.slice(6) : value
 async function current(record: Record | null | undefined, env: Work_Env): Promise<Authority | null> {
     if (!record) return null
     const session = await read_session_hash(record.session_hash, env, "")
@@ -26,9 +27,9 @@ export async function api_authority(request: Request, env: Work_Env): Promise<Au
     const header = request.headers.get("x-jazu-api-session"), url = new URL(request.url), ticket = url.searchParams.get("ticket")
     let authority: Authority | null = null
     if (header && opaque.test(header)) authority = await current(await env.DB?.prepare("SELECT session_hash, subject FROM api_access_sessions WHERE token_hash = ? AND origin = ? AND expires_at > ?").bind(await auth_hash(header), url.origin, Date.now()).first<Record>(), env)
-    if (ticket && opaque.test(ticket)) {
+    if (ticket?.startsWith("owner.") && opaque.test(ticket.slice(6))) {
         // Atomic consumption remains single use across Worker isolates and concurrent upgrades.
-        const record = await env.DB?.prepare("DELETE FROM api_access_tickets WHERE token_hash = ? AND origin = ? AND path = ? AND expires_at > ? RETURNING session_hash, subject").bind(await auth_hash(ticket), url.origin, url.pathname, Date.now()).first<Record>()
+        const record = await env.DB?.prepare("DELETE FROM api_access_tickets WHERE token_hash = ? AND origin = ? AND path = ? AND expires_at > ? RETURNING session_hash, subject").bind(await auth_hash(ticket.slice(6)), url.origin, url.pathname, Date.now()).first<Record>()
         if (record) return !header || authority?.hash === record.session_hash ? current(record, env) : null
     }
     return authority
@@ -39,4 +40,5 @@ export async function retain_owner_ticket(request: Request, env: Work_Env, autho
     if (!env.DB || !opaque.test(ticket?.ticket ?? "") || !Number.isSafeInteger(ticket.expires_at) || ticket.expires_at! <= now || ticket.expires_at! > now + 60000) throw Error("Invalid owner stream ticket")
     await env.DB.prepare("DELETE FROM api_access_tickets WHERE expires_at <= ?").bind(now).run()
     await env.DB.prepare("INSERT INTO api_access_tickets (token_hash, session_hash, subject, origin, path, expires_at) VALUES (?, ?, ?, ?, ?, ?)").bind(await auth_hash(ticket.ticket!), authority.hash, authority.session.subject, url.origin, url.pathname, ticket.expires_at).run()
+    ticket.ticket = `owner.${ticket.ticket}`
 }
