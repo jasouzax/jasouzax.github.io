@@ -269,6 +269,11 @@ test("builds repair JSON, invalidate inline layout and article changes, and prun
         const options = { root: f.root, out: join(f.root, "dist"), mode: "production" as const, force: false, build_date: new Date("2026-11-04"), only_check: false }
         const first = await build_site(options)
         assert.match(readFileSync(join(options.out, "blogs/post/index.html"), "utf8"), /First article/)
+        const webmanifest = readFileSync(join(options.out, "manifest.webmanifest"), "utf8")
+        assert.equal(readFileSync(join(options.out, "manifest.json"), "utf8"), webmanifest, "installed clients retain the compatible manifest alias")
+        assert.equal(JSON.parse(webmanifest).start_url, "/")
+        assert.match(readFileSync(join(options.out, "index.html"), "utf8"), /rel="manifest" href="\/manifest.webmanifest"/)
+        assert.match(readFileSync(join(options.out, "_headers"), "utf8"), /\/manifest.webmanifest\n  Content-Type: application\/manifest\+json/)
         const second = await build_site(options)
         assert.equal(second.skipped, first.pages)
         assert.equal(second.model.sources!.stats.parsed, 0, "unchanged XML trees come from the source manifest")

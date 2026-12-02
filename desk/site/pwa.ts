@@ -2,7 +2,7 @@ let registration: Promise<ServiceWorkerRegistration | null> | undefined
 export function pwa_registration(): Promise<ServiceWorkerRegistration | null> {
     return registration ??= (async () => {
         if (!("serviceWorker" in navigator) || !isSecureContext) return null
-        const response = await fetch("/manifest.json", { cache: "no-cache" })
+        const response = await fetch("/manifest.webmanifest", { cache: "no-cache" })
         if (!response.ok || !(await response.json()).jazu?.pwa?.enabled) return null
         return navigator.serviceWorker.register("/service-worker.js", { scope: "/", updateViaCache: "none" })
     })().catch(() => null)

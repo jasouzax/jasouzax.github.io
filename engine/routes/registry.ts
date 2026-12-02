@@ -9,7 +9,8 @@ import { prepare_assets } from "./assets/[path].tsx"
 import { html_name, render_page } from "./[path]/index.html.tsx"
 import { json_name, page_json } from "./[path]/index.json.tsx"
 import type { Route, Route_Context } from "./types.ts"
-import { generate as manifest } from "./manifest.json.tsx"
+import { generate as manifest } from "./manifest.webmanifest.tsx"
+import { generate as manifest_alias } from "./manifest.json.tsx"
 import { generate as llms } from "./llms.txt.tsx"
 import { generate as llms_full } from "./llms-full.txt.tsx"
 import { generate as security } from "./security.txt.tsx"
@@ -45,7 +46,8 @@ export const generated_routes = Object.freeze({
         { source: "robots.txt.tsx", generate: ({ model, files }) => { files.set("robots.txt", robots_txt(model)) } },
         { source: "_headers.tsx", generate: ({ model, files, inline_css, boot }) => { files.set("_headers", headers_file([inline_script_hash(boot)], [inline_script_hash(inline_css)], model.config.base_url, model.config.serve.onion)) } },
         { source: "_redirects.tsx", generate: ({ files }) => { files.set("_redirects", redirects_file()) } },
-        { source: "manifest.json.tsx", generate: manifest },
+        { source: "manifest.webmanifest.tsx", generate: manifest },
+        { source: "manifest.json.tsx", generate: manifest_alias },
         { source: "llms.txt.tsx", generate: llms },
         { source: "llms-full.txt.tsx", generate: llms_full },
         { source: "security.txt.tsx", generate: security },
