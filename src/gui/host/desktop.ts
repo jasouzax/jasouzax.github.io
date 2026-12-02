@@ -1,5 +1,6 @@
 /* Desktop RPC remains in Electron's main process; only the owning top-level localhost frame may call it. */
-import { clipboard, type BrowserWindow } from "electron"
+import { clipboard, screen, type BrowserWindow } from "electron"
+import { project_rectangle } from "../wm/projection.ts"
 import { homedir, userInfo } from "node:os"
 import { isAbsolute, join, parse, relative, resolve, sep } from "node:path"
 import { access } from "node:fs/promises"
@@ -44,7 +45,11 @@ export function desktop_service(window: BrowserWindow): (request: unknown) => Pr
                 // Reject stale window IDs, and never manipulate the desktop's own frame through this interface.
                 const windows = await manager.windows(), target = windows.find(item => item.id === request.id)
                 if (!target || target.title === window.getTitle()) throw new Error("The native window is no longer available")
-                await manager.act(request.op, request.id, request.op === "place" ? request.rect : undefined)
+                if (request.op === "window_visible") await manager.visible(request.id, request.visible)
+                else if (request.op === "project") {
+                    const viewport = window.getContentBounds(), scale = wm === "x11" || wm === "i3" ? screen.getDisplayMatching(viewport).scaleFactor : 1
+                    await manager.act("place", request.id, project_rectangle(request.rect, viewport, window.webContents.getZoomFactor(), scale))
+                } else await manager.act(request.op, request.id, request.op === "place" ? request.rect : undefined)
                 return {}
             }
         }

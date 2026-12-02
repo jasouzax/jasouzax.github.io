@@ -10,6 +10,8 @@ export type Desktop_Request =
     | { op: "clipboard_write", text: string }
     | { op: "windows" }
     | { op: "place", id: string, rect: Native_Rect }
+    | { op: "project", id: string, rect: Native_Rect }
+    | { op: "window_visible", id: string, visible: boolean }
     | { op: "focus" | "window_close", id: string }
     | { op: "volume", level?: number, muted?: boolean }
     | { op: "key", key: string }
@@ -30,9 +32,10 @@ export function parse_desktop_request(value: unknown): Desktop_Request {
         case "key":
             if (typeof raw.key === "string" && /^[A-Za-z0-9_+]{1,80}$/.test(raw.key)) return { op: raw.op, key: raw.key }
             break
-        case "focus": case "window_close": case "place": {
+        case "focus": case "window_close": case "place": case "project": case "window_visible": {
             if (typeof raw.id !== "string" || !/^(?:[0-9]{1,16}|0x[a-fA-F0-9]{1,16})$/.test(raw.id)) break
-            if (raw.op !== "place") return { op: raw.op, id: raw.id }
+            if (raw.op === "window_visible") { if (typeof raw.visible === "boolean") return { op: raw.op, id: raw.id, visible: raw.visible }; break }
+            if (raw.op !== "place" && raw.op !== "project") return { op: raw.op, id: raw.id }
             const rect = raw.rect
             if (rect && whole(rect.x, -65536, 65536) && whole(rect.y, -65536, 65536) && whole(rect.width, 1, 32768) && whole(rect.height, 1, 32768)) return { op: raw.op, id: raw.id, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } }
             break
