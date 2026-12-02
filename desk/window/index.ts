@@ -166,6 +166,7 @@ export function fail_window(item: desk_window, path: string, message: string): v
 
 const loads = new WeakMap<desk_window, number>()
 export async function open_source(item: desk_window, uri: string): Promise<void> {
+    if (item.native) throw new Error("Open files in a separate desktop window")
     const revision = (loads.get(item) ?? 0) + 1
     loads.set(item, revision)
     const current = () => loads.get(item) === revision && item.el.isConnected
@@ -307,6 +308,12 @@ function body_for(item: desk_window): void {
 }
 
 export function render_window(item: desk_window): void {
+    if (item.native) {
+        renders.get(item)?.abort(); process_hooks.release_body(item)
+        set_body(item, item.native.body); refresh_tab(item)
+        for (const node of item.el.querySelectorAll<HTMLElement>(".desk_wbox_head_mime, .desk_wbox_head_mode, .desk_wbox_head_save")) node.hidden = true
+        return
+    }
     if (item.parent && flow_kind_of(item) === "mirror") {
         const source = document_of(item)
         for (const key of ["file", "name", "path", "mime", "icon", "candidates", "save", "pid", "error"] as const) {
@@ -337,6 +344,7 @@ export function render_window(item: desk_window): void {
 }
 
 export async function load_file(item: desk_window, file: Blob, name: string, path: string = "", current = () => true): Promise<void> {
+    if (item.native) throw new Error("Open files in a separate desktop window")
     if (!current()) return
     if (item.parent) item.picks.own = true
     forget_edits(item)

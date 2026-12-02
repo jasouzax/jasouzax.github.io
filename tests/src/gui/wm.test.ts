@@ -4,6 +4,15 @@ import assert from "node:assert/strict"
 import { Window_Manager, detect_wm } from "../../../src/gui/wm.ts"
 import { Native_IO } from "../../../src/gui/io.ts"
 import { parse_desktop_request } from "../../../shared/host/desktop.ts"
+import { tree_windows } from "../../../src/gui/wm/tree.ts"
+
+test("Sway IPC titlebar offsets normalize to the outer placement rectangle", () => {
+    const node = { id: 5, app_id: "foot", rect: { x: 100, y: 125, width: 600, height: 375 }, deco_rect: { height: 25 } }
+    assert.deepEqual(tree_windows(node, true)[0], { id: "5", title: "Untitled", app: "foot", x: 100, y: 100, width: 600, height: 400 })
+    const stacked = { layout: "stacked", nodes: [node, { ...node, id: 6 }] }
+    assert.equal(tree_windows(stacked, true)[0].y, 75)
+    assert.equal(tree_windows(node)[0].y, 125)
+})
 
 test("desktop RPC rejects malformed ranges, traversal payloads and compositor syntax", () => {
     for (const value of [{ op: "place", id: "1]; exec sh", rect: { x: 0, y: 0, width: 10, height: 10 } }, { op: "place", id: "1", rect: { x: 0, y: 0, width: -1, height: 10 } }, { op: "volume", level: NaN }, { op: "volume", muted: "false" }, { op: "key", key: "Alt+Tab;shutdown" }, { op: "fs", request: { op: "write", path: "/x", offset: -1, data: "" } }, { op: "fs", request: { op: "remove", path: "/x", recursive: "false" } }]) assert.throws(() => parse_desktop_request(value))
@@ -20,7 +29,7 @@ test("i3/Sway discover floating and tiled clients, place by container ID and sur
         assert.deepEqual((await wm.windows()).map(item => item.id), ["5", "7"])
         await wm.act("place", "5", { x: -100, y: 20, width: 800, height: 600 })
         await wm.act("focus", "7")
-        assert.deepEqual(calls[1], [backend === "sway" ? "swaymsg" : "i3-msg", ["-r", "[con_id=5] floating enable, [con_id=5] resize set 800 px 600 px, [con_id=5] move position -100 px 20 px"]])
+        assert.deepEqual(calls[1], [backend === "sway" ? "swaymsg" : "i3-msg", ["-r", "[con_id=5] floating enable, resize set 800 px 600 px, move absolute position -100 px 20 px"]])
         await assert.rejects(new Window_Manager(backend, async () => '[{"success":false,"error":"No matching node"}]').act("focus", "8"), /No matching node/)
     }
 })

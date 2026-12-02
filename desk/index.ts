@@ -29,6 +29,7 @@ export type desk_data = {
 }
 
 export type desk_window = {
+    native?: { id: string, body: HTMLElement, focus(): void, close(): Promise<void>, closing?: boolean }
     id: number
     el: HTMLElement
     tab: HTMLAnchorElement
@@ -334,6 +335,7 @@ export function focus_window(item: desk_window | null): void {
     show_windows()
     const was_hidden = Boolean(item.hidden)
     item.hidden = false
+    item.native?.focus()
     if (state.focused === item && !item.minimized && !was_hidden) return
     item.minimized = false
     state.focused = item
@@ -728,6 +730,13 @@ function key_resize(event: KeyboardEvent): void {
 // Closing removes the window completely: its element, its tab and whatever it held.
 export function close_window(item: desk_window | null): void {
     if (!item || state.desk?.hasAttribute("data-fixed")) return
+    if (!state.windows.includes(item)) return
+    if (item.native) {
+        if (item.native.closing) return
+        item.native.closing = true
+        void item.native.close().then(() => { delete item.native; close_window(item) }).catch(error => { if (item.native) item.native.closing = false; item.el.dispatchEvent(new CustomEvent("jazu:native:error", { detail: error })) })
+        return
+    }
     const index = state.windows.indexOf(item)
     window_hooks.closed(item)
     item.el.remove()
