@@ -14,9 +14,9 @@ import type { form_date, form_row, form_input } from "../../../shared/print/form
 import { select_print, print_person } from "./model.ts"
 import { report_error, report_warning } from "../../../shared/diag.ts"
 
-// A printed resume in the Japanese form: 履歴書 (rirekisho). A page opts in with <resume format="rirekisho" ...>; the personal details live on
-// that element and the education / work history come from the same <event resume="education|experience"> entries the international resume
-// uses, so the two never drift apart. Like the international resume this markup is hidden on screen and only the page's print stylesheet
+// A page opts into the Japanese form with print="rirekisho". Identity comes from print_person's published landing hero projection;
+// education and work history use the same expertise entries as the international resume. Missing personal details remain blank.
+// Like the international resume this markup is hidden on screen and only the page's print stylesheet
 // shows it. The sheets copy the A4 form of rirekisho.online (see rireki_form.tsx): page 1 holds the personal details, the photo and the first 17
 // history rows; page 2 the rest of the history, the licences / qualifications, the motivation box, commute and family boxes and the wishes box.
 // Details the author did not give print as empty boxes to write in, they are never made up.

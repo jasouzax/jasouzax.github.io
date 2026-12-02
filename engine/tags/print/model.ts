@@ -11,10 +11,14 @@ export function select_print(model: site_model, page: page): xml_node | undefine
     return candidates.filter(node => score(node) >= 0).sort((a, b) => score(b) - score(a))[0]
 }
 
-export function print_person(model: site_model, page: page): xml_node {
+export function print_hero(model: site_model, page: page): xml_node | undefined {
     const home = model.pages.find(item => item.path === "/" && item.lang === page.lang)
         ?? model.pages.find(item => item.path === "/" && item.lang === model.config.default_language)
-    const hero = home?.node.children.find(node => node.tag === "hero")
+    return home?.node.children.find(node => node.tag === "hero")
+}
+
+export function print_person(model: site_model, page: page): xml_node {
+    const hero = print_hero(model, page)
     const attrs: Record<string, string> = { name: hero?.attrs.name ?? "", photo: "" }
     for (const item of hero?.children ?? []) {
         if (item.tag !== "item" || item.attrs.print !== "true") continue

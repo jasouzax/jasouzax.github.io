@@ -4,8 +4,7 @@
 import { era_of } from "../../shared/era.ts"
 import { init_rireki_editor, refresh_rireki_forms } from "./rireki_editor.ts"
 
-function fill_print_fields(): void {
-    const now = new Date()
+function fill_print_fields(now: Date): void {
     const year = now.getFullYear()
     const month = now.getMonth() + 1
     const day = now.getDate()
@@ -21,8 +20,9 @@ export function init_print(): void {
     document.addEventListener("jazu:page", init_rireki_editor)
     addEventListener("beforeprint", () => {
         document.documentElement.setAttribute("data-rireki-printing", "")
-        refresh_rireki_forms(new Date())
-        fill_print_fields()
+        const now = new Date()
+        refresh_rireki_forms(now)
+        fill_print_fields(now)
     })
     addEventListener("afterprint", () => document.documentElement.removeAttribute("data-rireki-printing"))
 }

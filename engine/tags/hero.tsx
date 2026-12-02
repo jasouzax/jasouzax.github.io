@@ -6,6 +6,7 @@ import type { render_ctx } from "./page/context.tsx"
 import { t, glyph } from "./page/context.tsx"
 import { split_list } from "../../shared/util.ts"
 import { resume_format_of } from "./print/rirekisho.tsx"
+import { print_hero } from "./print/model.ts"
 
 export function render_hero(ctx: render_ctx, node: xml_node, next_id = ""): child {
     const index = ctx.page.node.children.filter((child) => child.tag === "hero").indexOf(node)
@@ -14,6 +15,7 @@ export function render_hero(ctx: render_ctx, node: xml_node, next_id = ""): chil
     const roles = split_list(node.attrs.tags)
     const items = child_nodes(node, "item")
     const form = resume_format_of(ctx)
+    const identity = print_hero(ctx.model, ctx.page)
     const heading = jsx(
         index === 0 ? "h1" : "h2",
         { id: title, class: "landing_name" },
@@ -53,9 +55,9 @@ export function render_hero(ctx: render_ctx, node: xml_node, next_id = ""): chil
             )}
             {index === 0 && form.node && form.format === "international" && (
                 <div class="landing_resume" hidden>
-                    <p class="resume_name">{node.attrs.name ?? ""}</p>
+                    <p class="resume_name">{form.node.attrs.name ?? ""}</p>
                     <p class="resume_contacts">
-                        {items
+                        {(identity ? child_nodes(identity, "item") : [])
                             .filter((item) => item.attrs.print === "true")
                             .map((item) => (
                                 <span class="resume_contact">{item.attrs.text ?? ""}</span>

@@ -468,8 +468,8 @@ function page_one(f: form_input): child {
     )
     out(text(96, 147, 8, f.birth?.month ?? ""), text(108, 147, 8, t("rireki_month")))
     out(text(120, 147, 8, f.birth?.day ?? ""), text(132, 147, 8, `${t("rireki_day")}${t("rireki_born")}`))
-    const age = print_age(f.birth, f.as_of)
-    if (age !== null) out(text(270, 147, 8, t("rireki_age").replace("{age}", String(age)), { attrs: { "data-print-age": "" } }))
+    const age = print_age(f.birth, f.as_of), age_label = t("rireki_age")
+    if (age !== null) out(text(270, 147, 8, age_label.replace("{age}", String(age)), { attrs: { "data-print-age": "" } }))
     out(text(391, 147, 8, f.gender, { anchor: "middle" }))
 
     // current address
