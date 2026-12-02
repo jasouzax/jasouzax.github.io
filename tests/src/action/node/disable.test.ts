@@ -24,6 +24,16 @@ test("removing access preserves other private bytes and treats multiline values 
     } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+test("a concurrent updater blocks disabling before any process changes", async () => {
+    const root = mkdtempSync(join(tmpdir(), "jazu-disable-lock-")), calls: string[] = []
+    mkdirSync(join(root, ".git")); writeFileSync(join(root, ".git/jazu-update.lock"), "other updater")
+    try {
+        await assert.rejects(disable_node({ id: "personal", roles: [], deployment: { method: "script", directory: root.replace(/\\/g, "/").replace(/^[A-Za-z]:/, ""), branch: "staging", service: "jazu-personal" } }, async file => { calls.push(file); return "" }, root), /Another node operation/)
+        assert.deepEqual(calls, [])
+        assert.equal(readFileSync(join(root, ".git/jazu-update.lock"), "utf8"), "other updater")
+    } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 for (const init of ["systemd", "openrc", "runit", "container"] as const) test(`${init} disable retains node files and prevents automatic restart`, async () => {
     const root = mkdtempSync(join(tmpdir(), "jazu-disable-host-")), calls: string[][] = []
     mkdirSync(join(root, ".git")); writeFileSync(join(root, "state.db"), "retained")
