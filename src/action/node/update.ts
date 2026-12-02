@@ -11,6 +11,7 @@ import { command_failure, stream_command } from "./command.ts"
 import { reusable_runtime, runtime_dockerfile } from "./runtime.ts"
 import { container_build_mib } from "./storage.ts"
 import { source_roots, source_files, public_source_name, source_layer_supported, source_layer } from "./source.ts"
+import { role_environment, roles as registered_roles } from "../../../shared/protocol/role.ts"
 
 const execute = promisify(execFile)
 export type Command = (file: string, args: string[], cwd: string, environment?: NodeJS.ProcessEnv) => Promise<string>
@@ -26,8 +27,8 @@ export type Managed_Status = { id: string, method: string, branch: string, commi
 const capture = async (run: Command, file: string, args: string[], cwd: string) => { try { return await run(file, args, cwd) } catch { return "" } }
 
 export function site_volume(node: Node_Config, image: string): string { return `${node.deployment!.container}-site-${image.split(":").at(-1)}` }
-export const container_environment = ["ORIGIN_HMAC_SECRET", "SERVER_AGENT_SECRET", "JAZU_ORIGIN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_ADMIN_SUB", "OWNER_CLAIM_HASH", "AUTH_JWT_SECRET", "WORK_FALLBACK_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "JAZU_ASSETS_BUCKET"]
-const environment_names = (node: Node_Config) => container_environment.filter(key => node.roles.includes("pipeline") || !["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "JAZU_ASSETS_BUCKET"].includes(key))
+export const container_environment = role_environment(registered_roles.map(role => role.name))
+const environment_names = (node: Node_Config) => role_environment(node.roles)
 export function container_args(node: Node_Config, image: string, environment: NodeJS.ProcessEnv = {}): string[] {
     const d = node.deployment!, name = d.container!
     const local = { id: node.id, roles: node.roles, ...(node.serve ? { serve: node.serve } : {}) }
