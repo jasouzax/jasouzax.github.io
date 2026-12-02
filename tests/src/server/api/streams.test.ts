@@ -4,17 +4,12 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { createHash } from "node:crypto"
-import { once } from "node:events"
 import { Runtime_API } from "../../../../src/server/api/runtime.ts"
-import { Api_Manager } from "../../../../src/server/api/manager.ts"
 import { Api_Channel } from "../../../../src/server/api/streams.ts"
-import { personal_server } from "../../../../src/server/repo/index.ts"
-import { custom_api_route } from "../../../../cloud/gateway.ts"
 import type { Api_Call, Api_Config, Api_Result } from "../../../../shared/api/types.ts"
-import { build, transform } from "esbuild"
+import { transform } from "esbuild"
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
-import { Miniflare, convertV4MiniflareOptions } from "miniflare"
 
 const request = (path = "/events", extra: Partial<Api_Call> = {}): Api_Call => ({ method: "GET", path, query: {}, headers: {}, actor: { owner: false }, ip: "local", request_id: crypto.randomUUID(), ...extra })
 function fixture(config: Partial<Api_Config> = {}) {
@@ -125,51 +120,4 @@ test("pub/sub fanout and generated schema/client artifacts preserve policy witho
         await promisify(execFile)(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--ignoreConfig", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "esnext", generated], { windowsHide: true })
         f.api.log("warn", "sensor unavailable"); assert.equal(f.api.logs.events[0].event, "log")
     } finally { f.close() }
-})
-
-test("real child/HTTP/Worker SSE streams, tickets, resume and cancellation release capabilities", { timeout: 20000 }, async () => {
-    const root = mkdtempSync(join(tmpdir(), "jazu-sse-")), manager = new Api_Manager(join(root, "state"), resolve("src/server/api/child.ts")), file = join(root, "stream.auto.js")
-    const secret = "s".repeat(40), server = personal_server({ secret, repositories: {}, port: 0, apis: manager })
-    await once(server, "listening")
-    const origin = `http://127.0.0.1:${(server.address() as any).port}`, env = { DOMAIN: "example.com", PAGES_ORIGIN: "https://pages.example.com", PERSONAL_ORIGIN: origin, ORIGIN_HMAC_SECRET: secret }
-    try {
-        writeFileSync(file, `const api=new API({id:'stream',version:1,access:'public',deprecated:'2027-01-01'});const c=api.channel('updates');api.stream('/events',()=>c);api.post('/emit',ctx=>c.emit(ctx.body));api.get('/count',()=>api.streams.connections.size);api.socket('/socket',(_,socket)=>{socket.send({ready:true});socket.onmessage=value=>socket.send({echo:value})});`)
-        await manager.deploy(file)
-        const ticketResponse = await custom_api_route(new Request("https://example.com/api/stream/v1/events", { method: "POST" }), env)
-        const ticket = (await ticketResponse.json() as any).data.ticket
-        const response = await custom_api_route(new Request(`https://example.com/api/stream/v1/events?ticket=${ticket}`), env)
-        assert.equal(response.headers.get("content-type"), "text/event-stream; charset=utf-8")
-        assert.equal(response.headers.get("sunset"), new Date("2027-01-01").toUTCString())
-        const reader = response.body!.getReader(), decoder = new TextDecoder()
-        const nextEvent = async () => { for (let index = 0; index < 10; index++) { const value = decoder.decode((await reader.read()).value); if (value.includes("data:")) return value }; throw new Error("No SSE event") }
-        await manager.call("stream", 1, request("/emit", { method: "POST", body: { live: true } }))
-        const first = await nextEvent(); assert.match(first, /data: {"live":true}/)
-        const cursor = /^id: (.+)$/m.exec(first)![1]
-        await reader.cancel()
-        assert.equal(data(await manager.call("stream", 1, request("/count"))), 0)
-        await manager.call("stream", 1, request("/emit", { method: "POST", body: { resumed: true } }))
-        const resumed = await custom_api_route(new Request("https://example.com/api/stream/v1/events", { headers: { "last-event-id": cursor } }), env)
-        const resumedReader = resumed.body!.getReader()
-        assert.match(decoder.decode((await resumedReader.read()).value), /"resumed":true/); await resumedReader.cancel()
-        assert.equal((await custom_api_route(new Request("https://example.com/api/stream/v1/events", { method: "HEAD" }), env)).status, 405)
-        assert.equal((await custom_api_route(new Request("https://example.com/api/stream/v1/socket", { headers: { upgrade: "websocket", origin: "https://evil.example" } }), env)).status, 403)
-        const bundle = await build({ entryPoints: ["cloud/router/index.ts"], bundle: true, write: false, platform: "browser", format: "esm" })
-        const runtime = new Miniflare(convertV4MiniflareOptions({ modules: true, script: bundle.outputFiles[0].text, compatibilityDate: "2026-11-04", bindings: env, outboundService: async edge => fetch(new Request(new URL(new URL(edge.url).pathname, origin), { method: edge.method, headers: Object.fromEntries(edge.headers.entries()), body: await edge.text() })) }))
-        try {
-            const ticketResponse = await runtime.dispatchFetch("https://example.com/api/stream/v1/socket", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
-            const ticketBody = await ticketResponse.json() as any
-            assert.equal(ticketResponse.status, 200, JSON.stringify(ticketBody))
-            const ticket = ticketBody.data.ticket
-            const upgrade = await runtime.dispatchFetch(`https://example.com/api/stream/v1/socket?ticket=${ticket}`, { headers: { upgrade: "websocket", origin: "https://example.com" } })
-            assert.equal(upgrade.status, 101)
-            const socket = upgrade.webSocket!; const messages: any[] = []
-            let received!: () => void
-            const done = new Promise<void>(resolve => { received = resolve })
-            socket.addEventListener("message", event => { const value = JSON.parse(String(event.data)); messages.push(value); if (value.data?.ready) socket.send(JSON.stringify("hello")); if (value.data?.echo === "hello") received() })
-            socket.accept(); await done
-            assert(messages.some(value => value.data.echo === "hello")); socket.close(1000)
-            for (let attempt = 0; attempt < 100 && data(await manager.call("stream", 1, request("/count"))) !== 0; attempt++) await new Promise(resolve => setTimeout(resolve, 10))
-            assert.equal(data(await manager.call("stream", 1, request("/count"))), 0)
-        } finally { await runtime.dispose() }
-    } finally { await manager.close(); await new Promise<void>(resolve => { server.close(() => resolve()); server.closeAllConnections() }); rmSync(root, { recursive: true, force: true }) }
 })

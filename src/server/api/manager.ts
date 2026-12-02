@@ -20,7 +20,9 @@ export class Api_Manager {
     readonly control: DatabaseSync
     readonly directory: string
     readonly entry: string
-    constructor(directory: string, entry: string) {
+    private environment: NodeJS.ProcessEnv
+    constructor(directory: string, entry: string, environment: NodeJS.ProcessEnv = {}) {
+        this.environment = environment
         this.directory = directory; this.entry = entry
         mkdirSync(join(directory, "releases"), { recursive: true, mode: 0o700 })
         const lock = join(directory, "supervisor.sqlite")
@@ -64,7 +66,7 @@ export class Api_Manager {
             const attempt = (this.attempts.get(key) ?? 0) + 1; this.attempts.set(key, attempt)
             this.audit("exit", { key, retry: attempt })
             this.retries.set(key, setTimeout(() => { this.retries.delete(key); void this.serial(() => this.restore_one(key)).catch(() => {}) }, Math.min(30000, 200 * 2 ** Math.min(attempt, 8))))
-        }, text => this.audit("script_log", { source, text }))
+        }, text => this.audit("script_log", { source, text }), this.environment)
         this.children.add(child)
         return child
     }

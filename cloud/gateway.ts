@@ -1,6 +1,6 @@
 /* Versioned custom API routing only. The personal server remains authoritative for access, tokens, limits and schemas. */
 import type { worker_env, worker_context } from "./router/index.ts"
-import { read_session, valid_csrf } from "./api/auth.ts"
+import { auth_hash, session_token, read_session, valid_csrf } from "./api/auth.ts"
 import { api_error, sign_origin } from "./security/headers.ts"
 import { add_access_headers } from "./repo/front.ts"
 import { api_header, api_limit, api_transport_limit, api_methods, type Api_Call, type Api_Manifest, type Api_Result } from "../shared/api/types.ts"
@@ -73,15 +73,7 @@ export async function custom_api_route(request: Request, env: worker_env, upstre
         const result = await response.json() as Api_Result
         if (result.stream && result.status === 200) {
             if (result.stream.transport !== declared.transport || !/^[A-Za-z0-9_-]{43}$/.test(result.stream.id) || !/^[a-f0-9]{24}:\d{1,16}$/.test(result.stream.cursor)) throw new Error("Invalid stream descriptor")
-            return live_response(request, call, result.stream, async next => {
-                const response = await origin_call(env, `/custom-api/${target.id}/v${target.version}`, next, upstream)
-                if (response.status !== 200) throw new Error("Stream origin unavailable")
-                return await response.json() as Api_Result
-            }, async () => {
-                if (!call.actor.owner) return true
-                const current = await read_session(request, env)
-                return !!current && current.role === "owner" && !current.passkey_pending && current.subject === call.actor.subject
-            }, result.headers, task => context?.waitUntil(task))
+            return live_response(request, env, target.id, target.version, result.stream, call.actor.owner ? { session: await auth_hash(session_token(request)), subject: call.actor.subject! } : undefined, result.headers, task => context?.waitUntil(task))
         }
         if (!Number.isInteger(result.status) || result.status < 200 || result.status > 599 || JSON.stringify(result.body).length > api_limit) throw new Error("Invalid API response envelope")
         const output = new Headers({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "content-security-policy": "sandbox; default-src 'none'; frame-ancestors 'none'", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" })

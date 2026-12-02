@@ -11,6 +11,7 @@ import { render_server_page, server_page_path } from "../render/page.ts"
 import { local_request } from "./local.ts"
 export { Realtime_Hub } from "../room/room.ts"
 export { Server_Hub } from "../hub/hub.ts"
+export { Api_Live } from "../gateway/relay.ts"
 
 type object_result = {
     body?: ReadableStream<Uint8Array>
@@ -28,6 +29,7 @@ export type worker_env = Work_Env & Server_Env & {
     NODE_ORIGINS?: string
     PERSONAL_ORIGIN?: string
     ORIGIN_HMAC_SECRET?: string
+    API_LIVE?: { idFromName(name: string): unknown, get(id: unknown): { fetch(request: Request): Promise<Response> } }
     ACCESS_CLIENT_ID?: string
     ACCESS_CLIENT_SECRET?: string
     LOCAL_HOSTS?: string
