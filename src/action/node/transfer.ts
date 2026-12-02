@@ -1,5 +1,5 @@
 /* Transfer regular provisioning artifacts through SFTP, without spawning SSH or copying private settings. */
-import ssh2 from "ssh2"
+import ssh2 from "./ssh_client.ts"
 import { createReadStream, existsSync, lstatSync, readFileSync } from "node:fs"
 import { pipeline } from "node:stream/promises"
 import { homedir } from "node:os"
