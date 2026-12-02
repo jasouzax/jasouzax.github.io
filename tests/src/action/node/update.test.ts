@@ -45,6 +45,33 @@ test("script update fast-forwards real Git, builds before restarting, and preser
         assert(!existsSync(join(f.local,".git/jazu-update.lock")))
     } finally {f.close()}
 })
+for (const init of ["systemd","openrc","runit"] as const) test(`${init} updates keep an authored site separate from its source checkout`,async()=>{
+    const f=fixture(),site=join(f.root,"authored"),calls:string[][]=[];let active=true
+    mkdirSync(join(site,".server"),{recursive:true});mkdirSync(join(site,"content"));writeFileSync(join(site,"content","page.md"),"authored content")
+    writeFileSync(join(site,"config.json"),JSON.stringify({servers:[],title:"authored site"}))
+    const node={...f.node,deployment:{...f.node.deployment!,init,site_directory:site.replace(/^[A-Za-z]:/,"").replace(/\\/g,"/")}}
+    const run:Command=async(file,args,cwd)=>{
+        calls.push([file,...args])
+        if(file==="git")return command(file,args,cwd)
+        if(file==="npm"||file==="node")return ""
+        const command_args=file==="sudo"?args.slice(1):[file,...args]
+        if(command_args.includes("show"))return "loaded"
+        if(command_args.includes("is-active"))return active?"active":"inactive"
+        if(command_args.includes("status")){if(!active)throw Error("inactive");return init==="runit"?"run: fixture":"started"}
+        if(command_args.includes("stop")||command_args.includes("down"))active=false
+        if(command_args.includes("restart"))active=true
+        return ""
+    }
+    try {
+        const result=await manage_node({node,operation:"update"},run,{directory:f.local,minimum_mib:0,wait:async()=>{}})
+        assert(result.active);assert.equal(result.commit,f.after)
+        assert.equal(JSON.parse(readFileSync(join(site,".server/node-site.json"),"utf8")).title,"authored site")
+        assert.equal(readFileSync(join(site,"content/page.md"),"utf8"),"authored content")
+        assert(!calls.some(call=>call[0]==="docker"))
+        assert(calls.some(call=>call[0]==="node"&&call.includes("make")&&call.includes(join(site,".server/node-site.json"))))
+        assert.equal(f.git(f.local,"status","--porcelain","--untracked-files=no"),"")
+    } finally {f.close()}
+})
 test("a failed build restores the previous commit, dependencies and service", async() => {
     const f=fixture(),h=runner(f,true)
     try {
@@ -110,6 +137,22 @@ test("container bootstrap creates a real Git checkout, preserves state and keeps
         assert.equal(readFileSync(join(site,"build/status.wasms.md"),"utf8"),"tracked program status")
         assert.equal(readFileSync(join(site,"build/busybox/busybox.wasm"),"utf8"),"packaged program")
         assert.equal(lstatSync(join(site,"build/busybox")).isSymbolicLink(),true)
+    }finally{f.close()}
+})
+test("new container bootstrap keeps authored content and state separate from its clean source checkout",()=>{
+    const f=fixture(),code=join(f.root,"code"),site=join(f.root,"authored"),modules=join(f.root,"modules"),programs=join(f.root,"programs"),config=join(f.root,"node-site.json")
+    try{
+        const bundle=join(f.root,"source.bundle");f.git(f.origin,"bundle","create",bundle,"refs/heads/master")
+        mkdirSync(modules);mkdirSync(programs);mkdirSync(join(site,".server"),{recursive:true});writeFileSync(join(site,".server/keep"),"persistent")
+        writeFileSync(config,JSON.stringify({title:"Authored site",servers:[]}))
+        const node:Node_Config={id:"home",roles:["api"],deployment:{method:"container",directory:"/opt/jazu/nodes/home/code",site_directory:"/opt/jazu/nodes/home/site",branch:"master",container:"jazu-home"}}
+        execFileSync(process.execPath,["--input-type=module","-e",bootstrap_program(node,"https://example.invalid/source.git",{root:code,site,config,bundle,checkout:join(f.root,"clone"),programs,modules})],{stdio:"pipe"})
+        assert.equal(JSON.parse(readFileSync(join(site,".server/node-site.json"),"utf8")).title,"Authored site")
+        assert.equal(readFileSync(join(site,".server/keep"),"utf8"),"persistent")
+        assert.equal(f.git(code,"status","--porcelain","--untracked-files=no"),"")
+        const args=container_args(node,"jazu:synthetic")
+        assert(args.includes("type=volume,src=jazu-home-state,dst=/site/site/.server"));assert.equal(args[args.indexOf("--workdir")+1],"/site/site")
+        assert(args.includes("--config=/site/site/.server/node-site.json"))
     }finally{f.close()}
 })
 function container_fixture(f:ReturnType<typeof fixture>,failure:"build"|"health"|undefined){

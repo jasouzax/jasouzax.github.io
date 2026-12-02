@@ -17,7 +17,7 @@ COPY cloud/ ./cloud/
 COPY extension/ ./extension/
 COPY build/ ./build/
 ARG JAZU_INFRA_REVISION
-RUN node -e 'const fs=require("node:fs"),p=JSON.parse(fs.readFileSync("package.json")),revision=Number(process.env.JAZU_INFRA_REVISION||p.jazu_build?.infra_revision);if(!Number.isSafeInteger(revision)||revision<=0)throw Error("Pass the public cloud commit timestamp as JAZU_INFRA_REVISION");p.jazu_build={infra_revision:revision};fs.writeFileSync("package.json",JSON.stringify(p))'
+RUN node -e 'const fs=require("node:fs"),p=JSON.parse(fs.readFileSync("package.json")),revision=Number(process.env.JAZU_INFRA_REVISION||p.jazu_build?.infra_revision);if(!Number.isSafeInteger(revision)||revision<=0)throw Error("Pass the public cloud commit timestamp as JAZU_INFRA_REVISION");p.jazu_build={...p.jazu_build,infra_revision:revision};fs.writeFileSync("package.json",JSON.stringify(p))'
 RUN node --import tsx --input-type=module -e 'import {native_build} from "./src/action/build/native.ts";import {renameSync} from "node:fs";const application=await native_build("/tmp/native");renameSync(application,"/application")'
 RUN node src/tools/container/layers.ts /application /layers
 

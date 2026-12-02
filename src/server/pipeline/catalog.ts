@@ -4,7 +4,7 @@ import type { Server_Config } from "../config/repositories.ts"
 import { load_project_declarations } from "../../../shared/content/catalog.ts"
 export { load_project_declarations } from "../../../shared/content/catalog.ts"
 
-export function apply_project_catalog(config: Server_Config, catalog_dir = config.site.dir): void {
+export function apply_project_catalog(config: Server_Config, catalog_dir = config.catalog_dir??config.site.dir): void {
     const declarations = load_project_declarations(catalog_dir)
     config.catalog = declarations.size > 0
     for (const [id, declaration] of declarations) {

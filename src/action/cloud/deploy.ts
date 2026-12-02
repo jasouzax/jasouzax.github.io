@@ -6,7 +6,7 @@ import type { build_result } from "../../../engine/build/build.ts"
 import { stage_pages, wrangler_pages_deploy } from "./publish.ts"
 import type { Asset_Upload } from "./publish.ts"
 import { clone_origins, project_declarations } from "../../../shared/content/pipeline.ts"
-import { role_origin } from "../../../shared/nodes.ts"
+import { role_origin,node_listener_port } from "../../../shared/nodes.ts"
 import { fileURLToPath } from "node:url"
 import type { Deployment_Decision } from "./revision.ts"
 import { persist_cloud_outputs } from "./outputs.ts"
@@ -35,7 +35,7 @@ export async function prepare_deploy(root: string, out: string, result: build_re
         worker_bundle,
         migration_runner: [process.execPath],
         work_owner_email: result.model.config.owner.email,
-        nodes: Object.fromEntries(result.model.config.servers.filter(node => node.roles.some(role => ["repo", "api", "pipeline"].includes(role))).map(node => [node.id, { port: 8788 + Math.min(...node.roles.filter(role => ["repo", "api", "pipeline"].includes(role)).map(name => roles.findIndex(role => role.name === name))) }])),
+        nodes: Object.fromEntries(result.model.config.servers.filter(node => node.roles.some(role => ["repo", "api", "pipeline"].includes(role))).map(node => [node.id, { port:node_listener_port(node) }])),
         manage_access_service_token: process.env.ACCESS_TOKEN_MANAGED === "true" || !(process.env.ACCESS_CLIENT_ID || process.env.TF_VAR_access_client_id),
         large_assets: uploads.map(upload => ({ key: upload.key, file: upload.file, content_type: upload.content_type })),
     }, null, 2))

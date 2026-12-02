@@ -122,6 +122,6 @@ export async function run_job_process(config: Server_Config, job: Job, record: R
         const capabilities = JSON.parse(await worker(dir, "capabilities", {}, child_environment(config), log, runtime?.signal))
         if (capabilities.branch_pipelines !== true) throw new Error("Engine worker lacks branch pipeline support; merge the staging feature into this branch before deploying it")
     }
-    await worker(dir, "run", { config, job, record, catalog_dir: runtime ? config.site.dir : dir }, env, log, runtime?.signal)
+    await worker(dir, "run", { config, job, record, catalog_dir: config.catalog_dir??(runtime ? config.site.dir : dir) }, env, log, runtime?.signal)
     Object.assign(record, JSON.parse(readFileSync(join(config.state_dir, "runs", `${job.id}.json`), "utf8")))
 }

@@ -9,6 +9,7 @@ import { promisify } from "node:util"
 import { createServer } from "node:http"
 import { once } from "node:events"
 import { createHash } from "node:crypto"
+import { node_health } from "../../../../src/action/node/health.ts"
 
 test("one node serves the LAN while its cloud is unavailable and starts its roles in one process", async () => {
     const root = mkdtempSync(join(tmpdir(), "jazu-node-lan-")), entry = new URL("../../../../src/action/node.ts", import.meta.url).href
@@ -59,4 +60,19 @@ test("an API registration conflict aborts node startup with its holder before op
         await assert.rejects(promisify(execFile)(process.execPath, ["--import", new URL("../../../../node_modules/tsx/dist/loader.mjs", import.meta.url).href, "--input-type=module", "-e", program], { cwd: root, timeout: 15000, windowsHide: true, env: { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT, USERPROFILE: process.env.USERPROFILE, HOME: process.env.HOME, JAZU_NODE_ID: "personal", JAZU_ORIGIN: `http://127.0.0.1:${(registry.address() as any).port}`, SERVER_AGENT_SECRET: "a".repeat(40), ORIGIN_HMAC_SECRET: "b".repeat(40) } }), (error: any) => error.code === 1 && /counter.*other/.test(error.stderr))
         assert.equal(upgrades, 0)
     } finally { registry.close(); registry.closeAllConnections(); rmSync(root, { recursive: true, force: true }) }
+})
+test("a provisioned headless node exposes only signed management health on its allocated listener",{timeout:20000},async()=>{
+    const root=mkdtempSync(join(tmpdir(),"jazu-node-control-")),reservation=createServer()
+    reservation.listen(0,"127.0.0.1");await once(reservation,"listening");const port=(reservation.address() as {port:number}).port;await new Promise<void>(resolve=>reservation.close(()=>resolve()))
+    writeFileSync(join(root,"config.json"),JSON.stringify({servers:[{id:"personal",roles:[]}]}))
+    const entry=new URL("../../../../src/action/node.ts",import.meta.url).href,loader=new URL("../../../../node_modules/tsx/dist/loader.mjs",import.meta.url).href
+    const program=`import {node_command} from ${JSON.stringify(entry)};await node_command(${JSON.stringify(root)},{},[],()=>console.log('NODE_READY'));`
+    const child=spawn(process.execPath,["--import",loader,"--input-type=module","-e",program],{cwd:root,env:{PATH:process.env.PATH,SYSTEMROOT:process.env.SYSTEMROOT,USERPROFILE:process.env.USERPROFILE,HOME:process.env.HOME,JAZU_NODE_ID:"personal",JAZU_HTTP_PORT:String(port),JAZU_ORIGIN:"http://127.0.0.1:9",SERVER_AGENT_SECRET:"a".repeat(40),ORIGIN_HMAC_SECRET:"b".repeat(40)},stdio:["ignore","pipe","pipe"],windowsHide:true})
+    let output="";child.stdout.on("data",bytes=>{output+=bytes.toString()});child.stderr.on("data",bytes=>{output+=bytes.toString()})
+    try{
+        const start=Date.now();while(!output.includes("NODE_READY")){if(child.exitCode!==null||Date.now()-start>15000)throw Error(output||"control listener startup timed out");await new Promise(resolve=>setTimeout(resolve,25))}
+        const url=`http://127.0.0.1:${port}/health`,node={id:"personal",roles:[]}
+        assert(await node_health(node,url,"b".repeat(40)));assert(!await node_health({...node,roles:["repo"]},url,"b".repeat(40)));assert(!await node_health(node,url,"b".repeat(40),{commit:"wrong"}))
+        const anonymous=await fetch(url);assert.notEqual(anonymous.status,200);await anonymous.body?.cancel()
+    }finally{if(child.exitCode===null&&child.signalCode===null){const exited=once(child,"exit").catch(()=>{});child.kill();await exited}rmSync(root,{recursive:true,force:true})}
 })

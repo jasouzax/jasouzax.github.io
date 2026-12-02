@@ -1,7 +1,8 @@
 /* Only the digest is persisted/deployed; the one-time plaintext code is returned to the terminal after success. */
 import { randomBytes, createHash } from "node:crypto"
 import { appendFileSync, closeSync, existsSync, openSync, unlinkSync } from "node:fs"
-export function owner_bootstrap(env: NodeJS.ProcessEnv): { code?: string, hash?: string } {
+export function owner_bootstrap(env: NodeJS.ProcessEnv,existing=false): { code?: string, hash?: string } {
+    if(existing)return {}
     if (env.GOOGLE_ADMIN_SUB || env.TF_VAR_google_admin_sub || env.OWNER_CLAIM_HASH || env.TF_VAR_owner_claim_hash) return {}
     const code = randomBytes(32).toString("base64url"), hash = createHash("sha256").update(code).digest("hex")
     env.OWNER_CLAIM_HASH = hash

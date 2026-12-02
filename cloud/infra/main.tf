@@ -91,6 +91,7 @@ resource "cloudflare_workers_script" "router" {
   migrations = var.object_migrations
 
   bindings = concat(local.plain_bindings, local.resource_bindings, local.secret_bindings)
+  keep_bindings = ["secret_text"]
 }
 
 resource "cloudflare_workers_script_subdomain" "router" {

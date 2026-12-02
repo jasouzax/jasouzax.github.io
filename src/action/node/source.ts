@@ -45,8 +45,8 @@ try{
 run('tar',['-xf',archive,'--no-same-owner','--no-same-permissions','-C',unpacked],{stdio:'pipe'});
 for(const name of [...roots,...files])apply(path.join(unpacked,name),path.join(app,name));
 const pkg=JSON.parse(fs.readFileSync(path.join(app,'package.json'),'utf8'));
-fs.writeFileSync(path.join(app,'package.json'),JSON.stringify({name:'jazu',version:pkg.version,private:true,type:'module',main:'src/cli/bootstrap.cjs',dependencies:pkg.dependencies,optionalDependencies:pkg.optionalDependencies,jazu_build:{infra_revision:REVISION}}));
-const build=JSON.parse(fs.readFileSync(metadata,'utf8'));build.version=pkg.version;build.infra_revision=REVISION;fs.writeFileSync(metadata,JSON.stringify(build));
+fs.writeFileSync(path.join(app,'package.json'),JSON.stringify({name:'jazu',version:pkg.version,private:true,type:'module',main:'src/cli/bootstrap.cjs',dependencies:pkg.dependencies,optionalDependencies:pkg.optionalDependencies,jazu_build:{...pkg.jazu_build,infra_revision:REVISION}}));
+const build=JSON.parse(fs.readFileSync(metadata,'utf8'));build.version=pkg.version;build.infra_revision=REVISION;if(pkg.jazu_build?.source)build.source=pkg.jazu_build.source;else delete build.source;fs.writeFileSync(metadata,JSON.stringify(build));
 console.log(JSON.stringify({changed,removed}));
 }finally{fs.rmSync(unpacked,{recursive:true,force:true});fs.rmSync(archive,{force:true})}
 `.replace("APP", () => JSON.stringify(app)).replace("ARCHIVE", () => JSON.stringify(archive)).replace("METADATA", () => JSON.stringify(metadata)).replace("ROOTS", () => JSON.stringify(source_roots)).replace("FILES", () => JSON.stringify(source_files)).replaceAll("REVISION", revision)

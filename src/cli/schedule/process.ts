@@ -4,9 +4,10 @@ import { fileURLToPath } from "node:url"
 import { StringDecoder } from "node:string_decoder"
 import { mkdirSync, openSync, closeSync } from "node:fs"
 import { join } from "node:path"
-import { action_environment, type Loaded_Config } from "../config.ts"
+import { action_environment, refresh_private_config, type Loaded_Config } from "../config.ts"
 import type { Invocation } from "../parse.ts"
 import type { Process_Node, Running_Process, Ready_Info, Launcher } from "../schedule.ts"
+import { node_launch } from "../../action/node/request.ts"
 
 export function prefixed_output(label: string, write: (value: string) => void): { data: (bytes: Buffer) => void, end: () => void } {
     const decoder = new StringDecoder("utf8")
@@ -20,8 +21,15 @@ export async function stop_tree(pid: number): Promise<void> {
 }
 export function process_launcher(invocation: Invocation, loaded: Loaded_Config): Launcher {
     const inherited = { ...process.env }
+    const new_connections = new Map<string, string>()
     return (node: Process_Node, ready: Map<number, Ready_Info>): Running_Process => {
-        const environment = action_environment(node.request.action, loaded, invocation.env, inherited)
+        const launch = node_launch(node, invocation)
+        const environment = action_environment(node.request.action, refresh_private_config(node.request.action, loaded), invocation.env, inherited)
+        if (node.request.action === "node" && node.target) {
+            if (launch.connection) { environment.JAZU_NODE_CONNECT_TARGET = launch.connection; new_connections.set(node.target, launch.connection) }
+            const connection = new_connections.get(node.target)
+            if (connection) environment[`SERVER_SSH_${node.target.toUpperCase().replace(/-/g, "_")}`] = connection
+        }
         const source_entry = fileURLToPath(new URL("../../main.ts", import.meta.url))
         const compiled = Boolean(process.versions.electron)
         if (compiled) environment.ELECTRON_RUN_AS_NODE = "1"
@@ -45,7 +53,7 @@ export function process_launcher(invocation: Invocation, loaded: Loaded_Config):
             resolve(code ?? 1)
         }) })
         const serve = node.needs.map(edge => ready.get(edge.id)).find(info => info?.url)
-        child.send({ node, invocation: { ...invocation, env: {} }, loaded: { ...loaded, private_values: {} }, serve_url: serve?.url, fingerprint: serve?.fingerprint }, error => { if (error) void stop_tree(child.pid!) })
+        child.send({ ...launch.payload, loaded: { ...loaded, private_values: {} }, serve_url: serve?.url, fingerprint: serve?.fingerprint }, error => { if (error) void stop_tree(child.pid!) })
         return { ready: ready_promise, done, stop: () => child.pid ? stop_tree(child.pid) : Promise.resolve(), detach() { if (child.connected) child.disconnect(); child.unref() } }
     }
 }

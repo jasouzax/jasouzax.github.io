@@ -14,6 +14,7 @@ test("bootstrap returns a one-time code and deploys only its digest without rota
     assert(!JSON.stringify(env).includes(result.code!))
     assert.deepEqual(owner_bootstrap(env), {})
     assert.deepEqual(owner_bootstrap({ GOOGLE_ADMIN_SUB: "immutable-subject" }), {})
+    const existing:NodeJS.ProcessEnv={};assert.deepEqual(owner_bootstrap(existing,true),{});assert.deepEqual(existing,{})
 })
 test("an explicit no-action subject override schedules a forced cloud reset and preserves unrelated private data", () => {
     const invocation = resolve_invocation(["--GOOGLE_ADMIN_SUB=synthetic-new-subject", "--plan"])

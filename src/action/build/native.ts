@@ -5,15 +5,17 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSyn
 import { basename, dirname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { infra_revision } from "../cloud/revision.ts"
+import { source_metadata } from "../node/source_metadata.ts"
 
 const source_root = fileURLToPath(new URL("../../../", import.meta.url))
-const forbidden = (name: string) => name === ".env" || name.startsWith(".env.") || name.startsWith(".dev.vars") || name === ".npmrc" || name.endsWith(".onion") || name === "server.json" || name.includes(".tfvars") || /(?:\.tfstate(?:\..*)?|\.tfplan)$/.test(name)
+const forbidden = (input: string) => {const name=input.toLowerCase();return name === ".env" || name.startsWith(".env.") || name.startsWith(".dev.vars") || name === ".npmrc" || name.endsWith(".onion") || name === "server.json" || name.includes(".tfvars") || /(?:\.tfstate(?:\..*)?|\.tfplan)$/.test(name)}
 function inside(root: string, file: string): boolean { const path = relative(root, file); return !path.startsWith(`..${sep}`) && path !== ".." && !path.startsWith(sep) && !/^[A-Za-z]:/.test(path) }
 function copy_tree(source: string, destination: string, boundary: string, modules = false, parents = new Set<string>()): void {
     const name = basename(source)
     if (forbidden(name) || [".git", ".cache", ".terraform"].includes(name) || !modules && ["node_modules", "dist", "tests", "test", "user_data", "workspace", "home"].includes(name)) return
     const target = realpathSync(source)
     if (!inside(boundary, target)) throw new Error("Application input symlink escapes its runtime root")
+    if(relative(boundary,target).split(/[\\/]/).some(part=>forbidden(part)||[".git",".cache",".terraform"].includes(part.toLowerCase())||!modules&&["user_data","workspace","home"].includes(part.toLowerCase())))throw Error("Application input symlink resolves to private runtime data")
     const stat = lstatSync(target)
     if (stat.isDirectory()) {
         if (parents.has(target)) throw new Error("Application input contains a symlink cycle")
@@ -40,7 +42,7 @@ export function stage_application(source: string, stage: string, revision: numbe
     copyFileSync(join(source, "tsconfig.json"), join(stage, "tsconfig.json"))
     for (const name of ["package-lock.json", "Dockerfile", ".dockerignore"]) if (existsSync(join(source, name))) copyFileSync(join(source, name), join(stage, name))
     const manifest = JSON.parse(readFileSync(join(source, "package.json"), "utf8"))
-    writeFileSync(join(stage, "package.json"), JSON.stringify({ name: "jazu", version: manifest.version, private: true, type: "module", main: "src/cli/bootstrap.cjs", dependencies: manifest.dependencies, optionalDependencies: manifest.optionalDependencies, jazu_build: { infra_revision: revision } }, null, 2))
+    writeFileSync(join(stage, "package.json"), JSON.stringify({ name: "jazu", version: manifest.version, private: true, type: "module", main: "src/cli/bootstrap.cjs", dependencies: manifest.dependencies, optionalDependencies: manifest.optionalDependencies, jazu_build: { infra_revision: revision, ...(source_metadata(source)?{source:source_metadata(source)}:{}) } }, null, 2))
 }
 export function compile_program(source: string, input: string, output: string, compiler?: string, flags: string[] = []): void {
     const local = join(source, ".cache/toolchain")
@@ -66,7 +68,7 @@ export async function native_build(root: string, options: { source?: string, com
     if (!inside(realpathSync(work), realpathSync(applications[0])) || !inside(realpathSync(work), resolve(destination))) throw new Error("Packaged application move escapes its build directory")
     renameSync(applications[0], destination)
     compile_launcher(source, join(artifact, process.platform === "win32" ? "jazu.exe" : "jazu"), options.compiler)
-    writeFileSync(join(artifact, "BUILD.json"), JSON.stringify({ version: manifest.version, platform: process.platform, arch: process.arch, infra_revision: infra_revision(source) }, null, 2))
+    writeFileSync(join(artifact, "BUILD.json"), JSON.stringify({ version: manifest.version, platform: process.platform, arch: process.arch, infra_revision: infra_revision(source), ...(source_metadata(source)?{source:source_metadata(source)}:{}) }, null, 2))
     console.log(`Native application ready: ${artifact}`)
     return artifact
 }

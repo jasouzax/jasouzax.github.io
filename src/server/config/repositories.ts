@@ -40,6 +40,7 @@ export type Server_Config = {
     work_state_dir?: string
     root_config?: Server_Config
     catalog?: boolean
+    catalog_dir?: string
 }
 
 const id_pattern = { test: valid_subdomain_id }
@@ -106,6 +107,7 @@ export function load_server_config(file: string, legacy: Record<string, string> 
     if (!id_pattern.test(site.project)) throw new Error("site.project must be a lowercase project id")
     if (!branch_pattern.test(site.branch) || site.branch.includes("..")) throw new Error("site.branch is not a safe branch name")
     if (site.checkout_branch !== undefined && (!branch_pattern.test(site.checkout_branch) || site.checkout_branch.includes(".."))) throw new Error("site.checkout_branch is not a safe branch name")
+    if(raw.catalog_dir!==undefined&&(typeof raw.catalog_dir!=="string"||!raw.catalog_dir||/[\x00-\x1f]/.test(raw.catalog_dir)))throw Error("catalog_dir must be a nonempty directory path")
     const config: Server_Config = {
         file: path,
         repos_dir: absolute(base, raw.repos_dir, "repos"),
@@ -113,6 +115,7 @@ export function load_server_config(file: string, legacy: Record<string, string> 
         site: { project: site.project, branch: site.branch, dir: absolute(base, site.dir, "."), checkout_branch: site.checkout_branch ?? site.branch },
         projects: {},
         collaborators: {},
+        ...(raw.catalog_dir?{catalog_dir:absolute(base,raw.catalog_dir,".")}:{})
     }
     if (raw.upstream && raw.upstream.enabled !== false) {
         const remote = raw.upstream.remote

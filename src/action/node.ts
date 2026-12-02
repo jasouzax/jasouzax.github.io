@@ -1,5 +1,6 @@
 /* Select local node roles without importing Electron; only browser relaunches the common entry in Electron. */
 import { hostname } from "node:os"
+import { validate_source_metadata } from "./node/source_metadata.ts"
 import { once } from "node:events"
 import { spawn, execFileSync } from "node:child_process"
 import { createRequire } from "node:module"
@@ -8,20 +9,20 @@ import { load_config } from "../../shared/config.ts"
 import { roles, select_roles } from "../server/role.ts"
 import type { flags } from "../cli/config.ts"
 import { electron_command } from "../cli/electron.ts"
-import { readFileSync, writeFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 
 export async function node_command(root: string, flags: flags, requested: string[], ready: () => void = () => {}): Promise<void> {
     const config = await load_config(root, { file: flags.config_file ? String(flags.config_file) : undefined, overrides: flags.config_overrides ? JSON.parse(String(flags.config_overrides)) : undefined })
-    if (requested.some(name => ["new", "disable"].includes(name))) throw new Error("Node provisioning and disabling are not implemented; configure an existing installation's deployment to update it")
+    if (requested.includes("new")) return (await import("./node/new.ts")).new_command(root,flags,config)
+    if (requested.includes("disable")) throw new Error("Node disabling is awaiting its component implementation")
     if (flags.node_selected || requested.some(name => ["go", "update"].includes(name))) {
         const roles = requested.filter(name => !["go", "update"].includes(name))
         if (roles.length && !flags.config_file) throw new Error("Role editing requires an authored config.json file")
         const { manage_command } = await import("./node/manage.ts")
         const status = await manage_command(config.servers, flags.node_selected ? String(flags.node_target) : process.env.JAZU_NODE_ID, requested.includes("update") || roles.length ? "update" : "status", Boolean(flags.node_selected), roles)
         if (roles.length) {
-            const file = String(flags.config_file), source = JSON.parse(readFileSync(file, "utf8"))
-            source.servers.find((node: {id: string}) => node.id === status.id).roles = status.roles
-            writeFileSync(file, JSON.stringify(source, null, 2) + "\n")
+            const node=await(await import("./node/catalog.ts")).persist_node_roles(String(flags.config_file),status.id,status.roles)
+            await(await import("./node/enroll.ts")).enroll_node_cloud(root,flags,node)
         }
         console.log(JSON.stringify(status, null, 2)); return
     }
@@ -33,12 +34,12 @@ export async function node_command(root: string, flags: flags, requested: string
     let browser: ReturnType<typeof spawn> | undefined
     const descriptor = config.servers.find(node => node.id === id)
     let commit = "unknown"
-    try { commit = execFileSync("git", ["rev-parse", "HEAD"], {cwd: root, encoding:"utf8", stdio:["ignore","pipe","ignore"]}).trim() } catch {}
+    try { commit = execFileSync("git", ["rev-parse", "HEAD"], {cwd: fileURLToPath(new URL("../../", import.meta.url)), encoding:"utf8", stdio:["ignore","pipe","ignore"]}).trim() } catch { try { const metadata=JSON.parse(readFileSync(new URL("../../package.json",import.meta.url),"utf8")).jazu_build?.source;validate_source_metadata(metadata);commit=metadata.commit } catch {} }
     const health = { id, commit, roles: selected, ready: false }, mark_ready = () => { health.ready = true; ready() }
     try {
         const http_roles = selected.filter(name => ["repo", "api", "pipeline"].includes(name))
-        if (http_roles.length) {
-            const port = 8788 + Math.min(...http_roles.map(name => roles.findIndex(role => role.name === name)))
+        if (http_roles.length||process.env.JAZU_HTTP_PORT) {
+            const port = Number(process.env.JAZU_HTTP_PORT??8788 + Math.min(...http_roles.map(name => roles.findIndex(role => role.name === name))))
             server = (await import("../server/main.ts")).start_listener(root, { ...flags, port: flags.port ?? String(port), ...(descriptor?.deployment || process.env.JAZU_ENGINE_BRANCH ? { engine_branch: descriptor?.deployment?.branch ?? process.env.JAZU_ENGINE_BRANCH! } : {}) }, http_roles, health, environment)
             await Promise.all([server.listening ? Promise.resolve() : once(server, "listening"), server.api_ready])
         }

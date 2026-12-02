@@ -4,9 +4,7 @@ import { join } from "node:path"
 import { once } from "node:events"
 import { output_directory } from "../../shared/paths.ts"
 import { load_config } from "../../shared/config.ts"
-import { run_build, show } from "./make.ts"
 import { serve } from "./serve/http.ts"
-import { cloud_serve } from "./serve/cloud.ts"
 import type { flags } from "../cli/config.ts"
 import { randomBytes } from "node:crypto"
 import { serve_tls } from "./serve/tls.ts"
@@ -19,14 +17,14 @@ export async function serve_command(root: string, flags: flags): Promise<Serve_H
     const host = String(flags.host ?? config.serve.host), port = Number(flags.port ?? config.serve.port), static_only = flags.static ?? config.serve.static
     if (!Number.isInteger(port) || port < 0 || port > 65535 || !/^[a-zA-Z\d.:-]+$/.test(host)) throw new Error("Invalid serve host or port")
     const out = output_directory(root, String(flags.out ?? "dist"))
-    if (!existsSync(join(out, ".jazu_output.json"))) show(await run_build(root, flags, false))
+    if (!existsSync(join(out, ".jazu_output.json"))) { const {run_build,show}=await import("./make.ts");show(await run_build(root,flags,false)) }
     const certificate = flags.cert ?? config.serve.cert, key = flags.key ?? config.serve.key
     const onion = typeof flags.tor === "string" ? flags.tor : config.serve.onion
     const tls = !static_only || certificate || key || flags.https ? await serve_tls(root, host, certificate ? String(certificate) : undefined, key ? String(key) : undefined, onion) : undefined
     const proxy_token = tls ? randomBytes(32).toString("hex") : undefined
     const backend_host = tls ? "127.0.0.1" : host, backend_port = tls ? 0 : port
     let backend: Serve_Handle
-    if (!static_only) backend = await cloud_serve(root, out, config, backend_host, backend_port, { proxy_token, onion, browser: true })
+    if (!static_only) backend = await (await import("./serve/cloud.ts")).cloud_serve(root, out, config, backend_host, backend_port, { proxy_token, onion, browser: true })
     else {
         const server = serve(out, backend_port, backend_host)
         if (!server.listening) await once(server, "listening")

@@ -28,6 +28,11 @@ export async function load_cli_config(invocation: Invocation, root = process.cwd
     return { root, config_file, env_file, settings, private_values, overrides: invocation.config }
 }
 const system_variables = new Set(["PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMDATA", "USER", "USERNAME", "LOGNAME", "SHELL", "DISPLAY", "JAZU_VIRTUAL_DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "DBUS_SESSION_BUS_ADDRESS", "LANG", "TZ", "TERM", "COLORTERM", "CI", "NODE_ENV", "NO_COLOR", "FORCE_COLOR", "NPM_EXECPATH", "NPM_NODE_EXECPATH", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "SSL_CERT_FILE", "SSL_CERT_DIR"])
+export function refresh_private_config(action: string, loaded: Loaded_Config): Loaded_Config {
+    if (!action_def(action).env.length || !loaded.env_file) return loaded
+    const parsed = parseEnv(readFileSync(loaded.env_file, "utf8"))
+    return { ...loaded, private_values: Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === "string")) }
+}
 export function action_environment(action: string, loaded: Loaded_Config, overrides: Record<string, string> = {}, inherited: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
     const allowed = action_def(action).env
     const declared = (key: string): boolean => allowed.some(name => name.endsWith("*") ? key.startsWith(name.slice(0, -1)) : key === name)
