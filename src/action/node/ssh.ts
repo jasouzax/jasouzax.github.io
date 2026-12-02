@@ -8,11 +8,17 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto"
 
 export type SSH_Target = { username: string, host: string, port: number, password?: string, key?: string }
 export function parse_target(value: string): SSH_Target {
+    if (typeof value !== "string" || value.length > 262144) throw new Error("Invalid SSH target")
+    if (value.startsWith("base64:") && !value.includes("@")) {
+        const encoded = value.slice(7), decoded = Buffer.from(encoded, "base64").toString("utf8")
+        if (!encoded || Buffer.from(decoded).toString("base64") !== encoded) throw new Error("Invalid encoded SSH target")
+        value = decoded
+    }
     const at = value.lastIndexOf("@")
     if (at < 1 || /[\x00-\x1f]/.test(value)) throw new Error("Invalid SSH target; use user[:password]@host[:port][=key]")
     const auth = value.slice(0, at), colon = auth.indexOf(":"), username = colon < 0 ? auth : auth.slice(0, colon)
     let address = value.slice(at + 1), key: string | undefined
-    const equal = address.lastIndexOf("=")
+    const equal = address.indexOf("=")
     if (equal >= 0) { key = address.slice(equal + 1); address = address.slice(0, equal); if (!key) throw new Error("SSH key path is empty") }
     const match = /^(\[[a-fA-F\d:]+\]|[a-zA-Z\d._-]+)(?::(\d+))?$/.exec(address)
     if (!match || !/^[a-zA-Z\d_.-]+$/.test(username)) throw new Error("Invalid SSH username or host")
