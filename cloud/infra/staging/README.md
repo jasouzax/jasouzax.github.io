@@ -13,7 +13,7 @@ npm run tf:staging -- apply
 
 The generated Worker bundle contains no injected secrets. Only Terraform state/plan contain the sensitive bindings. Local state, tfvars, saved plans and provider caches are ignored; the provider lock file is committed. The initial static Pages deployment remains the job of the staging XML pipeline. Domain/certificate activation may remain pending until Cloudflare completes verification.
 
-The setup command also reads public project `repo` declarations into the Worker's `PROJECT_CLONE_ORIGINS` binding. Clone/fetch reads prefer those HTTPS providers and fall back to Pi Smart HTTP; pushes remain on the Pi. This mapping is not published in Pages output. Reapply this root after changing the routing code or repo declarations. A static Pages CI deployment alone does not update Worker code/bindings.
+The setup command also reads public project `repo` declarations into the Worker's legacy `PROJECT_CLONE_ORIGINS` binding. Clone/fetch reads prefer the personal node and fall back to revision-pinned public HTTPS providers; pushes remain on the personal node. The `REPOSITORIES` catalog is published independently through the selected staging Worker. A static Pages deployment alone does not update Worker code/bindings.
 
 ## Validation without provisioning
 
@@ -61,3 +61,20 @@ Before `plan` or `apply`, `setup.ts` discovers existing Durable Object namespace
 ## Repository host
 
 `repo.staging.jasouza.com` is a Worker custom domain with an explicit staging route, preventing production wildcard routes from intercepting it. Cloudflare provisions its DNS and certificate; wait for certificate activation before declaring the endpoint ready. The Worker binds its own `jazu_staging_router-repositories` namespace. Production repository resources and storage are outside this Terraform root.
+
+## Live release and rollback verification
+
+After the staging pipeline finishes, select its exact successful release commit:
+
+```sh
+node --env-file=.env --import tsx cloud/infra/staging/verify.ts RELEASE_COMMIT
+node --env-file=.env --import tsx cloud/infra/staging/verify.ts RELEASE_COMMIT --rollback
+```
+
+The first command is read-only. The second briefly rolls **the `jazu-staging` Pages project** to a previous successful staging deployment, verifies its HTML through both the Pages alias and `staging.jasouza.com`, and restores the selected release in `finally`. It never targets the main Pages project or changes Worker code, bindings, repository KV or R2 objects. Use a completed release, without another staging publication in progress. Preview deployments are excluded. A changed canonical release is left untouched rather than overwritten.
+
+Preflight checks the project name, production branch `staging`, exact canonical commit, Worker `DOMAIN`/`PAGES_ORIGIN`, and deployment preview hostname. HTTPS HTML hashes must agree across the immutable deployment URL and both public aliases. Failed rollback verification still restores and verifies the original deployment; an API/network outage can prevent recovery, so preserve access to the [Pages rollback controls](https://developers.cloudflare.com/pages/configuration/rollbacks/). Restoring a newer successful deployment is supported by that same API. Credentials remain in request memory and are never printed.
+
+Unit verification: `node --import tsx --test tests/cloud/infra/staging/verify.test.ts`. Synthetic API fixtures cover scope guards, preview exclusion, restoration after failed HTML verification, and preservation of concurrent newer releases.
+
+The live rehearsal passed on 2026-12-03: `7a6bd4f07c9ca8da4d9c7d3aea5ca6adb8dd9044` → `3da4639407ef71f49882f915220913ce7aadaabe` → the original `7a6bd4f` deployment. Both public HTML aliases matched each selected deployment's immutable preview hash. The newest release remained canonical after recovery.

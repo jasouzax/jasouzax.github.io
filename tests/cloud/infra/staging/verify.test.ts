@@ -2,7 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { verify_staging_release } from "../../../../cloud/infra/staging/verify.ts"
 
-function fixture(options: { mismatch?: boolean, wrong_worker?: boolean, rollback_failure?: boolean, concurrent?: boolean, foreign_preview?: boolean, preview_only?: boolean, wrong_branch?: boolean } = {}) {
+function fixture(options: { mismatch?: boolean, wrong_worker?: boolean, rollback_failure?: boolean, concurrent?: boolean, foreign_preview?: boolean, preview_only?: boolean, wrong_branch?: boolean, rollback_response_failure?: boolean } = {}) {
     const current = { id: "a".repeat(32), url: "https://new.jazu-staging.pages.dev/", environment: "production", created_on: "2026-12-03T00:00:00Z", latest_stage: { status: "success" }, deployment_trigger: { metadata: { branch: "staging", commit_hash: "a".repeat(40) } } }
     if (options.foreign_preview) current.url = "https://production.pages.dev/"
     const previous = { ...current, id: "b".repeat(32), url: "https://old.jazu-staging.pages.dev/", created_on: "2026-12-02T00:00:00Z", deployment_trigger: { metadata: { branch: "staging", commit_hash: "b".repeat(40) } } }
@@ -16,6 +16,7 @@ function fixture(options: { mismatch?: boolean, wrong_worker?: boolean, rollback
                 assert.match(url.pathname, /\/pages\/projects\/jazu-staging\/deployments\/[ab]{32}\/rollback$/)
                 writes.push(url.pathname)
                 active = url.pathname.includes(previous.id) ? previous : current
+                if (options.rollback_response_failure && active === previous) return Response.json({ success: false }, { status: 503 })
                 if (options.concurrent && active === previous) active = { ...current, id: "d".repeat(32) }
                 return Response.json({ success: true, result: active })
             }
@@ -49,6 +50,9 @@ test("failed rollback verification restores the current release, and a concurren
     const failed = fixture({ rollback_failure: true })
     await assert.rejects(verify_staging_release(failed.inputs), /did not converge/)
     assert.equal(failed.writes.length, 2); assert.equal(failed.active().id, "a".repeat(32))
+    const uncertain = fixture({ rollback_response_failure: true })
+    await assert.rejects(verify_staging_release(uncertain.inputs), /failed \(503\)/)
+    assert.equal(uncertain.writes.length, 2); assert.equal(uncertain.active().id, "a".repeat(32))
     const concurrent = fixture({ concurrent: true })
     await assert.rejects(verify_staging_release(concurrent.inputs), /left untouched/)
     assert.equal(concurrent.writes.length, 1); assert.equal(concurrent.active().id, "d".repeat(32))

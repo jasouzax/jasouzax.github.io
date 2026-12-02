@@ -386,8 +386,7 @@ The codebase has these directories (each is a component; the generated ones `{co
         - [ ] **Remote state and clean bootstrap** - Remote Terraform state, automatic Access/Tunnel provisioning and a verified clean-account bootstrap (`obj:/show/cloud/iac`).
         - [/] **Domains**
             - [?] **Main Domain** `jasouza.com`.
-            - [/] **Staging Domain** `staging.jasouza.com` - The Green website deployed from branch `staging` (blue/green).
-                > Missing: a live staging release and rollback check that passes for the current revision.
+            - [?] **Staging Domain** `staging.jasouza.com` - The Green website deployed from branch `staging` (blue/green).
             - [?] **Demo Projects** `{name}-demo.jasouza.com` - MVP/demo websites for showcase; the worker routes them to their server. Only one subdomain level is allowed (`{name}.demo.{domain}` loses Cloudflare's free SSL).
             - [/] **Work Website** `{work id}.jasouza.com` - Proxy to the personal server hosting the client's website; the work id is chosen freely by the owner. Work and project ids never collide, so the subdomain is used directly.
                 > Missing: personal-server client-site hosting, the shared id allocation table and a signed work-host proxy.
