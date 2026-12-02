@@ -29,7 +29,7 @@
         </desk>
     </page>
 
-<page lang="en" path="/desk/png-to-jpeg" name="PNG to JPEG" icon="[image]" info="Convert PNG images to JPEG in your browser.">
+<page description="Convert PNG images to JPEG with local browser tools, preview the result and download the converted image." lang="en" path="/desk/png-to-jpeg" name="PNG to JPEG" icon="[image]" info="Convert PNG images to JPEG in your browser.">
         <desk name="PNG to JPEG" icon="[image]" info="Drop a PNG on the left window and get a JPEG on the right." auto="true">
             <menu name="Options" icon="[edit]" path="window:2:/options" />
             <window />
@@ -37,7 +37,7 @@
         </desk>
     </page>
 
-<page path="/desk" lang="ja" name="デスクトップ" icon="[desk]" rank="90" info="ブラウザで使える無料ツール：テキスト、画像、動画、ベクター編集のためのウィンドウ型デスクトップ。">
+<page description="テキスト、画像、動画、ベクターを扱うブラウザ内のデスクトップです。複数のウィンドウでファイルを開き、編集や変換のためのツールを利用できます。" path="/desk" lang="ja" name="デスクトップ" icon="[desk]" rank="90" info="ブラウザで使える無料ツール：テキスト、画像、動画、ベクター編集のためのウィンドウ型デスクトップ。">
         <desk name="デスクトップ" icon="[desk]" info="ファイルとツール" auto="true">
             <menu name="ファイル" icon="[folder]" path="file:///">
                 <map/>
@@ -68,7 +68,7 @@
         </desk>
     </page>
 
-<page path="/desk/png-to-jpeg" lang="ja" name="PNGからJPEGへ" icon="[image]" info="ブラウザ上でPNG画像をJPEGに変換します。">
+<page description="ブラウザ内でPNG画像をJPEGへ変換するツールです。左のウィンドウに画像を置き、右側で変換結果を確認して、生成された画像を保存できます。" path="/desk/png-to-jpeg" lang="ja" name="PNGからJPEGへ" icon="[image]" info="ブラウザ上でPNG画像をJPEGに変換します。">
         <desk name="PNGからJPEGへ" icon="[image]" info="左のウィンドウにPNGをドロップすると、右のウィンドウにJPEGが表示されます。" auto="true">
             <menu name="オプション" icon="[edit]" path="window:2:/options" />
             <window />

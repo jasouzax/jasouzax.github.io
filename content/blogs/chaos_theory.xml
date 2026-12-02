@@ -7,7 +7,7 @@
         </scene>
     </blog>
 
-<blog lang="ja" name="カオス理論を描く" icon="[blog]" info="ライブシミュレーションウィンドウ付きの、ロジスティック写像のミニツアー。" id="chaos-theory" print="book">
+<blog description="単純なロジスティック写像から複雑な振る舞いが生まれる過程を紹介します。解説を読み、ライブシミュレーションで増殖率を変えながら結果を比較できます。" lang="ja" name="カオス理論を描く" icon="[blog]" info="ライブシミュレーションウィンドウ付きの、ロジスティック写像のミニツアー。" id="chaos-theory" print="book">
         <scene name="ロジスティック写像" duration="3" script="単純な方程式から複雑な振る舞いが生まれます。">
             <window path="chaos_theory/index.ja.md" type="text/markdown" view="true" />
             <scene name="試してみましょう" duration="3" script="増殖率を変えて結果を比較しましょう。">

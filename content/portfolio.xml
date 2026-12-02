@@ -73,9 +73,9 @@
         </hero>
     </page>
 
-<event id="usa" name="University of San Agustin" sub="BS in Computer Engineering" date="Aug 2022 - Jun 2026" note="1st-4th year" skill="web-app, embedded, iot, systems" info="Graduated with a 1.79 GWA (90%) from a curriculum bridging low-level hardware and high-level software: embedded systems, IoT, edge computing, operating systems, databases and web architectures." image="/media/sanag.png" lang="en" type="education" />
+<event description="Computer engineering studies at the University of San Agustin, covering embedded systems, IoT, operating systems and web software." id="usa" name="University of San Agustin" sub="BS in Computer Engineering" date="Aug 2022 - Jun 2026" note="1st-4th year" skill="web-app, embedded, iot, systems" info="Graduated with a 1.79 GWA (90%) from a curriculum bridging low-level hardware and high-level software: embedded systems, IoT, edge computing, operating systems, databases and web architectures." image="/media/sanag.png" lang="en" type="education" />
 
-<event id="freelance" name="Student Freelancing" sub="Software &amp; Embedded Developer" date="Aug 2022 - Jun 2025" note="1st - 3rd year" skill="web-app, embedded, iot, ai-ml" info="Contracted hardware-software projects: a vision-based traffic telemetry edge node, a full-stack quarry management system, parking trackers and AIoT air monitoring." lang="en" type="experience" />
+<event description="Student freelance work spanning hardware and software, including traffic telemetry, quarry management and AIoT monitoring." id="freelance" name="Student Freelancing" sub="Software &amp; Embedded Developer" date="Aug 2022 - Jun 2025" note="1st - 3rd year" skill="web-app, embedded, iot, ai-ml" info="Contracted hardware-software projects: a vision-based traffic telemetry edge node, a full-stack quarry management system, parking trackers and AIoT air monitoring." lang="en" type="experience" />
 
 <event id="gdsc" name="GDSC USA" sub="Project Manager" date="Aug 2024 - Jun 2025" note="3rd year" skill="web-app, cloud" info="Directed engineering and event logistics for the chapter: architectural lead of its official website, local game jams and technology exhibition booths." image="/media/gdsc.png" lang="en" type="experience" />
 

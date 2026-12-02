@@ -9,16 +9,7 @@ import { page_title, page_description, indexable } from "../seo/model.tsx"
 import { has_icon } from "../seo/cover.tsx"
 import { security_txt } from "../seo/files.tsx"
 
-export type tier_feature = { name: string, pattern: RegExp, tier: number, chrome: number, firefox: number, safari: number, fallback: string }
-
-export const tier_features: tier_feature[] = [
-    { name: ":has()", pattern: /:has\(/, tier: 2, chrome: 105, firefox: 121, safari: 15.4, fallback: "tier 1: states that depend on :has() are lost, navigation stays real links" },
-    { name: ":where()", pattern: /:where\(/, tier: 1, chrome: 88, firefox: 78, safari: 14, fallback: "tier 0: scoped theme rules do not apply, browser default styling" },
-    { name: "scroll-driven animation", pattern: /animation-timeline/, tier: 2, chrome: 115, firefox: 999, safari: 999, fallback: "slider arrows always visible" },
-    { name: "@property", pattern: /@property/, tier: 2, chrome: 85, firefox: 128, safari: 16.4, fallback: "no animated custom properties" },
-    { name: "dvh units", pattern: /\d(dvh|svh|lvh)/, tier: 1, chrome: 108, firefox: 101, safari: 15.4, fallback: "falls back to the previous declaration" },
-    { name: "color-mix()", pattern: /color-mix\(/, tier: 2, chrome: 111, firefox: 113, safari: 16.2, fallback: "declaration dropped" },
-]
+export { tier_features, tier_report, capability_report, type tier_feature } from "./tiers.ts"
 
 export function check_links(model: site_model): void {
     for (const page of model.pages) {
@@ -51,9 +42,6 @@ export function check_page_rules(model: site_model): void {
     }
 }
 
-export function tier_report(css: string): string[] {
-    return tier_features.filter(feature => feature.pattern.test(css)).map(feature => `${feature.name}: chrome ${feature.chrome}, firefox ${feature.firefox}, safari ${feature.safari} (tier ${feature.tier}) -> ${feature.fallback}`)
-}
 
 // Technical SEO lint: things a crawler or a link preview would trip over. Warnings only; `check --strict` turns them into failures.
 export function check_seo(model: site_model): void {
