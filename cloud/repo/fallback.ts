@@ -1,6 +1,8 @@
 /* Read-only, pinned public provider fallback; no visitor credentials leave the edge. */
 import type { worker_env } from "../router/index.ts"
 import { api_error } from "../security/headers.ts"
+import { repository_catalog_entry } from "./catalog.ts"
+import { public_repository_url } from "../../shared/content/repo/public.ts"
 
 type Fetcher = (request: Request) => Promise<Response>
 const negotiation_limit = 8 * 1024 * 1024
@@ -68,7 +70,7 @@ async function external_read(request: Request, origin: URL, operation: string, b
     return null
 }
 
-export async function public_git_read(request: Request, env: worker_env, id: string, operation: string, upstream: Fetcher): Promise<Response> {
+export async function public_git_read(request: Request, env: worker_env, id: string, operation: string, upstream: Fetcher, pin?: { revision: string, index: number }): Promise<Response> {
     const method = operation === "info/refs" ? "GET" : "POST"
     if (request.method !== method) return api_error("method_not_allowed", `Use ${method}`, 405)
     let body: ArrayBuffer | undefined
@@ -76,6 +78,27 @@ export async function public_git_read(request: Request, env: worker_env, id: str
         try { body = await negotiation_body(request) }
         catch (error) { return api_error("bad_git_request", error instanceof Error ? error.message : "Invalid Git request", error instanceof RangeError ? 413 : 400) }
     }
+    if (env.REPOSITORIES) {
+        let repository
+        try { repository = await repository_catalog_entry(env, id) } catch { return api_error("origin_offline", "Repository source metadata is unavailable", 503) }
+        if (!repository || pin && (repository.revision !== pin.revision || repository.sources[pin.index]?.type !== "git")) return api_error("origin_offline", "The selected repository source is unavailable", 503)
+        if (!pin && operation !== "info/refs") return api_error("source_not_pinned", "Discover refs before negotiating with a source", 400)
+        const choices = pin ? [[pin.index, repository.sources[pin.index]] as const] : [...repository.sources.entries()].filter(([, source]) => source.type === "git")
+        for (const [index, source] of choices) {
+            const origin = public_repository_url(source.value, env.DOMAIN)
+            if (!origin || origin.hostname === new URL(env.PERSONAL_ORIGIN ?? "https://invalid.example").hostname) continue
+            try {
+                const response = await external_read(request, origin, operation, body, upstream)
+                if (!response) continue
+                if (pin) return response
+                void response.body?.cancel().catch(() => {})
+                const location = new URL(`/${id}/_git/source/${repository.revision}/${index}/info/refs?service=git-upload-pack`, request.url)
+                return new Response(null, { status: 307, headers: { location: location.href, "cache-control": "no-store" } })
+            } catch { /* Try another public read provider only before a source is pinned. */ }
+        }
+        return api_error("origin_offline", "Repository and read-only sources are unavailable", 503)
+    }
+    if (pin) return api_error("origin_offline", "The selected repository catalog is unavailable", 503)
     const origin = read_origin(env, id)
     if (origin) {
         try {

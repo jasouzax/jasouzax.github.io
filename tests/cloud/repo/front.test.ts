@@ -16,11 +16,44 @@ import { clone_origins, project_declarations } from "../../../shared/content/pip
 import { parse_xml } from "../../../shared/content/xml.ts"
 import { personal_server } from "../../../src/server/repo/index.ts"
 import { load_server_config } from "../../../src/server/config/repositories.ts"
+import { public_repository_catalog } from "../../../shared/content/repo/catalog.ts"
+import { repo_sources } from "../../../shared/content/repo.ts"
 
 const secret = "test-origin-secret-with-more-than-32-characters"
 const env: worker_env = { DOMAIN: "example.com", PAGES_ORIGIN: "https://pages.example.dev", PUBLIC_PROJECTS: '["demo"]', PROJECT_CLONE_ORIGINS: '{"demo":"https://github.com/team/demo.git"}', PERSONAL_ORIGIN: "https://node.example.net", ORIGIN_HMAC_SECRET: secret, ACCESS_CLIENT_ID: "access-test", ACCESS_CLIENT_SECRET: "access-secret-test" }
 const discovery = "https://repo.example.com/demo/info/refs?service=git-upload-pack"
 const git_response = (operation: string, body = "git protocol") => new Response(body, { headers: { "content-type": `application/x-git-upload-pack-${operation}` } })
+
+async function catalog_env() {
+    const entry = (await public_repository_catalog(new Map([["demo", { private: false, pipelines: {}, sources: repo_sources("npm:demo,git:https://github.com/team/demo.git,git:https://codeberg.org/team/demo.git") }]]))).demo
+    return { entry, configured: { ...env, REPOSITORIES: { get: async (key: string) => key === "repo:demo" ? JSON.stringify(entry) : null } } }
+}
+
+test("catalog discovery selects the first working Git provider and pins its revision through transfer", async () => {
+    const { entry, configured } = await catalog_env()
+    const calls: string[] = []
+    const source = "https://repo.example.com/demo/_git/source/"
+    const discovery = await repository_route(new Request(source + "info/refs?service=git-upload-pack"), configured, [], async request => {
+        calls.push(new URL(request.url).hostname)
+        return calls.length === 1 ? new Response(null, { status: 503 }) : git_response("advertisement")
+    })
+    assert.deepEqual(calls, ["github.com", "codeberg.org"])
+    const base = source + entry.revision + "/2/"
+    assert.equal(discovery.headers.get("location"), base + "info/refs?service=git-upload-pack")
+    for (const operation of ["info/refs", "git-upload-pack"]) {
+        const response = await repository_route(new Request(base + operation, { method: operation === "info/refs" ? "GET" : "POST", body: operation === "info/refs" ? undefined : "negotiation", headers: { authorization: "Basic visitor", cookie: "private", "CF-Access-Client-Secret": "private" } }), configured, [], async request => {
+            assert.equal(new URL(request.url).hostname, "codeberg.org")
+            for (const name of ["authorization", "cookie", "CF-Access-Client-Secret"]) assert.equal(request.headers.get(name), null)
+            return git_response(operation === "info/refs" ? "advertisement" : "result")
+        })
+        assert.equal(response.status, 200)
+    }
+    for (const path of [entry.revision + "/1/git-receive-pack", "0".repeat(64) + "/2/info/refs", entry.revision + "/0/info/refs", entry.revision + "/63/info/refs"]) {
+        assert.equal((await repository_route(new Request(source + path), configured, [], async () => assert.fail("invalid pin must not fetch"))).status, 503)
+    }
+    assert.equal((await repository_route(new Request(source + "git-upload-pack", { method: "POST", body: "x" }), configured, [], async () => assert.fail())).status, 400)
+    assert.equal((await repository_route(new Request(source.replace("demo", "private") + "info/refs"), configured, [], async () => assert.fail())).status, 503)
+})
 
 test("clone origins come from public project repo declarations, including GitHub SSH aliases", () => {
     const xml = '<project id="one" repo="github.com/team/one"/><project id="two" repo="git@github.com:team/two.git"/><project id="private" private="true" repo="github.com/team/private"/><project id="other" repo="git@git.example:team/other"/><project id="local"><pipeline/></project>'
@@ -98,9 +131,11 @@ test("real Git clone and fetch work through the provider and a pinned Pi fallbac
     const node_origin = `http://127.0.0.1:${(node.address() as { port: number }).port}`
     let offline = false
     let provider_attempts = 0
-    const edge_env = { ...env, PERSONAL_ORIGIN: node_origin }
+    const { configured } = await catalog_env()
+    const edge_env = { ...configured, PERSONAL_ORIGIN: node_origin }
     const upstream = async (request: Request): Promise<Response> => {
-        if (new URL(request.url).hostname === "github.com") {
+        if (new URL(request.url).hostname === "github.com") return new Response(null, { status: 503 })
+        if (new URL(request.url).hostname === "codeberg.org") {
             provider_attempts++
             const operation = new URL(request.url).pathname.endsWith("info/refs") ? "info/refs" : "git-upload-pack"
             const target = new URL(`/git-http/demo.git/${operation}${new URL(request.url).search}`, node_origin)

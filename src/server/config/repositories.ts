@@ -24,7 +24,7 @@ export type Role = "owner" | "write" | "read"
 export type Action = "read" | "write"
 export type Project_Entry = { visibility: "public" | "private", confidential?: boolean, collaborators?: string[], path: string, active?: boolean, dir?: string, branch?: string, checkout_branch?: string, pipeline?: Project_Pipeline, pipelines?: Record<string, Project_Pipeline>, upstream?: Upstream_Config }
 export type Collaborator = { role: Role, token_hash: string, email?: string }
-export type Upstream_Config = { remote: string, branch: string }
+export type Upstream_Config = { remote: string, branch: string, alternatives?: string[] }
 export type Server_Config = {
     file: string
     repos_dir: string
@@ -120,15 +120,19 @@ export function load_server_config(file: string, legacy: Record<string, string> 
     if (raw.upstream && raw.upstream.enabled !== false) {
         const remote = raw.upstream.remote
         const branch = raw.upstream.branch ?? site.branch
+        const alternatives = raw.upstream.alternatives ?? []
+        if (!Array.isArray(alternatives) || alternatives.length > 63) throw new Error("upstream.alternatives must be a list of at most 63 Git remotes")
         if (raw.upstream.poll_seconds !== undefined) throw new Error("upstream.poll_seconds was removed; use explicit sync or repository post-receive")
-        if (typeof remote !== "string" || !remote || /[\x00-\x1f]/.test(remote) || (!isAbsolute(remote) && /\s/.test(remote)) || remote.startsWith("-")) throw new Error("upstream.remote must be a credential-free Git URL or absolute local path")
-        if (!isAbsolute(remote) && !/^[a-zA-Z0-9_.-]+@[a-zA-Z0-9.-]+:[a-zA-Z0-9_./-]+$/.test(remote)) {
-            let url: URL
-            try { url = new URL(remote) } catch { throw new Error("upstream.remote must use HTTPS or SSH") }
-            if (!["https:", "ssh:"].includes(url.protocol) || url.password || (url.protocol === "https:" && url.username)) throw new Error("upstream.remote must use HTTPS or SSH without embedded credentials")
+        for (const source of [remote, ...alternatives]) {
+            if (typeof source !== "string" || !source || /[\x00-\x1f]/.test(source) || (!isAbsolute(source) && /\s/.test(source)) || source.startsWith("-")) throw new Error("upstream remotes must be credential-free Git URLs or absolute local paths")
+            if (!isAbsolute(source) && !/^[a-zA-Z0-9_.-]+@[a-zA-Z0-9.-]+:[a-zA-Z0-9_./-]+$/.test(source)) {
+                let url: URL
+                try { url = new URL(source) } catch { throw new Error("upstream remotes must use HTTPS or SSH") }
+                if (!["https:", "ssh:"].includes(url.protocol) || url.password || (url.protocol === "https:" && url.username)) throw new Error("upstream remotes must use HTTPS or SSH without embedded credentials")
+            }
         }
         if (typeof branch !== "string" || !branch_pattern.test(branch) || branch.includes("..")) throw new Error("upstream.branch is not a safe branch name")
-        config.upstream = { remote, branch }
+        config.upstream = { remote, branch, ...(alternatives.length ? { alternatives } : {}) }
     }
     for (const [id, source] of Object.entries(legacy)) config.projects[id] = { visibility: "public", path: absolute(base, source, "") }
     for (const [id, entry] of Object.entries<any>(raw.projects ?? {})) {

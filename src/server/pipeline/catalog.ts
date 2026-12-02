@@ -10,7 +10,8 @@ export function apply_project_catalog(config: Server_Config, catalog_dir = confi
     for (const [id, declaration] of declarations) {
         const local = config.projects[id]
         const branch = declaration.pipeline?.branch ?? local?.branch ?? (id === config.site.project ? config.site.branch : "master")
-        const upstream = declaration.remote ? { remote: declaration.remote, branch } : undefined
+        const remotes = (declaration.sources ?? []).filter(source => source.type === "git").map(source => source.value)
+        const upstream = declaration.remote ? { remote: declaration.remote, branch, ...(remotes.length > 1 ? { alternatives: remotes.slice(1) } : {}) } : undefined
         config.projects[id] = {
             ...local, confidential: declaration.confidential, collaborators: declaration.collaborators, path: local?.path ?? join(config.repos_dir, `${id}.git`),
             visibility: declaration.private || local?.visibility === "private" ? "private" : "public",

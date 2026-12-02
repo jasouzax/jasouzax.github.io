@@ -35,16 +35,17 @@ export async function forward_git(request: Request, env: worker_env, id: string,
 
 async function route_repository(request: Request, env: worker_env, projects: string[], upstream: fetcher = fetch): Promise<Response> {
     const url = new URL(request.url)
-    const smart = /^\/([a-z0-9-]+)(?:\/(_git\/(?:origin|source)))?\/(info\/refs|git-upload-pack|git-receive-pack)$/.exec(url.pathname)
+    const smart = /^\/([a-z0-9-]+)(?:\/(_git\/(?:origin|source(?:\/[a-f\d]{64}\/\d{1,2})?)))?\/(info\/refs|git-upload-pack|git-receive-pack)$/.exec(url.pathname)
     if (smart && valid_subdomain_id(smart[1])) {
         const [, id, pinned, operation] = smart
         const writes = operation === "git-receive-pack" || url.searchParams.get("service") === "git-receive-pack"
-        if (pinned === "_git/source") {
-            if (writes || !projects.includes(id)) return api_error("origin_offline", "Repository origin is required", 503)
-            return public_git_read(request, env, id, operation, upstream)
+        if (pinned?.startsWith("_git/source")) {
+            if (writes || !env.REPOSITORIES && !projects.includes(id)) return api_error("origin_offline", "Repository origin is required", 503)
+            const [, , revision, index] = pinned.split("/")
+            return public_git_read(request, env, id, operation, upstream, revision ? { revision, index: Number(index) } : undefined)
         }
         const response = await forward_git(request, env, id, operation, url.search, upstream)
-        if (writes || pinned || !projects.includes(id) || request.method !== "GET" || operation !== "info/refs" || url.searchParams.get("service") !== "git-upload-pack") return response
+        if (writes || pinned || !env.REPOSITORIES && !projects.includes(id) || request.method !== "GET" || operation !== "info/refs" || url.searchParams.get("service") !== "git-upload-pack") return response
         if (response.status >= 500) {
             void response.body?.cancel().catch(() => {})
             return new Response(null, { status: 307, headers: { location: new URL(`/${id}/_git/source/info/refs${url.search}`, url).href, "cache-control": "no-store" } })

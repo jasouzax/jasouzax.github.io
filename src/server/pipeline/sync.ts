@@ -71,18 +71,24 @@ async function ancestor(config: Server_Config, older: string, newer: string): Pr
     return result.code === 0
 }
 
-async function fetch_upstream(config: Server_Config): Promise<string> {
+async function fetch_upstream(config: Server_Config, primary_only = false): Promise<string> {
     const upstream = config.upstream!
-    const fetched = await git(config, ["fetch", "--quiet", "--no-tags", "--no-write-fetch-head", upstream.remote, `+refs/heads/${upstream.branch}:${tracking_ref(config)}`])
-    if (fetched.code !== 0) {
-        const missing = await git(config, ["ls-remote", "--exit-code", upstream.remote, `refs/heads/${upstream.branch}`])
-        if (missing.code === 2 && !read_sync_state(config)?.observed_commit) return zero_oid
-        throw new Error(`Cannot fetch upstream: ${fetched.text.slice(-600)}`)
+    let failure = "", empty = false
+    for (const remote of [upstream.remote, ...(primary_only ? [] : upstream.alternatives ?? [])]) {
+        const fetched = await git(config, ["fetch", "--quiet", "--no-tags", "--no-write-fetch-head", remote, `+refs/heads/${upstream.branch}:${tracking_ref(config)}`])
+        if (fetched.code !== 0) {
+            const missing = await git(config, ["ls-remote", "--exit-code", remote, `refs/heads/${upstream.branch}`])
+            empty ||= missing.code === 2
+            failure = fetched.text.slice(-600)
+            continue
+        }
+        const commit = await must_git(config, ["rev-parse", `${tracking_ref(config)}^{commit}`], "Cannot read upstream commit")
+        const observed = read_sync_state(config)?.observed_commit
+        if (observed && !await ancestor(config, observed, commit)) throw new Error("Upstream history was rewritten; reconcile the branches manually")
+        return commit
     }
-    const commit = await must_git(config, ["rev-parse", `${tracking_ref(config)}^{commit}`], "Cannot read upstream commit")
-    const observed = read_sync_state(config)?.observed_commit
-    if (observed && !await ancestor(config, observed, commit)) throw new Error("Upstream history was rewritten; reconcile the branches manually")
-    return commit
+    if (empty && !read_sync_state(config)?.observed_commit) return zero_oid
+    throw new Error(`Cannot fetch upstream: ${failure}`)
 }
 
 function already_queued(config: Server_Config, commit: string): boolean {
@@ -168,7 +174,7 @@ export async function sync_upstream(config: Server_Config): Promise<Sync_State |
 export async function push_upstream(config: Server_Config, commit: string): Promise<void> {
     if (!config.upstream) return
     try {
-        const remote = await fetch_upstream(config)
+        const remote = await fetch_upstream(config, true)
         if (remote !== commit) {
             if (!await ancestor(config, remote, commit)) throw new Error("Upstream has newer or divergent changes; import and test them before publishing")
             // An explicit SHA refspec cannot accidentally publish a newer, untested hub tip.
