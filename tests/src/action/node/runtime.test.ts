@@ -26,7 +26,7 @@ test("one node serves the LAN while its cloud is unavailable and starts its role
         const address=/Node personal LAN site: (http:\/\/[^;]+);/.exec(output)?.[1]
         assert(address,output);assert.equal(await (await fetch(address)).text(),"<h1>Independent LAN website</h1>")
         await new Promise(resolve=>setTimeout(resolve,100));assert.equal(upgrades,1);assert.equal((output.match(/personal node listening/g)||[]).length,1)
-    }finally{child.kill();await once(child,"exit").catch(()=>{});offline.close();offline.closeAllConnections();rmSync(root,{recursive:true,force:true})}
+    }finally{if(child.exitCode===null&&child.signalCode===null){const exited=once(child,"exit").catch(()=>{});child.kill();await exited}offline.close();offline.closeAllConnections();rmSync(root,{recursive:true,force:true})}
 })
 
 test("per-node Tor settings reach startup and a missing system binary fails without leaving listeners alive", async () => {
@@ -38,4 +38,20 @@ test("per-node Tor settings reach startup and a missing system binary fails with
     try{
         await assert.rejects(promisify(execFile)(process.execPath,["--import",new URL("../../../../node_modules/tsx/dist/loader.mjs",import.meta.url).href,"--input-type=module","-e",program],{cwd:root,timeout:15000,windowsHide:true,env:{PATH:process.env.PATH,SYSTEMROOT:process.env.SYSTEMROOT,USERPROFILE:process.env.USERPROFILE,HOME:process.env.HOME,JAZU_NODE_ID:"personal",JAZU_ORIGIN:"http://127.0.0.1:9",SERVER_AGENT_SECRET:"a".repeat(40),ORIGIN_HMAC_SECRET:"b".repeat(40),TOR_BIN:join(root,"missing-tor")}}),(error:any)=>error.code===1&&/install Tor/.test(error.stderr))
     }finally{rmSync(root,{recursive:true,force:true})}
+})
+
+test("an API registration conflict aborts node startup with its holder before opening the agent", { timeout: 20000 }, async () => {
+    const root = mkdtempSync(join(tmpdir(), "jazu-node-api-conflict-"))
+    mkdirSync(join(root, ".server/apis"), { recursive: true })
+    writeFileSync(join(root, "config.json"), JSON.stringify({ servers: [{ id: "personal", roles: ["repo", "api"] }] }))
+    writeFileSync(join(root, ".server/apis/state.json"), JSON.stringify([{ id: "counter", version: 1, source: join(root, "counter.auto.js"), current: "a".repeat(64) }]))
+    let upgrades = 0
+    const registry = createServer((_request, response) => { response.writeHead(409, { "content-type": "application/json" }); response.end(JSON.stringify({ error: { message: "API counter is held by node other" } })) })
+    registry.on("upgrade", (_request, socket) => { upgrades++; socket.destroy() })
+    registry.listen(0, "127.0.0.1"); await once(registry, "listening")
+    const program = `import {node_command} from ${JSON.stringify(new URL("../../../../src/action/node.ts", import.meta.url).href)};await node_command(${JSON.stringify(root)},{port:'0'},['repo','api']).catch(error=>{console.error(error.message);process.exit(1)})`
+    try {
+        await assert.rejects(promisify(execFile)(process.execPath, ["--import", new URL("../../../../node_modules/tsx/dist/loader.mjs", import.meta.url).href, "--input-type=module", "-e", program], { cwd: root, timeout: 15000, windowsHide: true, env: { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT, USERPROFILE: process.env.USERPROFILE, HOME: process.env.HOME, JAZU_NODE_ID: "personal", JAZU_ORIGIN: `http://127.0.0.1:${(registry.address() as any).port}`, SERVER_AGENT_SECRET: "a".repeat(40), ORIGIN_HMAC_SECRET: "b".repeat(40) } }), (error: any) => error.code === 1 && /counter.*other/.test(error.stderr))
+        assert.equal(upgrades, 0)
+    } finally { registry.close(); registry.closeAllConnections(); rmSync(root, { recursive: true, force: true }) }
 })

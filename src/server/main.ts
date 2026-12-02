@@ -10,19 +10,23 @@ import { load_server_config, is_public, repository_path } from "./config/reposit
 import { sync_repositories } from "./repo/git/hooks.ts"
 import { start_runner, start_site_watcher } from "./pipeline/runner.ts"
 import { Api_Manager } from "./api/manager.ts"
+import { Api_Registration } from "./api/registration.ts"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Management_Health } from "./repo/index.ts"
 
-export function start_listener(root: string, flags: Record<string, string | boolean>, roles = ["repo", "api", "pipeline"], management?: Management_Health): ReturnType<typeof personal_server> {
+export function start_listener(root: string, flags: Record<string, string | boolean>, roles = ["repo", "api", "pipeline"], management?: Management_Health, environment: NodeJS.ProcessEnv = process.env): ReturnType<typeof personal_server> & { api_ready: Promise<void>, api_failure: Promise<never> } {
     const legacy: Record<string, string> = JSON.parse(process.env.JAZU_REPOSITORIES_JSON ?? "{}")
     const file = resolve(root, String(flags.config ?? process.env.JAZU_SERVER_CONFIG ?? "server.json"))
     const config = existsSync(file) ? load_server_config(file, legacy) : undefined
     const repositories = config ? Object.fromEntries(Object.keys({ ...config.projects, [config.site.project]: 1 }).filter(id => is_public(config, id)).map(id => [id, repository_path(config, id)])) : legacy
     if ((process.env.ORIGIN_HMAC_SECRET ?? "").length < 32) throw new Error("Set ORIGIN_HMAC_SECRET to at least 32 random characters")
-    const apis = roles.includes("api") ? new Api_Manager(join(config?.state_dir ?? resolve(root, ".server"), "apis"), fileURLToPath(new URL("./api/child.ts", import.meta.url))) : undefined
-    if (apis) void apis.restore()
-    const server = personal_server({ secret: process.env.ORIGIN_HMAC_SECRET ?? "", repositories: roles.includes("repo") ? repositories : {}, port: Number(flags.port ?? 8788), host: String(flags.host ?? process.env.JAZU_LISTEN_HOST ?? "127.0.0.1"), config, apis, roles, management, client_homes: join(config?.state_dir ?? resolve(root, ".server"), "client-homes") })
+    const directory = join(config?.state_dir ?? resolve(root, ".server"), "apis"), id = management?.id ?? environment.JAZU_NODE_ID
+    const registration = roles.includes("api") && id && environment.JAZU_ORIGIN ? new Api_Registration(directory, id, () => environment.JAZU_ORIGIN!, environment.ORIGIN_HMAC_SECRET!) : undefined
+    const apis = roles.includes("api") ? new Api_Manager(directory, fileURLToPath(new URL("./api/child.ts", import.meta.url)), environment, registration) : undefined
+    const server = Object.assign(personal_server({ secret: process.env.ORIGIN_HMAC_SECRET ?? "", repositories: roles.includes("repo") ? repositories : {}, port: Number(flags.port ?? 8788), host: String(flags.host ?? process.env.JAZU_LISTEN_HOST ?? "127.0.0.1"), config, apis, roles, management, client_homes: join(config?.state_dir ?? resolve(root, ".server"), "client-homes") }), { api_ready: apis?.restore() ?? Promise.resolve(), api_failure: apis?.failure ?? new Promise<never>(() => {}) })
+    void server.api_ready.catch(error => { console.error(`[api] ${error instanceof Error ? error.message : "API registration failed"}`); process.exitCode = 1; server.close(); server.closeAllConnections() })
+    void server.api_failure.catch(error => { if (management) management.ready = false; console.error(`[api] ${error instanceof Error ? error.message : "API registration failed"}`); process.exitCode = 1; server.close(); server.closeAllConnections() })
     server.on("close", () => apis?.close())
     for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => apis?.close())
     if (!config) { console.log(`no ${file}: push and CI/CD are disabled (read-only Git API only)`); return server }
@@ -36,6 +40,7 @@ export function start_listener(root: string, flags: Record<string, string | bool
         setTimeout(() => process.exit(75), 10 * 60_000 + 1000).unref()
     } })
     const watcher = start_site_watcher(config, runner.busy)
+    server.on("close", () => { watcher.close(); runner.stop() })
     for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => { watcher.close(); runner.stop(); process.exit(0) })
     return server
 }

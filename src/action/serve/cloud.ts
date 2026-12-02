@@ -26,6 +26,7 @@ export async function cloud_serve(root: string, out: string, config: site_config
         bindings.ORIGIN_HMAC_SECRET = randomBytes(32).toString("hex"); bindings.SERVER_AGENT_SECRET = randomBytes(32).toString("hex")
         node = await local_origin(root, bindings.ORIGIN_HMAC_SECRET)
         bindings.PERSONAL_ORIGIN = node.url.origin
+        bindings.NODE_ORIGINS = JSON.stringify({ personal: node.url.origin })
         if (node.repository_auth) bindings.LOCAL_REPO_AUTH = node.repository_auth
         const identity = options.identity ?? host_identity()
         bindings.HOST_IDENTITY = JSON.stringify(identity)
