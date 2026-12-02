@@ -21,24 +21,28 @@ test("manifest matching strips cookies, signs actor metadata and keeps reply sec
         assert.equal(body.path, "/hello%20world"); assert.equal(body.actor.owner, false); assert.equal(body.headers.authorization, "Bearer token")
         return Response.json({ status: 201, headers: { "set-cookie": "evil=1", "x-content-type-options": "off", "x-api-result": "ok", "deprecation": "true" }, body: { data: body.query } })
     }
-    const response = await custom_api_route(new Request("https://example.com/api/sample/v1/hello%20world?x=1&x=2", { method: "QUERY", headers: { authorization: "Bearer token", cookie: "unrelated=secret", "content-type": "application/json" }, body: "{}" }), env, upstream)
+    const response = await custom_api_route(new Request("https://api.example.com/api/sample/v1/hello%20world?x=1&x=2", { method: "QUERY", headers: { authorization: "Bearer token", cookie: "unrelated=secret", "content-type": "application/json" }, body: "{}" }), env, upstream)
     assert.equal(response.status, 201); assert.equal(response.headers.get("set-cookie"), null); assert.equal(response.headers.get("x-content-type-options"), "nosniff"); assert.equal(response.headers.get("x-api-result"), "ok")
     assert.deepEqual((await response.json() as any).data, { x: ["1", "2"] })
     assert.equal(bodies.length, 2)
-    assert.equal((await custom_api_route(new Request("https://example.com/api/sample/v1/a%2Fb"), env, upstream)).status, 400)
+    assert.equal((await custom_api_route(new Request("https://api.example.com/api/sample/v1/a%2Fb"), env, upstream)).status, 400)
 })
-test("cookie-authenticated writes retain CSRF protection and do not send a forged owner to the origin", async () => {
+test("website cookies never grant custom API authority and request bounds stay enforced", async () => {
     const env: worker_env = { DOMAIN: "example.com", PAGES_ORIGIN: "https://pages.example.com", PERSONAL_ORIGIN: "https://private-api-origin.example.com", ORIGIN_HMAC_SECRET: "k".repeat(40), DB: { prepare() { return { bind() { return this }, async first<T>() { return { subject: "one", email: "one@example.com", name: "One", owner_subject: "one", last_seen: Date.now(), passkey_count: 1, stepup_verified: null } as T }, async all<T>() { return { results: [] as T[] } }, async run() {} } } } }
     const cookie = `__Host-jazu_session=${"r".repeat(43)}`
-    const denied = await custom_api_route(new Request("https://example.com/api/sample/v1/", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: "{}" }), env, async () => { throw new Error("must not call origin") })
-    assert.equal(denied.status, 403)
-    const locked = await custom_api_route(new Request("https://example.com/api/sample/v1/", { headers: { cookie } }), env, async request => {
+    const denied = await custom_api_route(new Request("https://api.example.com/api/sample/v1/", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: "{}" }), env, async request => {
+        if (request.url.endsWith("/manifest")) return Response.json({ id: "sample", version: 1, access: "owner", routes: [{ method: "POST", path: "/" }] })
+        assert.equal((await request.json() as any).actor.owner, false)
+        return Response.json({ status: 404, headers: {}, body: { error: { code: "not_found" } } })
+    })
+    assert.equal(denied.status, 404)
+    const locked = await custom_api_route(new Request("https://api.example.com/api/sample/v1/", { headers: { cookie } }), env, async request => {
         if (request.url.endsWith("/manifest")) return Response.json({ id: "sample", version: 1, access: "owner", routes: [{ method: "GET", path: "/" }] })
         const body = await request.json() as any
         assert.equal(body.actor.owner, false)
         return Response.json({ status: 404, headers: {}, body: { error: { code: "not_found" } } })
     })
     assert.equal(locked.status, 404)
-    const error = await custom_api_route(new Request("https://example.com/api/sample/v1/", { method: "POST", headers: { "content-type": "text/plain" }, body: "not JSON" }), env)
+    const error = await custom_api_route(new Request("https://api.example.com/api/sample/v1/", { method: "POST", headers: { "content-type": "text/plain" }, body: "not JSON" }), env)
     assert.equal(error.status, 415)
 })

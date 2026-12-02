@@ -31,9 +31,9 @@ test("native API events reach SSE and WebSockets through the durable relay witho
         const file = join(root, "stream.auto.js")
         writeFileSync(file, `const api=new API({id:'stream',version:1,access:'public',deprecated:'2027-01-01'});const c=api.channel('updates');api.stream('/events',()=>c);api.post('/emit',ctx=>c.emit(ctx.body));api.get('/count',()=>api.streams.connections.size);api.socket('/socket',(_,socket)=>{socket.send({ready:true});socket.onmessage=value=>socket.send({echo:value})});`)
         await manager.deploy(file)
-        const edge = (path: string, options?: Parameters<Miniflare["dispatchFetch"]>[1]) => runtime.dispatchFetch(`https://example.com/api/stream/v1${path}`, options)
+        const edge = (path: string, options?: Parameters<Miniflare["dispatchFetch"]>[1]) => runtime.dispatchFetch(`https://api.example.com/api/stream/v1${path}`, options)
         const namespace = await runtime.getDurableObjectNamespace("API_LIVE")
-        const sse = (path: string, options?: RequestInit) => custom_api_route(new Request(`https://example.com/api/stream/v1${path}`, options), { DOMAIN: "example.com", PAGES_ORIGIN: "https://pages.example.com", PERSONAL_ORIGIN: origin, ORIGIN_HMAC_SECRET: secret, API_LIVE: namespace as any })
+        const sse = (path: string, options?: RequestInit) => custom_api_route(new Request(`https://api.example.com/api/stream/v1${path}`, options), { DOMAIN: "example.com", PAGES_ORIGIN: "https://pages.example.com", PERSONAL_ORIGIN: origin, ORIGIN_HMAC_SECRET: secret, API_LIVE: namespace as any })
         const ticket_response = await edge("/events", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }), ticket_body = await ticket_response.json() as any
         assert.equal(ticket_response.status, 200, JSON.stringify(ticket_body))
         const ticket = ticket_body.data.ticket
