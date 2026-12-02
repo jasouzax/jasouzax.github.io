@@ -1,4 +1,5 @@
 /* Public node settings and deterministic tunnel origins; no credentials or process ownership live here. */
+import { roles } from "./protocol/role.ts"
 export type Serve_Config = { host: string, port: number, static: boolean, onion?: string, cert?: string, key?: string }
 export type Deployment_Config = {
     method: "script" | "container"
@@ -57,6 +58,7 @@ export function validate_nodes(value: unknown): asserts value is Node_Config[] {
         if (ids.has(node.id)) throw new Error(`Duplicate node id ${node.id}`)
         ids.add(node.id)
         if (!Array.isArray(node.roles) || node.roles.some((role: unknown) => typeof role !== "string" || !/^[a-z][a-z0-9-]*$/.test(role)) || new Set(node.roles).size !== node.roles.length) throw new Error(`Node ${node.id} requires a list of distinct role names`)
+        for (const name of node.roles) if (!roles.some(role => role.name === name)) throw new Error(`Unknown node role ${name} on ${node.id}`)
         if (node.serve !== undefined) validate_serve(node.serve)
         if (node.deployment !== undefined) {
             validate_deployment(node.deployment)
