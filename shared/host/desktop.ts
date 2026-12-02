@@ -3,6 +3,8 @@ import type { Fs_Request } from "../protocol/wire.ts"
 export type Native_Rect = { x: number, y: number, width: number, height: number }
 export type Native_Window = Native_Rect & { id: string, title: string, app: string, handle?: string, client?: { x: number, y: number } }
 export type Wm_Backend = "i3" | "sway" | "hyprland" | "x11"
+export type Native_Audio_Start = { id: string, source: "system" | "microphone", sample_rate: 48000, channels: 2, sample_format: "s16le" }
+export type Native_Audio_Chunk = { id: string, data: string, ended: boolean, error?: string }
 export type Desktop_Request =
     | { op: "info" }
     | { op: "fs", request: Fs_Request }
@@ -15,7 +17,10 @@ export type Desktop_Request =
     | { op: "focus" | "window_close", id: string }
     | { op: "volume", level?: number, muted?: boolean }
     | { op: "key", key: string }
-export type Desktop_Info = { platform: string, home: string, root: string, user: string, wm: Wm_Backend | null, audio: boolean, input: boolean }
+    | { op: "audio_start", source: "system" | "microphone" }
+    | { op: "audio_read", id: string }
+    | { op: "audio_stop", id?: string }
+export type Desktop_Info = { platform: string, home: string, root: string, user: string, wm: Wm_Backend | null, audio: boolean, input: boolean, audio_capture?: boolean }
 
 export function parse_desktop_request(value: unknown): Desktop_Request {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid desktop request")
@@ -23,6 +28,13 @@ export function parse_desktop_request(value: unknown): Desktop_Request {
     const whole = (value: unknown, min: number, max: number) => typeof value === "number" && Number.isInteger(value) && value >= min && value <= max
     switch (raw.op) {
         case "info": case "windows": case "clipboard_read": return { op: raw.op }
+        case "audio_start":
+            if (raw.source === "system" || raw.source === "microphone") return { op: raw.op, source: raw.source }
+            break
+        case "audio_read": case "audio_stop":
+            if (raw.op === "audio_stop" && raw.id === undefined) return { op: raw.op }
+            if (typeof raw.id === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(raw.id)) return { op: raw.op, id: raw.id }
+            break
         case "clipboard_write":
             if (typeof raw.text === "string" && raw.text.length <= 1024 * 1024) return { op: raw.op, text: raw.text }
             break

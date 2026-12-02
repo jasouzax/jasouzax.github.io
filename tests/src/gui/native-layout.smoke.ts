@@ -6,11 +6,21 @@ import { setTimeout } from "node:timers/promises"
 import { once } from "node:events"
 import { desktop_service } from "../../../src/gui/host/desktop.ts"
 import { Window_Manager } from "../../../src/gui/wm.ts"
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs"
 const backend = process.env.SWAYSOCK ? "sway" : "i3"
 app.setPath("userData", `/tmp/native-layout-${backend}-profile`)
 void app.whenReady().then(async () => {
     let status = 1, terminal: ReturnType<typeof spawn> | undefined
+    const audio_fixture = mkdtempSync("/tmp/jazu-native-audio-stub-"), previous_path = process.env.PATH
     try {
+        const pid_file = audio_fixture + "/recorder.pid"
+        writeFileSync(audio_fixture + "/pw-cat", "#!/usr/local/bin/node\nconst fs=require('node:fs');if(process.argv.includes('--help')){console.log('  --raw RAW mode');process.exit(0)}fs.writeFileSync("+JSON.stringify(pid_file)+",String(process.pid));setInterval(()=>process.stdout.write(Buffer.alloc(384)),20);process.on('SIGTERM',()=>process.exit(0));\n", { mode: 0o755 })
+        process.env.PATH = audio_fixture + ":" + previous_path
+        const recorder_stopped = async () => {
+            const pid = Number(readFileSync(pid_file, "utf8")); assert(Number.isSafeInteger(pid) && pid > 1)
+            for (let i = 0; i < 30; i++) { try { process.kill(pid, 0) } catch (error) { if ((error as NodeJS.ErrnoException).code === "ESRCH") return; throw error }; await setTimeout(50) }
+            throw new Error("The desktop left its audio recorder running")
+        }
         const window = new BrowserWindow({ title: "JAZU Projection Proof", width: 1000, height: 700, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } })
         await window.loadURL("data:text/html,<title>JAZU Projection Proof</title><p>Native viewport fixture</p>")
         const request = desktop_service(window), manager = new Window_Manager(backend)
@@ -38,14 +48,22 @@ void app.whenReady().then(async () => {
             return hidden(tree)
         }
         await request({ op: "window_visible", id: target.id, visible: false }); assert(scratchpad())
+        const first_audio = await request({ op: "audio_start", source: "system" }) as { id: string }
+        assert((await request({ op: "audio_read", id: first_audio.id }) as { data: string }).data)
         const loaded = once(window.webContents, "did-finish-load"); window.reload(); await loaded; await setTimeout(300)
         assert(!scratchpad(), "Reload restores native windows before replacing the renderer")
+        await recorder_stopped()
+        await assert.rejects(request({ op: "audio_read", id: first_audio.id }), /no longer available/)
         await request({ op: "window_visible", id: target.id, visible: false }); assert(scratchpad())
+        const second_audio = await request({ op: "audio_start", source: "microphone" }) as { id: string }
+        assert((await request({ op: "audio_read", id: second_audio.id }) as { data: string }).data)
         const closed = once(window, "closed"); window.close(); await closed
         assert(!scratchpad(), "Closing the desktop restores hidden applications")
+        await recorder_stopped()
         await manager.act("window_close", target.id)
         console.log(`Real Electron viewport projection, zoom, self-frame exclusion, reload and close restoration pass (${backend})`)
+        console.log("Real Electron audio recorders stop on reload and close ("+backend+")")
         status = 0
     } catch (error) { console.error(error) }
-    finally { terminal?.kill(); app.exit(status) }
+    finally { terminal?.kill(); process.env.PATH = previous_path; rmSync(audio_fixture, { recursive: true, force: true }); app.exit(status) }
 })

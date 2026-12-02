@@ -48,10 +48,13 @@ test("Hyprland and X11 discover windows and use separate argument vectors for pl
     assert.equal(detect_wm({}), null)
 })
 
-test("audio reads mute state and native keys remain unavailable on Wayland", async () => {
+test("audio reads mute state and native keys use the active graphical protocol", async () => {
     const calls: unknown[] = [], io = new Native_IO(async (file, args) => { calls.push([file, args]); return "Volume: 0.42 [MUTED]" }, { DISPLAY: ":1" })
     assert.deepEqual(await io.volume(0.42, true), { level: 0.42, muted: true })
     await io.key("Alt+Tab")
     assert.deepEqual(calls.at(-1), ["xdotool", ["key", "--clearmodifiers", "Alt+Tab"]])
-    await assert.rejects(new Native_IO(async () => "", { WAYLAND_DISPLAY: "wayland-0", DISPLAY: ":1" }).key("a"), /Wayland/)
+    const wayland: unknown[] = []
+    await new Native_IO(async (file, args) => { wayland.push([file, args]); return "" }, { WAYLAND_DISPLAY: "wayland-0", DISPLAY: ":1" }).key("Control+Shift+Enter")
+    assert.deepEqual(wayland, [["wtype", ["-M", "ctrl", "-M", "shift", "-P", "Return", "-p", "Return", "-m", "shift", "-m", "ctrl"]]])
+    await assert.rejects(new Native_IO(async () => "", {}).key("a"), /graphical session/)
 })
