@@ -6,6 +6,14 @@ import { node_origin, role_origin, role_nodes,node_listener_port } from "../../s
 import { roles } from "../../src/server/role.ts"
 import { actions } from "../../src/cli/registry.ts"
 import { headers_file } from "../../engine/routes/_headers.tsx"
+import { agent_url, registration } from "../../shared/protocol/nodes.ts"
+
+test("explicitly empty node roles stay empty in signed connection URLs", () => {
+    assert.deepEqual(registration("personal", []), { id: "personal", roles: [] })
+    const url = new URL(agent_url("https://example.com", { JAZU_NODE_ID: "personal", JAZU_NODE_ROLES: "" }))
+    assert.equal(url.searchParams.get("roles"), "")
+    assert.equal(registration("personal", [""]), null)
+})
 
 test("node lists retain role membership and per-node serve settings with deterministic origins", () => {
     const nodes = [{ id: "home", roles: ["repo", "pipeline"], serve: { port: 9000, static: true } }, { id: "pc", roles: ["api", "browser"] }, { id: "backup", roles: ["repo"] }]

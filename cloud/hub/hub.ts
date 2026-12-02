@@ -24,13 +24,14 @@ import { erase_client_homes } from "../api/work/files.ts"
 import type { Work_Env } from "../api/work.ts"
 import { Api_Registry } from "./api_registry.ts"
 
-type Attachment = { platform?: string, tab?: string, peer?: string, watching?: boolean, subject?: string, session?: string, node?: string, roles?: string[], registration?: string, mounts_revision?: string, apis?: Api_Info[] }
+type Attachment = { platform?: string, tab?: string, peer?: string, watching?: boolean, subject?: string, session?: string, node?: string, roles?: string[], registration?: string, connected_at?: number, mounts_revision?: string, apis?: Api_Info[] }
 type Socket = WebSocket & { serializeAttachment(value: unknown): void, deserializeAttachment(): Attachment | null }
 type State = {
     waitUntil?(promise: Promise<unknown>): void
     acceptWebSocket(ws: WebSocket, tags?: string[]): void
     getWebSockets(tag?: string): Socket[]
     setWebSocketAutoResponse(value: unknown): void
+    getWebSocketAutoResponseTimestamp?(ws: WebSocket): Date | null
     storage: { get<T>(key: string): Promise<T | undefined>, put(key: string, value: unknown): Promise<void>, delete(key: string): Promise<unknown> }
 }
 export type Hub_Deps = { make_pair?: () => [WebSocket, WebSocket], upgrade?: (client: WebSocket) => Response, now?: () => number }
@@ -39,6 +40,7 @@ type Waiting<Value> = { resolve: (value: Value) => void, timer: ReturnType<typeo
 export type Gateway_Call = { name: string, method: string, path: string, query: Record<string, string | string[]>, headers: Record<string, string>, body: string, ip: string, owner: boolean }
 
 export const snapshot_max_age = 60_000
+export const agent_lease_ms = 120_000
 export const max_owners = 4
 const call_timeout = 35_000
 const snapshot_timeout = 10_000
@@ -72,6 +74,7 @@ export class Server_Hub {
     // ---- entry ------------------------------------------------------------------------------------------------------------------------
 
     async fetch(request: Request): Promise<Response> {
+        await this.#expire_agents()
         await this.#hydrate()
         const path = new URL(request.url).pathname
         const role = request.headers.get("x-jazu-role")
@@ -107,6 +110,19 @@ export class Server_Hub {
     }
 
     #agents(): Socket[] { return this.ctx.getWebSockets("agent").filter(ws => ws.readyState === 1).sort((a, b) => this.#identity(a).localeCompare(this.#identity(b))) }
+    async #expire_agents(): Promise<void> {
+        if (!this.ctx.getWebSocketAutoResponseTimestamp) return
+        for (const ws of this.ctx.getWebSockets("agent")) {
+            if (ws.readyState !== 1) continue
+            const heartbeat = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime()
+            const connected = ws.deserializeAttachment()?.connected_at
+            const last_seen = Math.max(Number.isFinite(heartbeat) ? heartbeat! : 0, Number.isFinite(connected) ? connected! : 0)
+            // Legacy sockets without a timestamp cannot be proved stale.
+            if (!last_seen || this.#now() - last_seen <= agent_lease_ms) continue
+            ws.close(1001, "Node heartbeat expired")
+            await this.webSocketClose(ws)
+        }
+    }
     #identity(ws: Socket): string { return ws.deserializeAttachment()?.node ?? "personal" }
     #agent(id?: string): Socket | undefined { return this.#agents().find(ws => !id || this.#identity(ws) === id) }
     #selected(ws: Socket): string | undefined { return ws.deserializeAttachment()?.node ?? this.#agents().map(ws => this.#identity(ws))[0] }
@@ -121,7 +137,8 @@ export class Server_Hub {
     #now(): number { return this.deps.now?.() ?? Date.now() }
 
     #connect_agent(request: Request): Response {
-        const node = registration(request.headers.get("x-jazu-node") || "personal", (request.headers.get("x-jazu-roles") || "repo,api,pipeline,browser").split(","))
+        const selected = request.headers.get("x-jazu-roles")
+        const node = registration(request.headers.get("x-jazu-node") || "personal", selected === "" ? [] : (selected ?? "repo,api,pipeline,browser").split(","))
         if (!node) return api_error("invalid_node", "Invalid node registration", 400)
         if (this.#agents().length >= 32) return api_error("too_many", "Too many registered nodes", 429)
         const duplicate = this.#agent(node.id)
@@ -131,7 +148,7 @@ export class Server_Hub {
             if (holder) return api_error("role_conflict", `Exclusive role ${role.name} is held by node ${this.#identity(holder)}`, 409)
         }
         const { client, server } = this.#upgrade()
-        ;(server as Socket).serializeAttachment({ node: node.id, roles: node.roles, registration: crypto.randomUUID() })
+        ;(server as Socket).serializeAttachment({ node: node.id, roles: node.roles, registration: crypto.randomUUID(), connected_at: this.#now() })
         this.ctx.acceptWebSocket(server, ["agent"])
         // Preserve the initial viewer notice before sending registry updates.
         this.#registry_changed()

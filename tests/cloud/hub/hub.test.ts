@@ -4,7 +4,7 @@ import { Script_Runner } from "../../../src/server/browser/runner.ts"
 import { route } from "../../../cloud/router/index.ts"
 import { test, mock } from "node:test"
 import assert from "node:assert/strict"
-import { Server_Hub, snapshot_max_age } from "../../../cloud/hub/hub.ts"
+import { Server_Hub, snapshot_max_age, agent_lease_ms } from "../../../cloud/hub/hub.ts"
 
 class Fake {
     readyState = 1
@@ -274,6 +274,37 @@ test("duplicate identities and exclusive roles are refused without replacing the
     assert.equal(a.socket.closed, null)
     a.socket.close(); await hub.webSocketClose(a.socket as any)
     assert.equal((await connect("agent", { "x-jazu-node": "office", "x-jazu-roles": "people" })).response.status, 200)
+})
+
+test("expired hibernating node heartbeats release identities and registration state", async () => {
+    const { hub, connect, ctx, advance, store } = setup()
+    Object.assign(ctx, { getWebSocketAutoResponseTimestamp: () => new Date(1_000_000) })
+    const original = await connect("agent", { "x-jazu-node": "home", "x-jazu-roles": "people" })
+    const registration = original.socket.deserializeAttachment().registration
+    store.set(`node-mounts:${registration}`, { private: "stale fixture" })
+    advance(agent_lease_ms + 1)
+    const replacement = await connect("agent", { "x-jazu-node": "home", "x-jazu-roles": "people" })
+    assert.equal(replacement.response.status, 200); assert.equal(original.socket.closed, 1001)
+    assert.equal(store.has(`node-mounts:${registration}`), false)
+    assert.notEqual(replacement.socket.deserializeAttachment().registration, registration)
+})
+
+test("headless base nodes register without claiming unassigned services", async () => {
+    const { connect } = setup()
+    const node = await connect("agent", { "x-jazu-node": "personal", "x-jazu-roles": "" })
+    assert.equal(node.response.status, 200)
+    assert.deepEqual(node.socket.deserializeAttachment().roles, [])
+})
+
+test("recent automatic heartbeats preserve a live node across hibernation and reject duplicates", async () => {
+    const { hub, connect, ctx, advance } = setup()
+    let heartbeat = 1_000_000
+    Object.assign(ctx, { getWebSocketAutoResponseTimestamp: () => new Date(heartbeat) })
+    const original = await connect("agent", { "x-jazu-node": "home" })
+    advance(agent_lease_ms + 1); heartbeat += agent_lease_ms
+    const resumed = new Server_Hub(ctx as any, {}, { now: () => heartbeat + 1 })
+    const duplicate = await resumed.fetch(new Request("https://hub.internal/connect-agent", { headers: { "x-jazu-role": "agent", "x-jazu-node": "home" } }))
+    assert.equal(duplicate.status, 409); assert.equal(original.socket.closed, null)
 })
 
 

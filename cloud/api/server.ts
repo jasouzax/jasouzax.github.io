@@ -101,7 +101,7 @@ async function agent_socket(request: Request, env: Server_Env, hub: { fetch(requ
     if (request.method !== "GET" || request.headers.get("upgrade")?.toLowerCase() !== "websocket") return api_error("upgrade_required", "Use a WebSocket", 426)
     if (!env.SERVER_AGENT_SECRET) return api_error("server_unconfigured", "The agent secret is not set", 503)
     if (request.headers.get("x-jazu-client") !== agent_client_id || !await verify_origin(request, env.SERVER_AGENT_SECRET, seen_nonces)) return api_error("unauthorized", "Invalid agent signature", 401)
-    const url = new URL(request.url), id = url.searchParams.get("node") || "personal", roles = (url.searchParams.get("roles") || "repo,api,pipeline,browser").split(",")
+    const url = new URL(request.url), id = url.searchParams.get("node") || "personal", selected = url.searchParams.get("roles"), roles = selected === "" ? [] : (selected ?? "repo,api,pipeline,browser").split(",")
     const node = registration(id, roles)
     if (!node) return api_error("invalid_node", "Invalid signed node registration", 400)
     return hub.fetch(internal("/connect-agent", "agent", { upgrade: "websocket", "x-jazu-node": node.id, "x-jazu-roles": node.roles.join(",") }))
