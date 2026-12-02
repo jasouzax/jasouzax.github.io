@@ -86,6 +86,7 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     const node = request.node, d = node.deployment
     if (!d) throw new Error("Configure servers[].deployment before managing this node")
     if (!["status", "update"].includes(request.operation)) throw new Error("Unknown node operation")
+    if(d.method==="exe")return(await import("./executable.ts")).manage_executable(request,run,options)
     const root = realpathSync(options.directory ?? d.directory)
     if(d.method==="script"&&d.site_directory&&process.getuid?.()===0&&!options.directory){
         const execute=run,quote=(value:string)=>"'"+value.replace(/'/g,"'\\''")+"'"

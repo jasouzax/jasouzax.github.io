@@ -8,13 +8,15 @@ import { fileURLToPath } from "node:url"
 import type { flags } from "../../cli/config.ts"
 import { validate_nodes,type Node_Config } from "../../../shared/nodes.ts"
 import type { site_config } from "../../../shared/config.ts"
-import { prepare_node_artifacts } from "./artifacts.ts"
+import { prepare_node_artifacts,add_native_artifact } from "./artifacts.ts"
 import { upload_artifacts } from "./transfer.ts"
 import { parse_target,ssh_shell } from "./ssh.ts"
 import { host_probe_program,parse_host_probe,prerequisite_program } from "./prerequisites.ts"
 import { node_secrets } from "./secrets.ts"
 import { append_access,access_variable } from "./access.ts"
 import type { Install_Request } from "./install.ts"
+import { provisioning_source } from "./source_metadata.ts"
+import type { Node_Artifacts } from "./artifacts.ts"
 export async function local_shell(program:string,privileged=false):Promise<string>{
     if(process.platform!=="linux")throw Error("Local node provisioning requires Linux; supply an SSH target for a Linux host")
     return new Promise((resolve,reject)=>{
@@ -43,7 +45,7 @@ export async function persist_new_node(file:string,node:Node_Config):Promise<voi
 export async function new_command(root:string,flags:flags,config:site_config):Promise<void>{
     const id=String(flags.node_target??""),method=String(flags.node_new_method??"script")
     validate_nodes([{id,roles:[]}])
-    if(method!=="script")throw Error("Executable and container provisioning are awaiting their installation steps")
+    if(!["script","exe"].includes(method))throw Error("Container provisioning is awaiting its installation step")
     if(!flags.config_file)throw Error("Node creation requires an authored config.json file")
     if(config.servers.some(node=>node.id===id))throw Error("This node name already exists in the public catalog")
     const connection=flags.node_new_remote==="true"?process.env.JAZU_NODE_CONNECT_TARGET:undefined
@@ -52,26 +54,23 @@ export async function new_command(root:string,flags:flags,config:site_config):Pr
     if(!target&&process.platform!=="linux")throw Error("Local node provisioning requires Linux; supply an SSH target for a Linux host")
     const env_file=process.env.JAZU_ENV_FILE??join(root,".env")
     if(connection&&process.env[access_variable(id)]&&process.env[access_variable(id)]!==connection)throw Error("Private access already exists for this node name")
-    const source=fileURLToPath(new URL("../../../",import.meta.url))
-    const {execFileSync}=await import("node:child_process")
-    const branch=execFileSync("git",["branch","--show-current"],{cwd:source,encoding:"utf8",stdio:["ignore","pipe","ignore"]}).trim()
-    const remote=execFileSync("git",["remote","get-url","origin"],{cwd:source,encoding:"utf8",stdio:["ignore","pipe","ignore"]}).trim()
-    let origin:URL;try{origin=new URL(remote)}catch{throw Error("Provisioning requires a credential-free HTTPS or SSH source origin")}
-    if(!["https:","ssh:"].includes(origin.protocol)||origin.password||origin.protocol==="https:"&&origin.username||origin.search||origin.hash)throw Error("Provisioning requires a credential-free HTTPS or SSH source origin")
     const secrets=node_secrets([],{...process.env,JAZU_ORIGIN:new URL(config.base_url).origin})
     const shell=(program:string,privileged=false)=>target?ssh_shell(target,program,undefined,privileged):local_shell(program,privileged)
     const host=parse_host_probe(await shell(host_probe_program))
-    const artifacts=await prepare_node_artifacts(source,root,branch)
-    let staging:string|undefined
+    const selected=provisioning_source(fileURLToPath(new URL("../../../",import.meta.url)),root)
+    const {branch,origin:remote}=selected.metadata
+    let staging:string|undefined,artifacts:Node_Artifacts|undefined
     try {
+        artifacts=await prepare_node_artifacts(selected.directory,root,branch)
+        const copied_native=method==="exe"&&await add_native_artifact(artifacts,host)
         console.log(`Installing prerequisites for node ${id}`)
-        const prerequisites=await shell(prerequisite_program(host,{method:"script"}),true)
+        const prerequisites=await shell(prerequisite_program(host,{method:method as "script"|"exe",build:method==="exe"&&!copied_native}),true)
         if(prerequisites.trim()!=="ready=true")throw Error(prerequisites.startsWith("error=")?prerequisites.slice(6).trim():"The host did not confirm its prerequisites")
         staging=target?(await shell("umask 077; mktemp -d /tmp/jazu-provision.XXXXXXXX\n")).trim():mkdtempSync("/tmp/jazu-provision.AB")
         if(!/^\/tmp\/jazu-provision\.[A-Za-z0-9]{8,32}$/.test(staging))throw Error("The host returned an invalid transfer directory")
         if(target)await upload_artifacts(target,staging,artifacts.files)
         else for(const item of artifacts.files)copyFileSync(item.file,join(staging,item.name))
-        const home=`/opt/jazu/nodes/${id}`,node:Node_Config={id,roles:[],deployment:{method:"script",directory:home+"/code",site_directory:home+"/site",branch,service:`jazu-${id}`,init:host.init,env_file:home+"/site/.env",origin:new URL(config.base_url).origin}}
+        const home=`/opt/jazu/nodes/${id}`,node:Node_Config={id,roles:[],deployment:{method:method as "script"|"exe",directory:home+"/code",site_directory:home+"/site",branch,service:`jazu-${id}`,init:host.init,env_file:home+"/site/.env",origin:new URL(config.base_url).origin}}
         const request:Install_Request={node,staging,checksums:artifacts.checksums,commit:artifacts.commit,remote,config,secrets}
         const bundle=(await build({entryPoints:[fileURLToPath(new URL("./install.ts",import.meta.url))],bundle:true,write:false,format:"esm",platform:"node",target:"node22",logLevel:"silent"})).outputFiles[0].text
         const delimiter="JAZU_"+randomUUID().replace(/-/g,"")
@@ -86,7 +85,7 @@ export async function new_command(root:string,flags:flags,config:site_config):Pr
         await persist_new_node(String(flags.config_file),node)
         console.log(JSON.stringify(reply.result))
     } finally {
-        artifacts.dispose()
+        artifacts?.dispose();selected.dispose()
         if(staging&&/^\/tmp\/jazu-provision\.[A-Za-z0-9]{8,32}$/.test(staging))await shell(`rm -rf -- '${staging}'\n`,true).catch(()=>{})
     }
 }

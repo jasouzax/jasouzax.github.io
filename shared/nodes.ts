@@ -2,7 +2,7 @@
 import { roles } from "./protocol/role.ts"
 export type Serve_Config = { host: string, port: number, static: boolean, onion?: string, cert?: string, key?: string }
 export type Deployment_Config = {
-    method: "script" | "container"
+    method: "exe" | "script" | "container"
     directory: string
     branch: string
     service?: string
@@ -23,10 +23,10 @@ export function validate_deployment(value: unknown): asserts value is Deployment
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("deployment must be an object")
     const d = value as Deployment_Config
     if (Object.keys(d).some(key => !["method", "directory", "branch", "service", "service_scope", "init", "site_directory", "container", "image", "env_file", "env_files", "ports", "ssh_fingerprint", "origin", "health_url"].includes(key))) throw new Error("Unknown deployment setting; SSH credentials belong in the private environment")
-    if (!["script", "container"].includes(d.method)) throw new Error("deployment.method must be script or container")
+    if (!["exe", "script", "container"].includes(d.method)) throw new Error("deployment.method must be exe, script or container")
     if (typeof d.directory !== "string" || !d.directory.startsWith("/") || d.directory === "/" || /[\x00-\x1f]/.test(d.directory) || d.directory.split("/").includes("..")) throw new Error("deployment.directory must be an absolute POSIX installation path")
     if (typeof d.branch !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9/_-]*$/.test(d.branch) || d.branch.includes("//") || d.branch.endsWith("/")) throw new Error("deployment.branch must be a Git branch name")
-    if (d.method === "script" && (!d.service || !/^[a-zA-Z0-9][a-zA-Z0-9_.@-]*$/.test(d.service))) throw new Error("Script deployments require a systemd service name")
+    if (d.method !== "container" && (!d.service || !/^[a-zA-Z0-9][a-zA-Z0-9_.@-]*$/.test(d.service))) throw new Error("Executable and script deployments require a service name")
     if (d.service_scope !== undefined && !["system", "user"].includes(d.service_scope)) throw new Error("deployment.service_scope must be system or user")
     if (d.init !== undefined && !["systemd", "openrc", "runit"].includes(d.init)) throw new Error("deployment.init must be systemd, openrc or runit")
     if (d.service_scope === "user" && d.init && d.init !== "systemd") throw new Error("User service scope requires systemd")
