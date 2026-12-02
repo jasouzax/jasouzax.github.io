@@ -33,6 +33,7 @@ export function collect_resources(model: site_model): void {
             report_error(model.diag, where_of(node), `resource symlink escapes content: ${value}`)
             return value
         }
+        if (model.private_resources?.has(realpathSync(source))) { report_error(model.diag, where_of(node), "resource points to private content"); return value }
         if (model.resources.has(url) && model.resources.get(url) !== source) report_error(model.diag, where_of(node), `resource collision at ${url}`)
         if (!window && /\.(?:png|jpg|jpeg|avif|webp|gif|svg|mp4|webm|mp3|ogg|wav)$/i.test(source)) url = `/assets/media/${short_hash(readFileSync(source))}${extname(source).toLowerCase()}`
         model.resources.set(url, source)
@@ -53,6 +54,11 @@ export function collect_resources(model: site_model): void {
                 node.attrs.type = "inode/directory"
                 delete node.attrs.data
             } else if (node.tag === "window" && node.attrs.path) node.attrs.path = publish(node, node.attrs.path, owner, true)
+            if (node.tag === "window" && node.attrs.data && ["text/markdown", "text/html"].includes(node.attrs.type)) {
+                const extension = node.attrs.type === "text/markdown" ? ".md" : ".html", base = owner + "/"
+                ;(model.resource_bases ??= new Map()).set(node, base)
+                ;(model.inline_resources ??= []).push({ source: node.file, url: `${base}inline-${short_hash(node.attrs.data)}${extension}`, text: node.attrs.data, extension })
+            }
         })
     }
 }

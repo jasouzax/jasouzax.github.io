@@ -290,7 +290,7 @@ export function render_window_body(ctx: render_ctx, info: window_info): html {
     if (mode === "view" && mime === "text/markdown" && source !== null)
         return (
             <>
-                <div class={"desk_wbox_body_doc"}>{markdown_nodes(source)}</div>
+                <div class={"desk_wbox_body_doc"}>{markdown_nodes(source, path || ctx.model.resource_bases?.get(info.node))}</div>
             </>
         )
     if (mode === "view" && is_text && source !== null)
@@ -328,6 +328,7 @@ export function render_window(ctx: render_ctx, info: window_info, columns: numbe
                 data-full={is_true(info.node.attrs.full) ? "" : undefined}
                 data-path={info.node.attrs.path ?? ""}
                 data-source={info.node.attrs.data}
+                data-resource-base={ctx.model.resource_bases?.get(info.node)}
                 data-mode={info.node.attrs.edit === "true" ? "edit" : "view"}
                 data-mime={info.node.attrs.type ?? ""}
                 data-split={info.node.attrs.split}

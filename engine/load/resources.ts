@@ -17,7 +17,8 @@ export function configured_resource(model: site_model, name: keyof site_model["c
 }
 
 export function published_resource(model: site_model, reference: string): string | null {
-    return model.resources.get(reference.replace(/^file:\/\//, "")) ?? null
+    const path = reference.replace(/^file:\/\//, "")
+    try { return model.resources.get(path) ?? model.resources.get(decodeURIComponent(path)) ?? null } catch { return null }
 }
 
 /* Read only published or configured content; callers own interpretation, this adapter owns filesystem access. */

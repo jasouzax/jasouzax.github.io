@@ -26,9 +26,17 @@ function window_sources(model: site_model, page: page): string {
     const found: string[] = []
     const visit = (node: xml_node): void => {
         const path = node.attrs.path
-        if (node.tag === "window" && path) {
-            const file = model.resources.get(path.replace(/^file:\/\//, ""))
-            if (file && existsSync(file)) found.push(model.sources?.hash(file) ?? sha256(readFileSync(file)))
+        if (node.tag === "window" && (path || model.resource_bases?.has(node))) {
+            const file = path ? model.resources.get(path.replace(/^file:\/\//, "")) : node.file
+            if (file && existsSync(file)) {
+                const seen = new Set<string>()
+                const visit_resource = (source: string): void => {
+                    if (seen.has(source)) return; seen.add(source)
+                    found.push(model.sources?.hash(source) ?? sha256(readFileSync(source)))
+                    for (const child of model.resource_dependencies?.get(source) ?? []) visit_resource(child)
+                }
+                visit_resource(file)
+            }
         }
         node.children.forEach(visit)
     }
