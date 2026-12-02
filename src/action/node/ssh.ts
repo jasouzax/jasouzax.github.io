@@ -1,5 +1,5 @@
 /* SSH credentials stay in memory; host keys must match an explicit pin or OpenSSH known_hosts. */
-import ssh2 from "ssh2"
+import ssh2 from "./ssh_client.ts"
 const { Client } = ssh2
 import { readFileSync, existsSync } from "node:fs"
 import { homedir } from "node:os"

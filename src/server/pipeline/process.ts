@@ -54,7 +54,7 @@ export function run_command(step: Step_Command, cwd: string, env: NodeJS.Process
             resolve_output({ result: { name: step.name, ok: code === 0, code, ms: Date.now() - started }, tail })
         }
         child.on("error", error => done(null, `could not start: ${error.message}`))
-        child.on("close", code => done(code))
+        child.on("close", (code, signal) => done(code, signal ? `process terminated by ${signal}` : undefined))
     })
 }
 
