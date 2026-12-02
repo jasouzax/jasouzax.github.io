@@ -31,3 +31,12 @@ test("the fresh motion report lists property work independently from capability 
         assert(!lines.some(line => line.includes('MDN')))
     } finally { console.log = previous }
 })
+
+test("timing metadata and explicitly zero-duration transitions are discrete, not continuous paint work", () => {
+    const rows = motion_report(new Map([["reduced.css", '@keyframes caret{from{opacity:0;animation-timing-function:steps(2,end)}}a{transition:0s}b{transition-property:height;transition-duration:0s}c{transition:color .2s}d{transition-duration:0s}']]))
+    assert.equal(rows.find(row => row.property === 'animation-timing-function')?.category, 'discrete state')
+    assert.equal(rows.find(row => row.selector === 'a')?.category, 'discrete state')
+    assert.equal(rows.find(row => row.selector === 'b')?.category, 'discrete state')
+    assert.equal(rows.find(row => row.selector === 'c')?.category, 'paint')
+    assert.equal(rows.find(row => row.selector === 'd')?.category, 'discrete state')
+})

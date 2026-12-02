@@ -1550,7 +1550,7 @@ a {
         min-width: 0;
 
         @media (prefers-reduced-motion: no-preference) {
-            transition: min-width .5s;
+            transition: none;
         }
 
         direction: rtl;
@@ -3355,7 +3355,7 @@ $snap-time: .8s;
         padding: 0;
         border-width: 0;
         background: var(--panel);
-        transition: width .4s;
+        transition: none;
 
         &:focus {
             border-width: 2px;
@@ -3426,7 +3426,7 @@ $snap-time: .8s;
         width: 100cqw;
         height: 100cqh;
         transform-origin: 0 0;
-        transition: width .6s, height .6s, transform .6s, font-size .6s;
+        transition: transform .6s;
     }
 
     .tl_ticks {
@@ -3450,7 +3450,7 @@ $snap-time: .8s;
         right: 0;
         top: pos('--at');
         border-top: 1px solid var(--line-soft);
-        transition: top .6s;
+        transition: none;
     }
 
     .tl_tick::before {
@@ -3479,7 +3479,7 @@ $snap-time: .8s;
         top: pos('--at');
         border-top: 2px solid var(--accent);
         color: var(--accent);
-        transition: top .6s;
+        transition: none;
     }
 
     .tl_now>span {
@@ -3494,7 +3494,7 @@ $snap-time: .8s;
 
     .tl_i {
         position: absolute;
-        transition: top .6s, height .6s, left .6s, opacity .4s, visibility 0s .4s;
+        transition: opacity .4s, visibility 0s .4s;
     }
 
     .tl_i.in_any {
@@ -3507,7 +3507,7 @@ $snap-time: .8s;
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
-        transition: top .6s, height .6s, left .6s, opacity .4s, visibility 0s;
+        transition: opacity .4s, visibility 0s;
     }
 
     .tl_date,
@@ -3635,11 +3635,11 @@ $snap-time: .8s;
         }
 
         &.in_any {
-            transition: top .6s, left .6s, transform .6s, opacity .4s, visibility 0s .4s;
+            transition: transform .6s, opacity .4s, visibility 0s .4s;
         }
 
         &.in_#{$default} {
-            transition: top .6s, left .6s, transform .6s, opacity .4s, visibility 0s;
+            transition: transform .6s, opacity .4s, visibility 0s;
         }
     }
 
@@ -3910,14 +3910,14 @@ $snap-time: .8s;
                 opacity: 0;
                 visibility: hidden;
                 pointer-events: none;
-                transition: top .6s, height .6s, left .6s, transform .6s, opacity .4s, visibility 0s .4s;
+                transition: transform .6s, opacity .4s, visibility 0s .4s;
             }
 
             .tl_i.in_#{$s} {
                 opacity: 1;
                 visibility: visible;
                 pointer-events: auto;
-                transition: top .6s, height .6s, left .6s, transform .6s, opacity .4s, visibility 0s;
+                transition: transform .6s, opacity .4s, visibility 0s;
             }
 
             .expertise_tl_in {
@@ -4484,7 +4484,7 @@ body:not(:has(#{$other})) & .slide {
     background-color: var(--surface-strong);
     background-image: none;
     color: var(--text);
-    transition: color .2s, border-color .2s;
+    transition: none;
 
     &::after {
         content: '';
@@ -4603,7 +4603,7 @@ body::after {
     }
 
     a {
-        transition: color .2s var(--ease);
+        transition: none;
     }
 
     a:hover {
@@ -4638,7 +4638,7 @@ body::after {
         position: absolute;
         inset: 0;
         z-index: -1;
-        opacity: calc(var(--hs) * var(--hi));
+        opacity: 0;
         background: var(--surface-strong);
         border-bottom: 1px solid var(--edge);
         -webkit-backdrop-filter: blur(14px) saturate(1.4);
@@ -4659,7 +4659,7 @@ body::after {
 
     a,
     summary {
-        transition: color .2s var(--ease);
+        transition: none;
     }
 
     a:hover,
@@ -4690,7 +4690,7 @@ body::after {
 
         &_li> :is(a, button, label) {
             border-radius: var(--r-sm);
-            transition: background-color .15s, color .15s;
+            transition: none;
         }
 
         &_li> :is(a, button, label):hover {
@@ -4721,7 +4721,7 @@ body::after {
                 background: var(--tint-1);
                 color: var(--text-dim);
                 cursor: text;
-                transition: border-color .15s, background-color .15s, color .15s;
+                transition: none;
 
                 &:hover {
                     background: var(--tint-2);
@@ -4945,7 +4945,7 @@ body::after {
     }
 
     .tab a {
-        transition: color .2s, background-color .2s;
+        transition: none;
     }
 
     .tab a:hover {
@@ -5012,7 +5012,7 @@ body::after {
     .tl_card {
         background: color-mix(in srgb, var(--panel) 86%, transparent);
         border-radius: var(--r-sm);
-        transition: color .2s, border-color .2s;
+        transition: none;
     }
 
     .tl_bar .tl_card:hover,
@@ -5030,7 +5030,7 @@ body::after {
         border-radius: 999px;
         padding: .2em .85em;
         background: var(--surface-strong);
-        transition: color .2s, border-color .2s, background-color .2s;
+        transition: none;
     }
 
     .chk:checked+.chip {
@@ -5046,7 +5046,7 @@ body::after {
     .dot_a {
         border: 1px solid var(--line);
         background: transparent;
-        transition: background-color .25s;
+        transition: none;
     }
 
     .slide_card {
@@ -5077,7 +5077,7 @@ body::after {
         border: 1px solid var(--edge);
         background: var(--surface-strong);
         box-shadow: var(--shadow);
-        transition: color .2s, border-color .2s;
+        transition: none;
 
         &:hover {
             box-shadow: var(--glow);
@@ -5478,7 +5478,7 @@ body::after {
     border: 1px solid var(--line);
     border-radius: var(--r-lg);
     background: color-mix(in srgb, var(--panel) 45%, transparent);
-    transition: background-color .4s, border-color .4s;
+    transition: none;
 }
 
 .expertise .expertise_tl {
@@ -6124,7 +6124,7 @@ body::after {
     }
 
     &_tabs_drop>summary {
-        transition: color .2s, background-color .2s;
+        transition: none;
     }
 
     &_tabs_drop>summary:hover {
@@ -6132,7 +6132,7 @@ body::after {
     }
 
     &_item_head {
-        transition: background-color .15s;
+        transition: none;
     }
 }
 
@@ -6171,7 +6171,7 @@ body::after {
     // Focused window, like a tiling window manager: the window that is the :target (picked in the head tabs or the windows list) gets an
     // accent outline and a soft glow. Like the portrait rule that shows window-0 while none is targeted, window-0 is the focused one then.
     @media (prefers-reduced-motion: no-preference) {
-        transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
+        transition: none;
     }
 
     &:target,
@@ -6203,7 +6203,7 @@ body::after {
     &_head_mime>summary,
     &_head_mode>summary {
         background: var(--tint-1);
-        transition: color .2s, background-color .2s;
+        transition: none;
 
         &:hover {
             background: var(--tint-2);
@@ -6225,7 +6225,7 @@ body::after {
     // Save: off while the window has nothing to save; with a change that is not saved yet the glyph takes the accent colour and a dot.
     &_head_save {
         position: relative;
-        transition: color .2s, opacity .2s;
+        transition: opacity .2s;
 
         &:disabled {
             opacity: .45;
@@ -7388,7 +7388,7 @@ html.desk_dragging {
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        transition: border-color .2s, color .2s, background-color .2s;
+        transition: none;
     }
 
     &:hover,
@@ -7465,52 +7465,38 @@ html.desk_dragging {
 // =====================================================================
 // MOTION
 // Small, quick and eased; everything here sits inside prefers-reduced-motion: no-preference.
+// Geometry, text metrics, color and shadows change once at the state boundary. Continuous motion uses transforms and opacity.
 // =====================================================================
 :root {
     --ease: cubic-bezier(.22, .8, .2, 1);
 }
 
-// Header bar: --hs follows scroll (0 at the top, 1 after 120px), --hi is the one-time intro fade; the bar's opacity is their product.
-// Registered as numbers so both can be animated. Without scroll-driven animations a tiny script sets html[data-scrolled].
-@property --hs {
-    syntax: '<number>';
-    inherits: false;
-    initial-value: 0;
-}
-
-@property --hi {
-    syntax: '<number>';
-    inherits: false;
-    initial-value: 1;
-}
-
+// Animate the layer's opacity directly instead of interpolating custom properties on the main thread.
+// Without scroll-driven animations a tiny script sets html[data-scrolled].
 @keyframes head_scroll {
-    to {
-        --hs: 1;
-    }
-}
-
-@keyframes head_fade {
     from {
-        --hi: 0;
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
     }
 }
 
 @supports (animation-timeline: scroll()) {
     #head::before {
-        animation: head_scroll linear both, head_fade .9s var(--ease) .1s backwards;
-        animation-timeline: scroll(root), auto;
-        animation-range: 0px 120px, normal;
+        animation: head_scroll linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0px 120px;
     }
 }
 
 @supports not (animation-timeline: scroll()) {
     #head::before {
-        transition: --hs .3s var(--ease);
+        transition: opacity .3s var(--ease);
     }
 
     html[data-scrolled] #head::before {
-        --hs: 1;
+        opacity: 1;
     }
 }
 
@@ -7552,7 +7538,7 @@ html.desk_dragging {
 #head_tabs>a {
     position: relative;
     border-radius: var(--r);
-    transition: color .2s var(--ease), background-color .25s var(--ease);
+    transition: none;
 
     &[aria-current] {
         color: var(--accent);
@@ -7679,7 +7665,7 @@ html.desk_dragging {
 
     // (no transform on .list_summ: it would become the containing block of its position: fixed ::after, the click-away layer)
     .list_summ {
-        transition: color .2s var(--ease), background-color .2s var(--ease);
+        transition: none;
     }
 
     // header content plays its intro on load (the bar's background has its own fade, see above)
@@ -7815,7 +7801,7 @@ html.desk_dragging {
     .arrow,
     .slide_tags li,
     .th {
-        transition-property: color, border-color, background-color, translate, scale, opacity;
+        transition-property: translate, scale, opacity;
         transition-duration: .2s;
         transition-timing-function: var(--ease);
     }
@@ -7851,7 +7837,7 @@ html.desk_dragging {
     }
 
     .contact_row {
-        transition: background-color .25s var(--ease);
+        transition: none;
     }
 
     .contact_row:hover {
@@ -7859,7 +7845,7 @@ html.desk_dragging {
     }
 
     .error_maybe_link {
-        transition: background-color .25s var(--ease);
+        transition: none;
     }
 
     .error_maybe_link:hover {
@@ -7875,24 +7861,22 @@ html.desk_dragging {
         scale: 1.25;
     }
 
-    // Expertise controls: the section's own rules (and the theme's) set a shorter transition list on these, which is why the hover movement,
-    // the glow and the border change snapped. One list for all of them, so every hover and press eases the same way.
+    // Hover movement and fades stay smooth; colors, borders and glow apply once at the state boundary.
     .expertise :is(.chip, .arrow, .dot_a, .slide_actions .btn, .slide_page, .slide_tags a, .slide_card, .more, .tab a) {
-        transition-property: color, border-color, background-color, box-shadow, translate, scale, opacity;
+        transition-property: translate, scale, opacity;
         transition-duration: .2s;
         transition-timing-function: var(--ease);
     }
 
     .expertise .chk+.chip::after {
-        transition: max-width .2s var(--ease), margin-left .2s var(--ease), opacity .2s var(--ease);
+        transition: opacity .2s var(--ease);
     }
 
     // The slider arrows are also .st elements, and the state rules (body:has(#id:target) .expertise .st_x, see STATES) set their own
     // `transition: opacity, visibility` with a higher specificity, which wiped the hover transition as soon as a slide or a skill was the
     // target. !important keeps both: the hover properties, plus the fade (visibility .4s stays visible for the whole fade, like the 0s .4s delay).
     .expertise .arrow {
-        transition: color .2s var(--ease), border-color .2s var(--ease), background-color .2s var(--ease), box-shadow .2s var(--ease),
-            translate .2s var(--ease), scale .2s var(--ease), opacity .4s, visibility .4s !important;
+        transition: translate .2s var(--ease), scale .2s var(--ease), opacity .4s, visibility .4s !important;
     }
 
     .expertise .slide_actions .btn:hover {
@@ -7974,7 +7958,7 @@ html.js .background:not(.ready):not(.fallback)~.background_globe {
     outline: none;
 }
 
-// Timeline zoom moves layout properties, so it only plays without a reduce preference.
+// Timeline movement and fades remain still under a reduced-motion preference.
 @media (prefers-reduced-motion: reduce) {
 
     .expertise_tl_in,

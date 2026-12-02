@@ -838,7 +838,7 @@
     }
 
     & .landing_role::after {
-        background: #fff;
+        --caret-color: #fff;
     }
 
     & .landing_lead {
@@ -1437,7 +1437,7 @@
         border: 1px solid #fff;
         border-radius: 3px;
         box-shadow: none;
-        transition: filter .1s;
+        transition: none;
         background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 21'%3E%3Cpath d='M8 5h8v8H8z' fill='none' stroke='%23fff' stroke-width='1.4'/%3E%3Cpath d='M8 5h8v2H8z' fill='%23fff'/%3E%3Cpath d='M5 8h8v8H5z' fill='%230053ee' stroke='%23fff' stroke-width='1.4'/%3E%3Cpath d='M5 8h8v2H5z' fill='%23fff'/%3E%3C/svg%3E") center / 21px 21px no-repeat, var(--m-cap);
     }
 

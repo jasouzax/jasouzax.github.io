@@ -3,7 +3,7 @@ import postcss, { type Declaration, type Container, type Document } from "postcs
 export type Motion_Category = "compositor candidate" | "layout" | "paint" | "discrete state" | "dynamic/unresolved"
 export type Motion_Property = { file: string, line: number, selector: string, kind: "keyframe" | "transition", property: string, value: string, category: Motion_Category }
 const composite = new Set(["transform", "opacity", "translate", "scale", "rotate"])
-const discrete = new Set(["visibility", "display", "pointer-events", "overflow", "overflow-x", "overflow-y", "scroll-snap-align"])
+const discrete = new Set(["visibility", "display", "pointer-events", "overflow", "overflow-x", "overflow-y", "scroll-snap-align", "animation-timing-function", "animation-composition"])
 const layout = /^(?:width|height|min-|max-|top$|right$|bottom$|left$|inset|margin|padding|gap$|row-gap$|column-gap$|font-|line-height$|letter-spacing$|word-spacing$|border.*width|grid-|flex-|align-|justify-)/
 export function motion_category(property: string): Motion_Category {
     if (composite.has(property)) return "compositor candidate"
@@ -27,18 +27,21 @@ export function motion_report(files: ReadonlyMap<string, string | Uint8Array>): 
         const root = postcss.parse(typeof value === "string" ? value : new TextDecoder().decode(value))
         root.walkDecls(declaration => {
             const name = keyframes(declaration), selector = name ? `@keyframes ${name} / ${(declaration.parent as postcss.Rule).selector}` : (declaration.parent as postcss.Rule).selector ?? "(inherited rule)"
-            const add = (property: string, kind: Motion_Property["kind"]) => rows.push({ file, line: declaration.source?.start?.line ?? 0, selector, kind, property, value: declaration.value, category: motion_category(property) })
+            const add = (property: string, kind: Motion_Property["kind"], instant = false) => rows.push({ file, line: declaration.source?.start?.line ?? 0, selector, kind, property, value: declaration.value, category: instant ? "discrete state" : motion_category(property) })
             if (name) { add(declaration.prop, "keyframe"); return }
             if (/^(?:-\w+-)?transition-property$/.test(declaration.prop)) {
-                for (const property of postcss.list.comma(declaration.value)) if (property !== "none") add(property, "transition")
+                const duration = declaration.parent?.nodes?.find(node => node.type === "decl" && node.prop === "transition-duration") as Declaration | undefined
+                const instant = Boolean(duration && postcss.list.comma(duration.value).every(value => time.test(value) && parseFloat(value) === 0))
+                for (const property of postcss.list.comma(declaration.value)) if (property !== "none") add(property, "transition", instant)
             } else if (/^(?:-\w+-)?transition$/.test(declaration.prop)) {
                 for (const item of postcss.list.comma(declaration.value)) {
                     const tokens = postcss.list.space(item)
                     if (tokens.length === 1 && tokens[0] === "none") continue
                     const property = tokens.find(token => !time.test(token) && !timing.test(token)) ?? "all"
-                    add(property, "transition")
+                    const duration = tokens.find(token => time.test(token))
+                    if (property !== "none") add(property, "transition", Boolean(duration && parseFloat(duration) === 0))
                 }
-            } else if (declaration.prop === "transition-duration" && !declaration.parent?.nodes?.some(node => node.type === "decl" && /^(?:transition|transition-property)$/.test(node.prop))) add("all", "transition")
+            } else if (declaration.prop === "transition-duration" && !declaration.parent?.nodes?.some(node => node.type === "decl" && /^(?:transition|transition-property)$/.test(node.prop))) add("all", "transition", postcss.list.comma(declaration.value).every(value => time.test(value) && parseFloat(value) === 0))
         })
     }
     return rows
