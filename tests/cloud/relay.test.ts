@@ -35,14 +35,17 @@ function fixture() {
     }
     return { create, producer, subscribe, sockets, alarms, revoke: () => { session = false }, advance: () => { now += 900001 } }
 }
-const event = (cap: string, data: unknown = "hello") => JSON.stringify({ type: "events", cap, cursor: `${"e".repeat(24)}:1`, events: [{ id: `${"e".repeat(24)}:1`, event: "message", data }], closed: false })
+const event = (cap: string, data: unknown = "hello") => JSON.stringify({ type: "events", caps: [cap], cursor: `${"e".repeat(24)}:1`, events: [{ id: `${"e".repeat(24)}:1`, event: "message", data }], closed: false })
 
 test("hibernating relay restores private routing and rejects replayed producers and revoked owners", async () => {
     const f = fixture(), original = f.create(), producer = await f.producer(original)
     const public_client = await f.subscribe(original, "p".repeat(43)), owner = await f.subscribe(original, "o".repeat(43), true)
+    const second = await f.subscribe(original, "q".repeat(43))
     const restored = f.create()
-    await restored.webSocketMessage(producer.socket as any, event("p".repeat(43)))
+    const broadcast = JSON.parse(event("p".repeat(43))); broadcast.caps.push("q".repeat(43))
+    await restored.webSocketMessage(producer.socket as any, JSON.stringify(broadcast))
     assert.equal(public_client.sent.length, 1); assert.equal(owner.sent.length, 0)
+    assert.equal(second.sent.length, 1)
     assert.equal((await restored.fetch(producer.request)).status, 403)
     f.revoke()
     await restored.webSocketMessage(producer.socket as any, event("o".repeat(43), { private: true }))
@@ -50,6 +53,7 @@ test("hibernating relay restores private routing and rejects replayed producers 
     assert(!JSON.stringify(owner.attachment).includes("authorization"))
     f.advance(); await restored.alarm()
     assert.equal(public_client.code, 1008)
+    assert.equal(second.code, 1008)
 })
 
 test("relay forwards JSON messages only to its producer and bounds malformed and slow consumers", async () => {

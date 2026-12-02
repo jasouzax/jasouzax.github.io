@@ -10,8 +10,8 @@ type State = { acceptWebSocket(socket: WebSocket, tags?: string[]): void, getWeb
 type Deps = { pair?: () => [WebSocket, WebSocket], upgrade?: (client: WebSocket) => Response, now?: () => number }
 const capability = /^[A-Za-z0-9_-]{43}$/, cursor = /^[a-f0-9]{24}:\d{1,16}$/
 const bytes = (value: string) => new TextEncoder().encode(value).length
-export function relay_events(value: any): value is { type: "events", cap: string, cursor: string, events: Api_Event[], closed: boolean } {
-    return value?.type === "events" && capability.test(value.cap) && cursor.test(value.cursor) && typeof value.closed === "boolean" && Array.isArray(value.events) && value.events.length <= 16 && value.events.every((event: any) => event && cursor.test(event.id) && /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(event.event) && JSON.stringify(event.data) !== undefined && bytes(JSON.stringify(event.data)) <= 16384)
+export function relay_events(value: any): value is { type: "events", caps: string[], cursor: string, events: Api_Event[], closed: boolean } {
+    return value?.type === "events" && Array.isArray(value.caps) && value.caps.length > 0 && value.caps.length <= 128 && value.caps.every((cap: unknown) => typeof cap === "string" && capability.test(cap)) && new Set(value.caps).size === value.caps.length && cursor.test(value.cursor) && typeof value.closed === "boolean" && Array.isArray(value.events) && value.events.length <= 16 && value.events.every((event: any) => event && cursor.test(event.id) && /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(event.event) && JSON.stringify(event.data) !== undefined && bytes(JSON.stringify(event.data)) <= 16384)
 }
 export class Api_Live {
     private pending = new Map<Socket, number>()
@@ -77,7 +77,7 @@ export class Api_Live {
         const attachment = socket.deserializeAttachment()
         if (attachment.kind === "producer") {
             if (!(relay_events(value) || value?.type === "closed" && capability.test(value.cap))) { this.close(socket, 1007); return }
-            for (const subscriber of this.ctx.getWebSockets(`cap:${value.cap}`)) {
+            for (const cap of value.type === "closed" ? [value.cap] : value.caps) for (const subscriber of this.ctx.getWebSockets(`cap:${cap}`)) {
                 if (!await this.authorized(subscriber.deserializeAttachment())) { this.close(subscriber, 1008); continue }
                 if (value.type === "closed") { this.close(subscriber, 1008); continue }
                 for (const event of value.events) if (!this.send(subscriber, event)) break

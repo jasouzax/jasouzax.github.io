@@ -63,3 +63,30 @@ test("a slow producer disconnects and releases stream capabilities", async () =>
         assert.equal(socket.sent.length, 0)
     } finally { relay.close(); api.close(); rmSync(root, { recursive: true, force: true }) }
 })
+
+test("one producer delivery fans out to authorized capabilities and excludes a revoked subscriber", async () => {
+    const root = mkdtempSync(join(tmpdir(), "jazu-relay-fanout-")), tokens = ["first-service-token", "second-service-token"]
+    const api = new Runtime_API({ id: "fanout", version: 1, access: "token", tokens: tokens.map(token => ({ hash: createHash("sha256").update(token).digest("hex"), scopes: [] })) }, root)
+    const channel = api.channel("events"); api.stream("/events", () => channel); api.seal()
+    const socket = new Socket(), relay = new Api_Relay(api.streams, call => api.dispatch(call), "fanout", 1, "https://example.com", "k".repeat(40), () => { queueMicrotask(() => socket.emit("open")); return socket })
+    try {
+        const streams = []
+        for (const token of tokens) {
+            const call: Api_Call = { method: "GET", path: "/events", query: {}, headers: { authorization: `Bearer ${token}` }, actor: { owner: false }, ip: "local", request_id: crypto.randomUUID() }
+            streams.push(await relay.watch(call, (await api.dispatch(call)).stream!))
+        }
+        channel.emit({ shared: true })
+        for (const stream of streams) socket.receive({ type: "attach", cap: stream.id, cursor: stream.cursor })
+        await until(() => socket.sent.some(frame => frame.type === "events"))
+        const initial = socket.sent.filter(frame => frame.type === "events")
+        assert.equal(initial.length, 1)
+        assert.deepEqual(initial[0].caps.sort(), streams.map(stream => stream.id).sort())
+        api.config.tokens = api.config.tokens!.slice(1)
+        channel.emit({ private: true })
+        await until(() => socket.sent.filter(frame => frame.type === "events").length === 2)
+        const last = socket.sent.filter(frame => frame.type === "events").at(-1)
+        assert.deepEqual(last.caps, [streams[1].id])
+        assert.deepEqual(last.events[0].data, { private: true })
+        assert.equal(api.streams.connections.size, 1)
+    } finally { relay.close(); api.close(); rmSync(root, { recursive: true, force: true }) }
+})

@@ -40,7 +40,7 @@ export async function live_response(request: Request, env: worker_env, api: stri
                 if (ended) return
                 try {
                     const value = JSON.parse(String(event.data))
-                    if (!relay_events({ type: "events", cap: stream.id, cursor: value.id, events: [value], closed: false })) throw Error()
+                    if (!relay_events({ type: "events", caps: [stream.id], cursor: value.id, events: [value], closed: false })) throw Error()
                     const bytes = encoder.encode(`id: ${value.id}\nevent: ${value.event}\ndata: ${JSON.stringify(value.data)}\n\n`)
                     if ((controller!.desiredSize ?? 0) < bytes.length) throw Error()
                     controller!.enqueue(bytes)

@@ -8,11 +8,14 @@ import type { Api_Streams } from "./streams.ts"
 type Socket = { bufferedAmount: number, readyState: number, send(text: string): void, close(): void, on(event: string, handler: (...args: any[]) => void): unknown }
 type Watch = { call: Api_Call, cursor: string, attached: boolean, reading: boolean, dirty: boolean, pending: number, sending: Promise<void>, close(): void }
 type Open = (url: string, headers: Record<string, string>) => Socket
+type Delivery = { type: "events", caps: string[], events: unknown[], cursor: string, closed: boolean }
 export class Api_Relay {
     readonly id = randomBytes(32).toString("hex")
     private socket?: Socket
     private connecting?: Promise<void>
     private watches = new Map<string, Watch>()
+    private deliveries = new Map<string, Delivery>()
+    private scheduled = false
     private streams: Api_Streams
     private dispatch: (call: Api_Call) => Promise<Api_Result>
     private api: string
@@ -48,6 +51,7 @@ export class Api_Relay {
         const watch: Watch = { call: structuredClone(call), cursor: stream.cursor, attached: false, reading: false, dirty: false, pending: 0, sending: Promise.resolve(), close: () => this.streams.drop(stream.id) }
         const observer = this.streams.observe(stream.id, () => { watch.dirty = true; void this.flush(stream.id, watch) }, () => {
             this.watches.delete(stream.id)
+            for (const [key, delivery] of this.deliveries) { delivery.caps = delivery.caps.filter(cap => cap !== stream.id); if (!delivery.caps.length) this.deliveries.delete(key) }
             this.send({ type: "closed", cap: stream.id })
             if (!this.watches.size) this.socket?.close()
         })
@@ -63,6 +67,19 @@ export class Api_Relay {
     private call(cap: string, watch: Watch, action: "read" | "send" | "close", data?: unknown): Promise<Api_Result> {
         return this.dispatch({ ...watch.call, request_id: randomUUID(), stream: { id: cap, action, cursor: watch.cursor, ...(data === undefined ? {} : { data }) } })
     }
+    private deliver(cap: string, batch: { events: unknown[], cursor: string, closed: boolean }): boolean {
+        const key = JSON.stringify(batch), existing = this.deliveries.get(key)
+        if (existing) existing.caps.push(cap)
+        else this.deliveries.set(key, { type: "events", caps: [cap], ...batch })
+        if (batch.closed) return this.send_deliveries()
+        if (!this.scheduled) { this.scheduled = true; queueMicrotask(() => { this.scheduled = false; this.send_deliveries() }) }
+        return true
+    }
+    private send_deliveries(): boolean {
+        const deliveries = [...this.deliveries.values()]; this.deliveries.clear()
+        for (const delivery of deliveries) if (!this.send(delivery)) { for (const cap of delivery.caps) this.watches.get(cap)?.close(); return false }
+        return true
+    }
     private async flush(cap: string, watch: Watch): Promise<void> {
         if (!watch.attached || watch.reading || !this.watches.has(cap)) return
         watch.reading = true
@@ -73,7 +90,7 @@ export class Api_Relay {
                 if (result.status !== 200 || !batch || !Array.isArray(batch.events)) { watch.close(); return }
                 watch.cursor = batch.cursor
                 if (batch.events.length || batch.closed) {
-                    if (!this.send({ type: "events", cap, ...batch })) { watch.close(); return }
+                    if (!this.deliver(cap, batch)) { watch.close(); return }
                 }
                 if (batch.closed) { watch.close(); return }
                 if (batch.events.length === 16) watch.dirty = true
