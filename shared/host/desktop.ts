@@ -1,7 +1,7 @@
 /* Native desktop RPC contract. The Electron main process validates every operation before OS access. */
 import type { Fs_Request } from "../protocol/wire.ts"
 export type Native_Rect = { x: number, y: number, width: number, height: number }
-export type Native_Window = Native_Rect & { id: string, title: string, app: string }
+export type Native_Window = Native_Rect & { id: string, title: string, app: string, handle?: string, client?: { x: number, y: number } }
 export type Wm_Backend = "i3" | "sway" | "hyprland" | "x11"
 export type Desktop_Request =
     | { op: "info" }

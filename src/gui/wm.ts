@@ -14,6 +14,8 @@ export function detect_wm(env: NodeJS.ProcessEnv = process.env): Wm_Backend | nu
 }
 export class Window_Manager {
     private hidden = new Map<string, string>()
+    private visibility = Promise.resolve()
+    private pending_visibility = 0
     constructor(readonly backend: Wm_Backend, readonly run: Command = command) {}
     private adapter() { return this.backend === "i3" ? new I3_Manager(this.run) : this.backend === "sway" ? new Sway_Manager(this.run) : this.backend === "hyprland" ? new Hyprland_Manager(this.run) : new X11_Manager(this.run) }
     async windows(): Promise<Native_Window[]> {
@@ -21,7 +23,31 @@ export class Window_Manager {
         for (const id of this.hidden.keys()) if (!ids.has(id)) this.hidden.delete(id)
         return windows
     }
-    async visible(id: string, visible: boolean): Promise<void> {
+    async client_origin(window: Native_Window): Promise<{ x: number, y: number }> {
+        if (window.client) return window.client
+        if (this.backend !== "x11") return { x: window.x, y: window.y }
+        if (!/^0x[\da-f]+$/i.test(window.id)) throw new Error("Invalid native window ID")
+        const geometry = await this.run("xdotool", ["getwindowgeometry", "--shell", window.id])
+        const x = /^X=(-?\d+)$/m.exec(geometry), y = /^Y=(-?\d+)$/m.exec(geometry)
+        if (!x || !y) throw new Error("Cannot locate the native client viewport")
+        return { x: Number(x[1]), y: Number(y[1]) }
+    }
+    get has_hidden(): boolean { return this.hidden.size > 0 || this.pending_visibility > 0 }
+    private queue_visibility(operation: () => Promise<void>): Promise<void> {
+        this.pending_visibility++
+        const result = this.visibility.catch(() => {}).then(operation).finally(() => { this.pending_visibility-- })
+        this.visibility = result
+        return result
+    }
+    visible(id: string, visible: boolean): Promise<void> { return this.queue_visibility(() => this.apply_visible(id, visible)) }
+    restore_visibility(): Promise<void> {
+        return this.queue_visibility(async () => {
+            const errors: unknown[] = []
+            for (const id of [...this.hidden.keys()]) try { await this.apply_visible(id, true) } catch (error) { errors.push(error) }
+            if (errors.length) throw new AggregateError(errors, "Some native windows could not be restored")
+        })
+    }
+    private async apply_visible(id: string, visible: boolean): Promise<void> {
         if (!/^(?:[0-9]{1,16}|0x[a-fA-F0-9]{1,16})$/.test(id)) throw new Error("Invalid native window ID")
         if (visible === !this.hidden.has(id)) return
         if (this.backend === "i3" || this.backend === "sway") {
@@ -29,6 +55,7 @@ export class Window_Manager {
             const { check_result } = await import("./wm/tree.ts")
             check_result(await this.run(this.backend === "i3" ? "i3-msg" : "swaymsg", ["-r", `[con_id=${id}] ${visible ? "scratchpad show" : "move scratchpad"}`]))
         } else if (this.backend === "hyprland") {
+            if (!/^0x[\da-f]+$/i.test(id)) throw new Error("Expected Hyprland address")
             let workspace = this.hidden.get(id)
             if (!visible) {
                 const client = JSON.parse(await this.run("hyprctl", ["-j", "clients"])).find((item: any) => item.address === id)

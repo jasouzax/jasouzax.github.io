@@ -13,6 +13,10 @@ try {
     await i3.act("focus", target.id)
     const moved = (await i3.windows()).find(item => item.id === target!.id)!
     assert(Math.abs(moved.width - 600) <= 10); assert(Math.abs(moved.height - 400) <= 20); assert(Math.abs(moved.x - 100) <= 2); assert(Math.abs(moved.y - 100) <= 2)
+    assert(target.handle, "i3 discovery retains the native X11 handle for viewport anchoring")
+    await i3.visible(target.id, false); await setTimeout(200)
+    assert((await i3.windows()).some(item => item.id === target!.id), "scratchpad clients remain discoverable")
+    await i3.visible(target.id, true); await i3.act("place", target.id, { x: 100, y: 100, width: 600, height: 400 })
     const native = (await x11.windows()).find(item => item.title === "JAZU native test")
     assert(native, "wmctrl discovers the same native client")
     await x11.act("place", native.id, { x: 200, y: 150, width: 500, height: 300 })
