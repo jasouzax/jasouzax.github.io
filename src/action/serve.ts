@@ -10,10 +10,10 @@ import { cloud_serve } from "./serve/cloud.ts"
 import type { flags } from "../cli/config.ts"
 import { randomBytes } from "node:crypto"
 import { serve_tls } from "./serve/tls.ts"
-import { tls_proxy } from "./serve/proxy.ts"
+import { tls_proxy, api_proxy } from "./serve/proxy.ts"
 import { serve_tor } from "./serve/tor.ts"
 
-export type Serve_Handle = { url: URL, close(): Promise<void>, fingerprint?: string }
+export type Serve_Handle = { url: URL, api_url?: URL, close(): Promise<void>, fingerprint?: string }
 export async function serve_command(root: string, flags: flags): Promise<Serve_Handle> {
     const config = await load_config(root, { file: flags.config_file ? String(flags.config_file) : undefined, overrides: flags.config_overrides ? JSON.parse(String(flags.config_overrides)) : undefined })
     const host = String(flags.host ?? config.serve.host), port = Number(flags.port ?? config.serve.port), static_only = flags.static ?? config.serve.static
@@ -33,11 +33,18 @@ export async function serve_command(root: string, flags: flags): Promise<Serve_H
         backend = { url: new URL(`http://${backend_host === "0.0.0.0" ? "127.0.0.1" : backend_host === "::" ? "[::1]" : backend_host.includes(":") ? `[${backend_host}]` : backend_host}:${(server.address() as { port: number }).port}`), close: () => new Promise(resolve => { server.close(() => resolve()); server.closeAllConnections() }) }
     }
     let proxy: Awaited<ReturnType<typeof tls_proxy>> | undefined, tor: Awaited<ReturnType<typeof serve_tor>> | undefined
+    let api: Awaited<ReturnType<typeof api_proxy>> | undefined, ports: { site: string, api: string } | undefined
     try {
-        if (tls) { proxy = await tls_proxy(backend.url, host, port, tls, proxy_token!); console.log(`LAN certificate SHA-256: ${tls.fingerprint}`) }
-        if (onion) tor = await serve_tor(root, onion, backend.url)
+        if (tls) {
+            proxy = await tls_proxy(backend.url, host, port, tls, proxy_token!, () => ports)
+            if (!static_only) { api = await api_proxy(backend.url, host, tls, proxy_token!, () => ports); ports = { site: proxy.url.port || "443", api: api.url.port || "443" } }
+            console.log(`LAN certificate SHA-256: ${tls.fingerprint}`)
+        }
+        if (onion) tor = await serve_tor(root, onion, backend.url, undefined, backend.api_url)
         const url = proxy?.url ?? backend.url
+        const api_url = api?.url ?? backend.api_url
         console.log(`Website ready at ${url.origin}`)
-        return { url, ...(tls ? { fingerprint: tls.fingerprint } : {}), async close() { await tor?.close(); await proxy?.close(); await backend.close() } }
-    } catch (error) { await tor?.close(); await proxy?.close(); await backend.close(); throw error }
+        if (api_url) console.log(`Custom APIs ready at ${api_url.origin}`)
+        return { url, ...(api_url ? { api_url } : {}), ...(tls ? { fingerprint: tls.fingerprint } : {}), async close() { await tor?.close(); await api?.close(); await proxy?.close(); await backend.close() } }
+    } catch (error) { await tor?.close(); await api?.close(); await proxy?.close(); await backend.close(); throw error }
 }
