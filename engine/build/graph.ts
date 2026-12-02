@@ -120,5 +120,5 @@ export function dependency_graph(model: site_model): { nodes: string[], edges: [
         const source = `theme:${theme.attrs.name}`, manifest = "asset:assets/themes/manifest.json"
         nodes.push(source, manifest); edges.push([source, manifest])
     }
-    return { nodes: [...new Set(nodes)], edges: [...new Map(edges.map(edge => [JSON.stringify(edge), edge])).values()] }
+    return { nodes: [...new Set(nodes)].sort(), edges: [...new Map(edges.map(edge => [JSON.stringify(edge), edge])).entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([, edge]) => edge) }
 }

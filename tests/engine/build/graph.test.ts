@@ -24,5 +24,7 @@ test("the report distinguishes localized inputs, default theme documents and alt
         assert(edge("theme:alternate", "asset:assets/themes/manifest.json"))
         assert(edge("page:ja:/", "page:ja:/notes"), "home text supplies missing SEO descriptions")
         assert(graph.edges.every(edge => edge.every(node => graph.nodes.includes(node))))
+        model.pages.reverse(); model.themes.reverse()
+        assert.deepEqual(dependency_graph(model), graph, "model traversal order does not create a spurious graph change")
     } finally { rmSync(root, { recursive: true, force: true }) }
 })
