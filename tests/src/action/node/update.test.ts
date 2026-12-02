@@ -45,6 +45,33 @@ test("script update fast-forwards real Git, builds before restarting, and preser
         assert(!existsSync(join(f.local,".git/jazu-update.lock")))
     } finally {f.close()}
 })
+for (const init of ["systemd","openrc","runit"] as const) test(`${init} updates keep an authored site separate from its source checkout`,async()=>{
+    const f=fixture(),site=join(f.root,"authored"),calls:string[][]=[];let active=true
+    mkdirSync(join(site,".server"),{recursive:true});mkdirSync(join(site,"content"));writeFileSync(join(site,"content","page.md"),"authored content")
+    writeFileSync(join(site,"config.json"),JSON.stringify({servers:[],title:"authored site"}))
+    const node={...f.node,deployment:{...f.node.deployment!,init,site_directory:site.replace(/^[A-Za-z]:/,"").replace(/\\/g,"/")}}
+    const run:Command=async(file,args,cwd)=>{
+        calls.push([file,...args])
+        if(file==="git")return command(file,args,cwd)
+        if(file==="npm"||file==="node")return ""
+        const command_args=file==="sudo"?args.slice(1):[file,...args]
+        if(command_args.includes("show"))return "loaded"
+        if(command_args.includes("is-active"))return active?"active":"inactive"
+        if(command_args.includes("status")){if(!active)throw Error("inactive");return init==="runit"?"run: fixture":"started"}
+        if(command_args.includes("stop")||command_args.includes("down"))active=false
+        if(command_args.includes("restart"))active=true
+        return ""
+    }
+    try {
+        const result=await manage_node({node,operation:"update"},run,{directory:f.local,minimum_mib:0,wait:async()=>{}})
+        assert(result.active);assert.equal(result.commit,f.after)
+        assert.equal(JSON.parse(readFileSync(join(site,".server/node-site.json"),"utf8")).title,"authored site")
+        assert.equal(readFileSync(join(site,"content/page.md"),"utf8"),"authored content")
+        assert(!calls.some(call=>call[0]==="docker"))
+        assert(calls.some(call=>call[0]==="node"&&call.includes("make")&&call.includes(join(site,".server/node-site.json"))))
+        assert.equal(f.git(f.local,"status","--porcelain","--untracked-files=no"),"")
+    } finally {f.close()}
+})
 test("a failed build restores the previous commit, dependencies and service", async() => {
     const f=fixture(),h=runner(f,true)
     try {

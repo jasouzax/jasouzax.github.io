@@ -91,8 +91,19 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     const before = await git("rev-parse", "HEAD"), branch = await git("branch", "--show-current")
     const space = () => { if (options.free_mib) return options.free_mib(root); const disk = statfsSync(root); return Math.floor(Number(disk.bavail) * Number(disk.bsize) / 1048576) }
     const available_mib = space()
-    const system = (action: string) => d.service_scope === "user" ? run("systemctl", ["--user", action, d.service!], root) : run("sudo", ["-n", "systemctl", action, d.service!], root)
-    const active = async () => d.method === "script" ? (await capture(run, "systemctl", [...(d.service_scope === "user" ? ["--user"] : []), "is-active", d.service!], root)) === "active" : (await capture(run, "docker", ["inspect", "--format", "{{.State.Running}}", d.container!], root)) === "true"
+    const init = d.init ?? "systemd"
+    const privileged = (file: string, args: string[]) => process.getuid?.() === 0 ? run(file,args,root) : run("sudo",["-n",file,...args],root)
+    const system = (action: string) => {
+        if (init === "openrc") return privileged("rc-service", [d.service!, action])
+        if (init === "runit") return privileged("sv", [action === "stop" ? "down" : action, `/var/service/${d.service!}`])
+        return d.service_scope === "user" ? run("systemctl", ["--user", action, d.service!], root) : privileged("systemctl", [action, d.service!])
+    }
+    const active = async () => {
+        if (d.method === "container") return (await capture(run, "docker", ["inspect", "--format", "{{.State.Running}}", d.container!], root)) === "true"
+        if (init === "openrc") { try { await run("rc-service", [d.service!, "status"], root); return true } catch { return false } }
+        if (init === "runit") return (await capture(run,"sv",["status",`/var/service/${d.service!}`],root)).startsWith("run:")
+        return (await capture(run, "systemctl", [...(d.service_scope === "user" ? ["--user"] : []), "is-active", d.service!], root)) === "active"
+    }
     const status = async (updated = false): Promise<Managed_Status> => ({ id: node.id, method: d.method, branch: await git("branch", "--show-current"), commit: await git("rev-parse", "HEAD"), roles: node.roles, version: JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version ?? "unknown", active: await active(), available_mib, updated })
     if (request.operation === "status") return status()
     // Git worktrees have a .git file; resolve Git's own directory without assuming its layout.
@@ -102,11 +113,13 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     let changed = false, stopped = false, replaced = false, backup = "", created = false, was_active = false, target_before = before, context: string | undefined, sidecar_changed = false
     let reserve: string | undefined
     const release_reserve = () => { if (reserve && existsSync(reserve)) unlinkSync(reserve); reserve = undefined }
-    const sidecar = join(root, ".server/node-site.json")
+    const site_root = d.site_directory ? realpathSync(d.site_directory) : root
+    const sidecar = join(site_root, ".server/node-site.json")
+    const build_site = () => d.site_directory ? run("node", [join(root,"src/main.ts"), "make", "--config", sidecar], site_root) : run("npm", ["run", "build"], root)
     let previous_sidecar: Buffer | undefined
     try {
         if (d.method === "script") {
-            if (existsSync(join(root, ".server")) && lstatSync(join(root, ".server")).isSymbolicLink() || existsSync(sidecar) && lstatSync(sidecar).isSymbolicLink()) throw new Error("The managed configuration path must not be a symlink")
+            if (existsSync(join(site_root, ".server")) && lstatSync(join(site_root, ".server")).isSymbolicLink() || existsSync(sidecar) && lstatSync(sidecar).isSymbolicLink()) throw new Error("The managed configuration path must not be a symlink")
             previous_sidecar = existsSync(sidecar) ? readFileSync(sidecar) : undefined
         }
         was_active = await active()
@@ -117,11 +130,11 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         const private_values = files.length ? Object.assign({}, ...files.map(file => parseEnv(readFileSync(file, "utf8")))) : { ...process.env, ...(existsSync(default_env) ? parseEnv(readFileSync(default_env, "utf8")) : {}) }
         const environment: NodeJS.ProcessEnv = Object.fromEntries(environment_names(node).filter(key => private_values[key] !== undefined).map(key => [key, private_values[key]]))
         if ((d.health_url || d.method === "container") && (environment.ORIGIN_HMAC_SECRET ?? "").length < 32 || d.method === "container" && (environment.SERVER_AGENT_SECRET ?? "").length < 32) throw new Error("The selected host environment requires its node agent and origin secrets")
-        if (d.method === "script") {
+        if (d.method === "script" && init === "systemd") {
             const state = await run("systemctl", [...(d.service_scope === "user" ? ["--user"] : []), "show", "--property=LoadState", "--value", d.service!], root)
             if (state !== "loaded") throw new Error("The configured systemd service is not installed")
         }
-        else {
+        else if (d.method === "container") {
             await run("docker", ["version", "--format", "{{.Server.Version}}"], root)
             if (await run("docker", ["info", "--format", "{{.MemoryLimit}}"], root) !== "true") throw new Error("Docker memory limits are unavailable; enable the host memory cgroup controller and reboot before updating staging")
         }
@@ -133,14 +146,14 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         if (branch !== d.branch) { await git("switch", d.branch); changed = true }
         await git("merge", "--ff-only", tip); changed = true
         if (d.method === "script") {
-            const site = JSON.parse(readFileSync(join(root, "config.json"), "utf8"))
+            const site = JSON.parse(readFileSync(d.site_directory && previous_sidecar ? sidecar : join(site_root, "config.json"), "utf8"))
             const nodes: Node_Config[] = site.servers ?? []
             const same_installation = (item: Node_Config) => item.id === node.id || item.deployment?.directory === d.directory
             site.servers = nodes.some(same_installation) ? nodes.map(item => same_installation(item) ? node : item) : [...nodes, node]
             if (d.origin) site.base_url = d.origin
-            mkdirSync(join(root, ".server"), { recursive: true }); writeFileSync(sidecar, JSON.stringify(site)); sidecar_changed = true
+            mkdirSync(join(site_root, ".server"), { recursive: true }); writeFileSync(sidecar, JSON.stringify(site)); sidecar_changed = true
             await run("npm", ["ci", "--no-audit", "--no-fund"], root)
-            await run("npm", ["run", "build"], root)
+            await build_site()
             stopped = true; await system("restart")
         } else {
             const image = `${d.image ?? `jazu-${node.id}`}:${tip.slice(0, 12)}`
@@ -227,7 +240,7 @@ export async function manage_node(request: Managed_Request, run: Command = comma
         if (sidecar_changed) await attempt(() => { if (previous_sidecar) writeFileSync(sidecar, previous_sidecar); else unlinkSync(sidecar) })
         if (changed && d.method === "script") {
             await attempt(() => run("npm", ["ci", "--no-audit", "--no-fund"], root))
-            await attempt(() => run("npm", ["run", "build"], root))
+            await attempt(build_site)
         }
         if (d.method === "script" && stopped && was_active) await attempt(() => system("restart"))
         throw new Error(`${error instanceof Error ? error.message : "Node update failed"}${rollback_failed ? source_deferred ? "; previous container retained or restored; source rollback deferred until 256 MiB is free" : "; automatic rollback failed: inspect the node before retrying" : "; previous application retained or restored"}`)
