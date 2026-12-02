@@ -5,7 +5,7 @@ import { sign_origin } from "../../../shared/sign.ts"
 import type { Api_Call, Api_Result } from "../../../shared/api/types.ts"
 import type { Api_Streams } from "./streams.ts"
 
-type Socket = { bufferedAmount: number, readyState: number, send(text: string): void, close(): void, on(event: string, handler: (...args: any[]) => void): unknown }
+type Socket = { bufferedAmount: number, readyState: number, send(text: string): void, close(): void, on(event: string, handler: (...args: any[]) => void): unknown, off(event: string, handler: (...args: any[]) => void): unknown }
 type Watch = { call: Api_Call, cursor: string, attached: boolean, reading: boolean, dirty: boolean, pending: number, sending: Promise<void>, close(): void }
 type Open = (url: string, headers: Record<string, string>) => Socket
 type Delivery = { type: "events", caps: string[], events: unknown[], cursor: string, closed: boolean }
@@ -30,6 +30,13 @@ export class Api_Relay {
         if (this.socket?.readyState === 1) return Promise.resolve()
         if (this.connecting) return this.connecting
         this.connecting = (async () => {
+            const previous = this.socket
+            if (previous?.readyState === 2) await new Promise<void>((resolve, reject) => {
+                const finish = () => { clearTimeout(timer); previous.off("close", finish); resolve() }
+                const timer = setTimeout(() => { previous.off("close", finish); reject(Error("Live relay is still closing; reconnect")) }, 2000); timer.unref()
+                previous.on("close", finish)
+                if (previous.readyState === 3) finish()
+            })
             const url = new URL(this.origin)
             if (url.origin !== this.origin || url.protocol !== "https:" && !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) throw Error("Invalid live relay origin")
             url.pathname = `/api/_/live/${this.api}/v${this.version}/${this.id}`

@@ -90,3 +90,26 @@ test("one producer delivery fans out to authorized capabilities and excludes a r
         assert.equal(api.streams.connections.size, 1)
     } finally { relay.close(); api.close(); rmSync(root, { recursive: true, force: true }) }
 })
+
+test("immediate replay waits for the previous producer's close handshake", async () => {
+    class Closing_Socket extends Socket {
+        close() { if (this.readyState === 1) this.readyState = 2 }
+        finish() { this.readyState = 3; this.emit("close") }
+    }
+    const root = mkdtempSync(join(tmpdir(), "jazu-relay-reconnect-")), api = new Runtime_API({ id: "reconnect", version: 1, access: "public" }, root)
+    const channel = api.channel("events"); api.stream("/events", () => channel); api.seal()
+    const sockets: Closing_Socket[] = []
+    const relay = new Api_Relay(api.streams, call => api.dispatch(call), "reconnect", 1, "https://example.com", "k".repeat(40), () => { const socket = new Closing_Socket(); sockets.push(socket); queueMicrotask(() => socket.emit("open")); return socket })
+    try {
+        const call: Api_Call = { method: "GET", path: "/events", query: {}, headers: {}, actor: { owner: false }, ip: "local", request_id: "open" }
+        const first = await relay.watch(call, (await api.dispatch(call)).stream!)
+        api.streams.drop(first.id)
+        assert.equal(sockets[0].readyState, 2)
+        const next = relay.watch(call, (await api.dispatch(call)).stream!)
+        await new Promise<void>(resolve => setImmediate(resolve)); assert.equal(sockets.length, 1)
+        sockets[0].finish()
+        await next
+        assert.equal(sockets.length, 2)
+        assert.equal(api.streams.connections.size, 1)
+    } finally { relay.close(); for (const socket of sockets) socket.finish(); api.close(); rmSync(root, { recursive: true, force: true }) }
+})
