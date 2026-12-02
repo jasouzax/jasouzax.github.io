@@ -71,3 +71,30 @@ test("corrupt manifests and malformed cached trees fall back to strict XML parsi
     writeFileSync(file, "<page>")
     assert.throws(() => new Source_Manifest(root).xml(file))
 })
+
+test("repository snapshots round-trip as public branch hashes and reject credential-bearing metadata", t => {
+    const { root, file } = fixture(t)
+    writeFileSync(file, '<page name="Valid"/>')
+    const first = new Source_Manifest(root)
+    first.capture_repositories({ alpha: { branches: { staging: "a".repeat(40), master: null } }, beta: { branches: { staging: "b".repeat(40) } } })
+    const alpha = first.repository_hash("alpha"), beta = first.repository_hash("beta")
+    first.save()
+    const restored = new Source_Manifest(root)
+    assert.equal(restored.repository_hash("alpha"), alpha)
+    restored.capture_repositories({ beta: { branches: { staging: "b".repeat(40) } }, alpha: { branches: { master: null, staging: "c".repeat(40) } } })
+    assert.notEqual(restored.repository_hash("alpha"), alpha); assert.equal(restored.repository_hash("beta"), beta)
+    assert.throws(() => restored.capture_repositories({ alpha: { branches: { staging: "user:synthetic@host" } } }), /commit hashes only/)
+    assert.throws(() => restored.capture_repositories({ alpha: { branches: {}, credentials: "synthetic" } } as any), /Invalid public/)
+    restored.capture_repositories({}); assert.equal(restored.repository_hash("alpha"), "")
+})
+
+test("version-one source caches retain pristine parsing results when upgraded", t => {
+    const { root, file } = fixture(t), path = join(root, ".cache/sources.json")
+    writeFileSync(file, '<page name="Legacy cache"/>')
+    const first = new Source_Manifest(root); first.xml(file); first.save()
+    const legacy = JSON.parse(readFileSync(path, "utf8")); legacy.version = 1; delete legacy.repositories
+    writeFileSync(path, JSON.stringify(legacy))
+    const upgraded = new Source_Manifest(root)
+    assert.equal(upgraded.xml(file)[0].attrs.name, "Legacy cache"); assert.equal(upgraded.stats.reused, 1)
+    upgraded.save(); assert.equal(JSON.parse(readFileSync(path, "utf8")).version, 2)
+})

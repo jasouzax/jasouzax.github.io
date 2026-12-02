@@ -6,9 +6,10 @@ import { createHash, randomUUID } from "node:crypto"
 import { fileURLToPath } from "node:url"
 import { createRequire } from "node:module"
 import { parse_xml, type xml_node } from "../../shared/content/xml.ts"
+import { repository_snapshots, type Repository_Snapshots } from "./repository_snapshot.ts"
 
 type Entry = { stamp: string, hash?: string, tree?: string }
-type Manifest = { version: number, root: string, head: string, parser: string, compiled_at: string, files: Record<string, Entry> }
+type Manifest = { version: number, root: string, head: string, parser: string, compiled_at: string, files: Record<string, Entry>, repositories?: Repository_Snapshots }
 const parser_revision = createHash("sha256").update(readFileSync(fileURLToPath(new URL("../../shared/content/xml.ts", import.meta.url)))).update(readFileSync(createRequire(import.meta.url).resolve("saxes/package.json"))).digest("hex")
 const stamp = (file: string) => {
     const info = statSync(file, { bigint: true })
@@ -31,7 +32,7 @@ export class Source_Manifest {
         let old: Manifest | null = null
         try {
             const value = JSON.parse(readFileSync(this.#path, "utf8")) as Manifest
-            if (value.version === 1 && value.root === this.#root && value.parser === parser_revision && value.files && typeof value.files === "object" && !Array.isArray(value.files)) old = value
+            if ([1, 2].includes(value.version) && value.root === this.#root && value.parser === parser_revision && value.files && typeof value.files === "object" && !Array.isArray(value.files)) old = value
         } catch { /* missing/corrupt cache triggers a complete scan */ }
         if (old && old.head !== head) {
             if (old.head && head) {
@@ -43,7 +44,14 @@ export class Source_Manifest {
             } else this.#invalidate = true
         }
         this.#invalidate ||= force
-        this.#data = { version: 1, root: this.#root, head, parser: parser_revision, compiled_at: new Date().toISOString(), files: old?.files ?? {} }
+        let repositories: Repository_Snapshots = {}
+        try { repositories = repository_snapshots(old?.repositories ?? {}) } catch { /* malformed optional metadata never becomes a build input */ }
+        this.#data = { version: 2, root: this.#root, head, parser: parser_revision, compiled_at: new Date().toISOString(), files: old?.files ?? {}, repositories }
+    }
+    capture_repositories(value: Repository_Snapshots): void { this.#data.repositories = repository_snapshots(value) }
+    repository_hash(id: string): string {
+        const snapshot = this.#data.repositories?.[id]
+        return snapshot ? createHash("sha256").update(JSON.stringify(snapshot)).digest("hex") : ""
     }
     #key(file: string): string { return relative(this.#root, resolve(file)).replace(/\\/g, "/") }
     #entry(file: string): Entry {
