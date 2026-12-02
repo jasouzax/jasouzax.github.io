@@ -15,7 +15,7 @@ Flags taking a value: `--out`, `--port`, `--root`, `--date`, `--out_file`, `--ta
 | Command | npm script | What it does |
 |---|---|---|
 | `build [--out dist] [--dev] [--force] [--date YYYY-MM-DD]` | `npm run build` | Generate the site. `--date` pins "present"/local-time placeholders and font timestamps for reproducible builds. `--force` ignores page hashes |
-| `check [--strict] [--report tiers]` | `npm run check` | Run the pipeline in check-only mode (no icons/covers written) plus link, media, page-rule and SEO checks. Exit 1 on errors, or on warnings with `--strict` |
+| `check [--strict] [--report tiers|motion]` | `npm run check` | Run the pipeline in check-only mode (no icons/covers written) plus link, media, page-rule and SEO checks. Exit 1 on errors, or on warnings with `--strict` |
 | `serve [--port 8080] [--out dist]` | `npm run serve` | **Builds first**, then serves `dist` on `127.0.0.1` with `_headers` applied |
 | `watch` | `npm run watch` | Dev build, then rebuild (debounced 150 ms, serialized) when `content/`, `src/` or `config.json` change. Engine changes need a restart of `watch` |
 | `clean` | `npm run clean` | Delete `dist/` (only if it contains `.jazu_output.json`) and `.cache/` |
@@ -86,3 +86,5 @@ Verified property: an unchanged, pinned-date build (`--date`) writes zero files.
 - **A new XML tag:** `schema.ts` (`rules`, and `root_tags` if it can be a root) → generator in `objects.ts` or a `render_*` in `src/web` → docs.
 - **A new CLI command:** add a branch in `commands.ts::main` (and, if it takes a value flag, add the name to the list in `parse_args`).
 - **A new output file:** `files.set("name", content)` in `build_site`; it is hashed, written and pruned automatically.
+
+Motion audit: `check --report motion` lists declared keyframe/transition properties from all freshly compiled stylesheets and the inline skeleton, with file/selector evidence. It separates transform/opacity/individual-transform candidates, layout, paint, discrete state and unresolved dynamic values. It does not infer cascade activation, compositor promotion or actual frame cost; use a browser trace for those measurements.
