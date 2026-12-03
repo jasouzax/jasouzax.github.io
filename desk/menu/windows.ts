@@ -46,6 +46,7 @@ export function init_windows_menu(desk: HTMLElement): () => void {
     desktop_tools.className = "desk_desktop_controls"
     const create = option_button("Window", "window", () => { selected_window = new_window()?.id })
     const desktop = option_button("Desktop", "window", () => desktop_tools.querySelector<HTMLButtonElement>('[data-desktop-action="create"]')?.click())
+    const rename = option_button("Rename", "rename", () => panel.querySelector<HTMLElement>("[data-desktop-selected]")?.querySelector<HTMLButtonElement>('[data-desktop-action="rename"]')?.click())
     const remove = option_button(text("files_delete"), "delete", () => {
         const group = panel.querySelector<HTMLElement>("[data-desktop-selected]")
         if (group) group.querySelector<HTMLButtonElement>('[data-desktop-action="delete"]')?.click()
@@ -58,7 +59,7 @@ export function init_windows_menu(desk: HTMLElement): () => void {
         show.disabled = hide.disabled = !selected_item()
     }
     desktop_tools.addEventListener("change", sync_controls, { signal })
-    row.append(option_group("New", create, desktop), option_group("", remove), option_group("Window", show, hide))
+    row.append(option_group("New", create, desktop), option_group("Edit", rename, remove), option_group("Window", show, hide))
     options.append(row, desktop_tools)
     const release_options = mount_options(panel, options)
     const dispose_groups = init_desktop_groups(desk, panel, entries, desktop_tools)
@@ -81,7 +82,7 @@ export function init_windows_menu(desk: HTMLElement): () => void {
         const info = element("p", "desk_side_item_info", item.path || item.mime)
         head.addEventListener("dragstart", event => {
             event.dataTransfer?.setData(drag_type, String(item.id))
-            if (event.dataTransfer) event.dataTransfer.effectAllowed = "link"
+            if (event.dataTransfer) event.dataTransfer.effectAllowed = "all"
         }, { signal: entry_signal })
         head.addEventListener("dragover", event => {
             if (event.dataTransfer?.types.includes(drag_type)) { event.preventDefault(); event.dataTransfer.dropEffect = "link" }
@@ -126,6 +127,7 @@ export function init_windows_menu(desk: HTMLElement): () => void {
         remove.disabled = !selected_item() && !panel.querySelector("[data-desktop-selected]")
         show.disabled = hide.disabled = !selected_item()
         entries.replaceChildren(...nodes)
+        document.dispatchEvent(new Event("jazu:windows:drawn"))
         if (focus_id && focus_action) entries.querySelector<HTMLElement>(`[data-window-id="${focus_id}"] [data-window-action="${focus_action}"]`)?.focus({ preventScroll: true })
     }
     document.addEventListener("jazu:desk:change", () => {

@@ -35,6 +35,7 @@ export function init_menu_options(desk: HTMLElement): () => void {
     const releases: (() => void)[] = []
     const scan = () => {
         for (const page of desk.querySelectorAll<HTMLElement>(".desk_side_page")) {
+            if (page.dataset.path === "desk:conversion") continue
             if ([...desk.querySelectorAll<HTMLElement>("[data-options-for]")].some(bar => bar.dataset.optionsFor === (page.dataset.path || ""))) continue
             const bar = document.createElement("div"), row = document.createElement("div")
             row.className = "desk_files_buttons"

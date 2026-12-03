@@ -1,4 +1,4 @@
-import { mount_options } from "./options.ts"
+import { append_settings, settings_item } from "./fields.ts"
 /** Conversion controls follow the selected child; settings persist with desktop groups. */
 import { latest_bytes } from "../plugin/flow.ts"
 import { load_pdf_tools } from "../conversion/pdf.ts"
@@ -18,7 +18,7 @@ export function init_conversion_menu(desk: HTMLElement): () => void {
     const panel = document.createElement("div")
     panel.className = "desk_side_page desk_conversion_menu"; panel.dataset.path = "desk:conversion"; panel.hidden = true
     side.append(panel)
-    const options = document.createElement("div"), release_options = mount_options(panel, options)
+    const options = document.createElement("div"); options.className = "desk_settings"; panel.append(options)
     let selected: desk_window | null = null, key = ""
     const draw = () => {
         const item = state.focused, child = item?.parent && !item.picks.own ? item : null
@@ -41,13 +41,9 @@ export function init_conversion_menu(desk: HTMLElement): () => void {
         info.dataset.conversionRoute = ""
         info.textContent = !output_mime ? "Choose an output format." : path ? [source.mime, ...path.map(edge => edge.to)].join(" → ") : "No conversion route available."
         const fields = new Map(path?.flatMap(edge => edge.fields ?? []).map(field => [field.key, field]) ?? [])
-        for (const field of fields.values()) {
-            const label = document.createElement("label"), input = document.createElement("input")
-            label.textContent = field.label + " "; input.name = field.key; input.type = field.type ?? "text"
-            input.value = item.conversion?.[field.key] ?? field.value
-            for (const attr of ["min", "max", "step"] as const) if (field[attr]) input.setAttribute(attr, field[attr])
-            label.append(input); form.append(label, document.createElement("br"))
-        }
+        const output = settings_item("Output", "file_new", true)
+        output.body.append(label, info); form.append(output.article)
+        append_settings(form, [...fields.values()], item.conversion)
         const apply = document.createElement("button"); apply.type = "submit"; apply.textContent = "Apply conversion"; apply.disabled = !output_mime || !path
         select.addEventListener("change", () => {
             const target = child || new_window(undefined, item)
@@ -63,7 +59,7 @@ export function init_conversion_menu(desk: HTMLElement): () => void {
             target.mode ||= "view"; target.picks.own = false; target.picks.mime = true
             set_mime(target, select.value); focus_window(target)
         })
-        form.append(apply); options.append(heading, info, form)
+        apply.className = "desk_settings_apply"; form.append(apply); options.append(form)
         if (child && source.mime === "application/pdf" && !desk.hasAttribute("data-fixed")) {
             const split = document.createElement("button"), status = document.createElement("p")
             split.type = "button"; split.textContent = "Split into individual pages"; status.setAttribute("role", "status")
@@ -93,5 +89,5 @@ export function init_conversion_menu(desk: HTMLElement): () => void {
     const queue = () => queueMicrotask(() => { if (!abort.signal.aborted) draw() })
     document.addEventListener("jazu:desk:change", queue, { signal: abort.signal })
     draw()
-    return () => { abort.abort(); release_options(); panel.remove(); tab.remove() }
+    return () => { abort.abort(); panel.remove(); tab.remove() }
 }
