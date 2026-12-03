@@ -493,12 +493,6 @@ function neighbour(item: desk_window, way: string): desk_window | null {
     sync_rows()
     const at = find_window(item)
     if (!at) return null
-    if (portrait.matches) {
-        // one window is in view: a move left or right trades with the previous or next window, up and down do nothing
-        const list = rows.flat()
-        const index = list.indexOf(item)
-        return (way === "right" ? list[index + 1] : way === "left" ? list[index - 1] : null) ?? null
-    }
     if (way === "left") return rows[at.r][at.c - 1] ?? null
     if (way === "right") return rows[at.r][at.c + 1] ?? null
     const row = rows[way === "bottom" || way === "down" ? at.r + 1 : at.r - 1]
@@ -558,8 +552,27 @@ export function dock_window(item: desk_window, target: desk_window, side: "left"
     arrange()
 }
 
+function move_tab(item: desk_window, target: desk_window, after: boolean): void {
+    if (state.desk?.hasAttribute("data-fixed") || item === target || !state.windows.includes(item) || !state.windows.includes(target)) return
+    sync_rows()
+    state.windows.splice(state.windows.indexOf(item), 1)
+    state.windows.splice(state.windows.indexOf(target) + Number(after), 0, item)
+    // Retain the landscape grid's shape while bringing its cells into the new tab order.
+    const live = state.windows.filter(item => !item.minimized && !item.hidden)
+    let index = 0
+    rows = rows.map(row => row.map(() => live[index++]))
+    state.focused = item
+    arrange()
+}
+
 export function move_window(item: desk_window, way: string): void {
     if (state.desk?.hasAttribute("data-fixed")) return
+    if (portrait.matches) {
+        const tabs = state.windows.filter(entry => !entry.hidden), index = tabs.indexOf(item)
+        const target = way === "left" ? tabs[index - 1] : way === "right" ? tabs[index + 1] : null
+        if (target) move_tab(item, target, way === "right")
+        return
+    }
     const other = neighbour(item, way)
     if (other) {
         swap_windows(item, other)
@@ -601,8 +614,9 @@ function start_drag(event: PointerEvent): void {
     if (state.desk?.hasAttribute("data-fixed")) return
     const summary = (event.target as Element).closest<HTMLElement>(".desk_wbox_head_drop > summary")
     const item = summary ? window_of(summary) : null
-    if (!summary || !item || event.button !== 0 || portrait.matches) return
+    if (!summary || !item || event.button !== 0 || !event.isPrimary) return
     cancel_drag?.()
+    const tab_drag = portrait.matches
     const from_x = event.clientX
     const from_y = event.clientY
     let dragging = false
@@ -617,7 +631,7 @@ function start_drag(event: PointerEvent): void {
         zone = next_zone
         preview.hidden = !over || !zone || (zone === "swap" && over === item)
         if (preview.hidden || !over) return
-        const rect = over.el.getBoundingClientRect()
+        const rect = (tab_drag ? over.tab : over.el).getBoundingClientRect()
         let { left, top, width, height } = rect
         if (zone === "left" || zone === "right") width /= 2
         if (zone === "top" || zone === "bottom") height /= 2
@@ -627,17 +641,27 @@ function start_drag(event: PointerEvent): void {
         Object.assign(preview.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` })
     }
     const move = (at: PointerEvent): void => {
+        if (at.pointerId !== event.pointerId) return
         if (!dragging && Math.hypot(at.clientX - from_x, at.clientY - from_y) < 6) return
         if (!dragging) {
             dragging = true
             item.el.classList.add("is_moving")
             document.documentElement.classList.add("desk_dragging")
             document.body.append(preview)
+            summary.parentElement?.removeAttribute("open")
         }
-        const under = document.elementsFromPoint(at.clientX, at.clientY).map(element => window_of(element)).find(found => found) ?? null
-        mark(under, under ? zone_of(under.el, at.clientX, at.clientY) : "")
+        if (tab_drag) {
+            const tab = document.elementsFromPoint(at.clientX, at.clientY).map(element => element.closest<HTMLElement>("#head_tabs > a[data-desk-tab]")).find(Boolean)
+            const under = tab ? state.windows.find(entry => entry.tab === tab) ?? null : null
+            const rect = tab?.getBoundingClientRect()
+            mark(under, rect ? at.clientX < rect.left + rect.width / 2 ? "left" : "right" : "")
+        } else {
+            const under = document.elementsFromPoint(at.clientX, at.clientY).map(element => window_of(element)).find(found => found) ?? null
+            mark(under, under ? zone_of(under.el, at.clientX, at.clientY) : "")
+        }
     }
     const end = (stop: Event): void => {
+        if (stop instanceof PointerEvent && stop.pointerId !== event.pointerId) return
         removeEventListener("pointermove", move)
         removeEventListener("pointerup", end)
         removeEventListener("pointercancel", end)
@@ -653,15 +677,21 @@ function start_drag(event: PointerEvent): void {
         const at = zone
         mark(null, "")
         // the release would also toggle the menu
-        if (stop.type === "pointerup") addEventListener("click", click => click.preventDefault(), { capture: true, once: true })
+        if (stop.type === "pointerup") {
+            const release_click = (click: MouseEvent) => { click.preventDefault(); click.stopImmediatePropagation() }
+            addEventListener("click", release_click, { capture: true, once: true })
+            // Touch movement may produce no compatibility click. Never consume a later user action.
+            setTimeout(() => removeEventListener("click", release_click, true), 0)
+        }
         if (!target || !at || stop.type === "pointercancel") return
+        if (tab_drag) { move_tab(item, target, at === "right"); return }
         if (target === item) {
             if (at !== "swap") move_window(item, at)
         } else if (at === "swap") swap_windows(item, target)
         else dock_window(item, target, at)
     }
     const key = (event: KeyboardEvent): void => { if (event.key === "Escape") end(new Event("pointercancel")) }
-    const reposition = (): void => mark(over, zone)
+    const reposition = (): void => { if (portrait.matches !== tab_drag) end(new Event("pointercancel")); else mark(over, zone) }
     cancel_drag = () => end(new Event("pointercancel"))
     addEventListener("pointermove", move)
     addEventListener("pointerup", end)

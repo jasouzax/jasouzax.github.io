@@ -15,6 +15,7 @@
     <style src="desk_conversion.scss"/>
     <style src="desk_note.scss"/>
     <style src="desk_native.scss"/>
+    <style src="desk_move.scss"/>
     <style><![CDATA[
         #head_tray, #theme_background { display: contents; }
         .needs_js { display: none; }
