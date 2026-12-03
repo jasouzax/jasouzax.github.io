@@ -12,6 +12,10 @@ After acknowledgement, the Actions client signs GET `/api/_/pipeline/runs?projec
 
 ## Provisioning
 
+Clean validation runners first run `node src/tools/program_artifacts.ts restore`. `desk/program/artifacts.json` pins a public, content-addressed archive in the isolated staging asset bucket, its exact size/SHA-256, every file's size/SHA-256, and Git blob IDs for tracked program recipes. WASM hashes must also match each `program.json`. The archive includes only the Engine's declared compiled inputs, loaders, licenses and upstream/port sources, including optional language runtimes; toolchains, vendor trees and private settings are excluded. Restoration uses a bounded regular-file-only USTAR reader, rejects links and duplicate/unexpected paths, and verifies all bytes before replacing outputs. Existing verified files avoid the download.
+
+After rebuilding programs from their tracked recipes, commit the recipe changes and run `node src/tools/program_artifacts.ts pack`. This writes the public manifest and the ignored `.cache/program-artifacts/programs-{sha256}.tar.gz`. Publish that exact archive to the manifest's staging R2 key, verify its public checksum, and commit the manifest with the recipe update. Packing/restoring needs only Node and Git; publication remains an operator action using credentials held outside Actions. Keep referenced immutable archive objects when publishing later website assets.
+
 Provision the Worker code/catalog and matching Node endpoint before pushing the workflow. Create a branch-restricted Actions environment and install a random 32-byte dispatch key into its encrypted `JAZU_PIPELINE_SECRET` and the matching Worker's secret binding. Keep the key out of files, command arguments and logs. The independent dispatch key grants only upstream branch synchronization, not website sessions, arbitrary execution, Git pushes or Cloudflare account access. Rotation must update both holders together.
 
 Staging's initial activation used the existing isolated `jazu-node-staging` image: five public source files were verified and activated in its writable code layer, with public-file backups and a readiness probe. The image/dependency layers were retained because the host has about 1 GiB free; a later managed image rebuild incorporates these files normally. Its private environment, host mounts and production installation were untouched. The staging Worker retained its ten prior secret bindings plus the dedicated dispatch key.
@@ -21,7 +25,7 @@ The owner must activate production from the master branch: deploy the updated pr
 ## Verification
 
 ```sh
-node --import tsx --test tests/cloud/api/pipeline.test.ts tests/src/server/pipeline/dispatch.test.ts tests/src/tools/pipeline.test.ts
+node --import tsx --test tests/cloud/api/pipeline.test.ts tests/src/server/pipeline/dispatch.test.ts tests/src/tools/pipeline.test.ts tests/src/tools/program_artifacts.test.ts
 ```
 
 Tests include real signed HTTP and Git synchronization on temporary repositories, replay/time/body/branch checks, private-source rejection, credential stripping, failed-run handling, bounded waits and superseded commits. Infrastructure tests preserve existing dispatch secrets without requiring local copies.

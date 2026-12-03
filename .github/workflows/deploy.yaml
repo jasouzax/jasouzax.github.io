@@ -26,11 +26,13 @@ jobs:
           node-version: 24.23.0
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Restore verified public compiled programs
+        run: node src/tools/program_artifacts.ts restore
       - run: npm run types
       - run: npm run test:engine
       - run: npm run test:content
       - name: Verify pipeline transport and component boundaries
-        run: node --import tsx --test tests/cloud/api/pipeline.test.ts tests/src/server/pipeline/dispatch.test.ts tests/src/tools/pipeline.test.ts tests/layout.test.ts
+        run: node --import tsx --test tests/cloud/api/pipeline.test.ts tests/src/server/pipeline/dispatch.test.ts tests/src/tools/pipeline.test.ts tests/src/tools/program_artifacts.test.ts tests/layout.test.ts
 
   deploy:
     needs: validate
