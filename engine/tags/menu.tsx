@@ -42,9 +42,10 @@ export function render_menu(ctx: render_ctx, side: xml_node, index: number): htm
     const path = side.attrs.path ?? ""
     const prefix = `https://repo.${new URL(ctx.model.config.base_url).hostname}/`
     const version = path.startsWith(prefix) && /^[a-z0-9-]+\/_\/log$/.test(path.slice(prefix.length)) ? path : undefined
-    return <div role="feed" class="desk_side_page" data-path={side.attrs.path} data-version-url={version}>
+    return <div role="feed" class="desk_side_page" data-path={side.attrs.path} data-menu-name={side.attrs.name} data-version-url={version}>
         {child_nodes(side, "entry").map(entry => render_entry(ctx, entry, index))}
         {child_nodes(side, "map").map(map => render_map(ctx, map))}
+        {!child_nodes(side, "map").length && (/^file:\/\//.test(path) || /^(Chats|Overview|Sessions|People)$/i.test(side.attrs.name || "")) ? <details class="desk_map" data-map-auto="" data-map-kind={/^file:/.test(path) ? "files" : side.attrs.name?.toLowerCase()}><summary>{ui_text(ctx.model, ctx.lang, "desk_map")}</summary></details> : null}
         {child_nodes(side, "foot").map(foot => render_foot(ctx, foot))}
     </div>
 }

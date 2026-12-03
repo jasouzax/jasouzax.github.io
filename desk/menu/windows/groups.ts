@@ -213,6 +213,7 @@ export function init_desktop_groups(desk: HTMLElement, panel: HTMLElement, windo
         nodes: records.map(record => ({ id: `desktop:${record.id}`, name: record.name, link: `desktop:${record.id}`, active: record.id === active?.id })),
         edges: active ? state.windows.filter(item => active!.ids.has(item.id) && !item.parent).map(item => ({ from: `desktop:${active!.id}`, to: `window:${item.id}` })) : [],
     }), signal)
+    panel.addEventListener("jazu:map-open-desktop", event => { const id = (event as CustomEvent<string>).detail; perform(async () => { await open(id); document.dispatchEvent(new CustomEvent("jazu:map-desktop-opened", { detail: { id, name: records.find(record => record.id === id)?.name || id } })) }) }, { signal })
     try { channel = new BroadcastChannel("jazu_desktops"); channel.onmessage = () => { void refresh().catch(fail) } } catch { /* Refresh remains available without cross-tab notifications. */ }
     document.addEventListener("jazu:windows:drawn", paint, { signal })
     enabled()

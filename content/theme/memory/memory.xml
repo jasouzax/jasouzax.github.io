@@ -1,6 +1,7 @@
 <theme name="memory" label="Memory" icon="[star]" color="#8aa5fb/#101a66" js="memory.js" background="memory" preload="Jasouza">
     <style src="memory.scss"/>
     <style src="../desk_fields.scss"/>
+    <style src="../map_workspace.scss"/>
     <style><![CDATA[
         /* Japanese: phrase-aware line breaks, and CJK families after the XP interface stack */
         :root:lang(ja) { line-break: strict; word-break: auto-phrase; --xp-ui: Tahoma, "Trebuchet MS", Verdana, "Meiryo UI", "Yu Gothic UI", "Hiragino Sans", "Noto Sans CJK JP", Jasouza, sans-serif; }

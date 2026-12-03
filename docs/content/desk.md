@@ -62,16 +62,20 @@ Tool strip at the bottom of a menu tab (create file, upload, compose). Children:
 
 ### `<map>`
 
-A zoomable node-and-arrow diagram belonging to a menu tab. Drag the background or use arrow keys to pan; use the wheel or buttons to zoom, and Reset view to restore the initial position. Keyboard `+`, `-` and `0` work with the surface focused. Window nodes restore/focus windows; file/process nodes open resources. Authored links work without JavaScript. A desk with maps and no authored windows starts in map mode.
+A menu-specific workspace on a 40px world grid. Its translucent background and grid fade at the edges without backdrop blur. Drag the background or use arrow keys to pan; use the wheel or the bottom-right icon buttons to zoom/reset. Keyboard `+`, `-` and `0` work with the surface focused. Authored links still work without JavaScript.
 
 - `<map/>` with no children is **automatic** (derived from menu content and live resources).
-- Automatic maps include files, windows, split flows and processes. Dashed borders indicate minimized windows or processes without windows.
-- Drag a node's background to place it, or focus it and use Shift+arrow keys. Positions stay in this browser per page/menu; changing the viewport or switching tabs preserves them. Moving nodes updates their arrows. Authored icons support glyphs and HTTP/relative image URLs.
+- Files shows the current directory, starting at the user's home, without tree edges. Folders open their own desktop with a zoom/fade transition; the top-left breadcrumb reaches `/`. Entries start at 3×1 cells and can resize to 1×1. Raster images have previews. Writable folders save layout in `.jazu-desktop.json` rather than changing OS-specific `desktop.ini`; ordinary directory windows retain their standard folder view.
+- Computes shows routers (4×3 cells), computers and filesystem mounts. Drag output to input to reconnect a computer or mount a filesystem. Configuration toggles live controls; the menu's Rename tool owns names. Gateway/subnet/Internet/IP edits apply on change, without Apply/Connect buttons or a redundant router selector.
+- Windows shows saved Desktops as folders and windows/processes as flow nodes. Choose Clone, Convert or Compare before connecting window ports; these change actual split relationships. Conversion needs a different destination MIME type; comparison needs two files. Process-to-process ports forward live stdout into stdin, ending input when the producer exits. Live processes remain volatile.
+- Chats/Sessions are directory-style boards. Overview supports presentation boards and connections. Computes, Windows, Chats, Overview and Sessions support image/text/rectangle decorations, colors, grid movement and resize. Select a decoration to delete it with the toolbar or Delete key. Options has no map.
+- Versions and People are read-only layouts: pan/zoom is available, placement and decorations are disabled. Version edges run from older parents toward newer commits at the top. People uses 3×1 cells and authored relationship edges/labels.
+- Drag nodes to snap them to the grid, or focus them and use Shift+arrow keys. Connector segments can be dragged into custom elbows, or adjusted with arrow keys while focused. Positions, dimensions, routes, annotations and viewpoint are saved per menu/directory. Map files follow the configured account home (including Drive); anonymous use follows browser home, with an account-scoped local cache. An explicit shared `storage` path uses that writable filesystem instead, and is read-only when its server mount is unavailable.
 - With children it is **manual**:
 
 | Element | Attributes |
 |---|---|
-| `<map>` | `layout` = `tree`, `flow` or `graph` |
+| `<map>` | `layout` = `tree`, `flow` or `graph`; `kind` = `files`, `computes`, `windows`, `chats`, `overview`, `sessions`, `versions`, `people`; optional absolute virtual `storage` JSON path for a shared board |
 | `<node>` | `id` (**required**), `name`, `icon`, `info`, `link`, `x`, `y`; nests for containment |
 | `<edge>` | `from`, `to` (**both required**), `text` |
 

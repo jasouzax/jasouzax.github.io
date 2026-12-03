@@ -19,7 +19,7 @@ export function render_map(ctx: render_ctx, node: xml_node): html {
             {child_nodes(item, "node").length ? <ul>{nodes(item)}</ul> : null}
         </li>
     ))
-    return <details class="desk_map" open data-map-layout={node.attrs.layout ?? "tree"} data-map-auto={!node.children.some(child => child.tag === "node" || child.tag === "edge") ? "" : undefined}>
+    return <details class="desk_map" open data-map-layout={node.attrs.layout ?? "tree"} data-map-kind={node.attrs.kind} data-map-storage={node.attrs.storage} data-map-auto={!node.children.some(child => child.tag === "node" || child.tag === "edge") ? "" : undefined}>
         <summary>{ui_text(ctx.model, ctx.lang, "desk_map")}</summary>
         <nav aria-label={ui_text(ctx.model, ctx.lang, "desk_map")}>
             <ul>{nodes(node)}{child_nodes(node, "edge").map(edge => (

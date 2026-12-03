@@ -1,0 +1,52 @@
+// World-space map geometry. Only the background fades; nodes and controls stay crisp.
+.desk_map_view { position: relative; isolation: isolate; background: transparent; backdrop-filter: none; border-radius: .5em; }
+.desk_map_view::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--panel); opacity: .45; mask-image: linear-gradient(transparent, black 3%, black 97%, transparent), linear-gradient(90deg, transparent, black 3%, black 97%, transparent); mask-composite: intersect; }
+.desk_map_surface { flex: 1; position: relative; min-height: 20em; overflow: hidden; touch-action: none; cursor: grab; }
+.desk_map_grid { position: absolute; inset: 0; pointer-events: none; opacity: .24; background-image: linear-gradient(to right, var(--text) 1px, transparent 1px), linear-gradient(to bottom, var(--text) 1px, transparent 1px); mask-image: radial-gradient(ellipse at center, black 55%, transparent 100%); }
+.desk_map_tools { position: absolute; inset: auto .75em .75em auto; z-index: 10; display: flex; align-items: center; gap: .25em; padding: .3em; border: 1px solid var(--line); border-radius: .6em; background: var(--panel); box-shadow: 0 3px 14px #0003; }
+.desk_map_tool { display: grid; place-items: center; width: 2em; height: 2em; padding: .3em; border: 0; border-radius: .3em; color: var(--text); background: transparent; }
+.desk_map_tool:hover { color: var(--accent); background: var(--tint-1); }
+.desk_map_tools [hidden] { display: none; }
+.desk_map_color { width: 2em; height: 2em; padding: .2em; border: 0; background: none; }
+.desk_map_flow { max-width: 7em; min-width: 0; padding: .2em; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: .3em; }
+.desk_map_breadcrumbs { position: absolute; inset: .6em auto auto .75em; z-index: 10; display: flex; align-items: center; flex-wrap: wrap; gap: .25em; max-width: calc(100% - 1.5em); border-radius: .4em; padding: .2em .4em; background: var(--panel); }
+.desk_map_breadcrumbs button { min-width: 1.5em; border: 0; padding: .25em; color: var(--text); background: transparent; }
+.desk_map_breadcrumbs button:hover { color: var(--accent); text-decoration: underline; }
+.desk_map_status { position: absolute; inset: auto 1em 3.5em; margin: 0; z-index: 10; max-width: 40em; background: var(--panel); border-radius: .3em; padding: .4em; }
+.desk_map_status:empty { display: none; }
+.desk_map_node { display: flex; align-items: center; flex-wrap: wrap; align-content: center; gap: .25em; min-width: 40px; min-height: 40px; padding: .3em .45em; border-color: var(--line); background: var(--panel); font-size: 14px; overflow-wrap: normal; z-index: 2; }
+.desk_map_node_name { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text); }
+.desk_map_node_info { flex: 1 0 100%; margin: 0; max-height: 2.5em; overflow: hidden; text-overflow: ellipsis; font-size: .78em; opacity: .7; }
+.desk_map_view[data-map-kind="overview"] .desk_map_node_info { height: calc(100% - 1.75em); max-height: none; overflow: auto; white-space: pre-wrap; }
+.desk_map_icon { flex: 0 0 1.25em; width: 1.25em; height: 1.25em; font-size: 1em; }
+.desk_map_node[data-map-compact] .desk_map_node_name { display: none; }
+.desk_map_preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; border-radius: inherit; }
+.desk_map_has_preview .desk_map_node_name { position: absolute; inset: auto 0 0; background: var(--panel); padding: .15em .3em; font-size: .8em; }
+.desk_map_has_preview > .desk_map_icon { display: none; }
+.desk_map_resize { position: absolute; inset: auto 0 0 auto; box-sizing: border-box; width: 18px; height: 18px; min-width: 18px; min-height: 18px; max-width: 18px; max-height: 18px; border: 0; padding: 0; opacity: .35; cursor: nwse-resize; background: transparent; color: var(--text); }
+.desk_map_resize:hover, .desk_map_resize:focus-visible { opacity: 1; }
+.desk_map_port { position: absolute; top: calc(var(--map-port-y, 40px) - 5px); box-sizing: border-box; width: 10px; height: 10px; min-width: 10px; min-height: 10px; max-width: 10px; max-height: 10px; padding: 0; border: 1px solid var(--accent); border-radius: 50%; background: var(--panel); cursor: crosshair; }
+.desk_map_port_in { left: -6px; }.desk_map_port_out { right: -6px; }
+.desk_map_port:hover, .desk_map_port:focus-visible { background: var(--accent); outline: 3px solid var(--tint-1); }
+.desk_map_edges { z-index: 1; color: var(--text); }
+.desk_map_edges path { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.desk_map_edge_handle { stroke: transparent !important; stroke-width: 14px !important; pointer-events: stroke; cursor: move; }
+.desk_map_edge_handle:hover, .desk_map_edge_handle:focus { stroke: var(--accent) !important; stroke-width: 4px !important; outline: none; }
+.desk_map_pending_edge { stroke: var(--accent) !important; stroke-dasharray: 5 5; }
+.desk_map_configure { flex: 1 0 100%; border: 0; border-top: 1px solid var(--line); padding: .2em; color: var(--text); background: transparent; font-size: .8em; }
+.desk_map_configuration { position: absolute; inset: calc(100% + .5em) auto auto 0; z-index: 20; width: 220px; padding: .6em; background: var(--panel); border: 1px solid var(--line); border-radius: .4em; box-shadow: 0 3px 14px #0004; cursor: default; }
+.desk_map_node:has(.desk_map_configuration) { z-index: 20; }
+.desk_map_configuration label { display: flex; flex-direction: column; gap: .2em; font-size: .8em; margin-bottom: .5em; }
+.desk_map_configuration input { min-width: 0; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: .3em; padding: .3em; color: var(--text); background: transparent; }
+.desk_map_configuration input[type=checkbox] { width: auto; align-self: start; }
+.desk_map_decoration { position: absolute; box-sizing: border-box; border: 1px solid transparent; cursor: move; z-index: 0; }
+.desk_map_decoration[data-selected] { outline: 1px dashed var(--accent); }
+.desk_map_decoration_rectangle { background: color-mix(in srgb, var(--decoration-color) 12%, transparent); border: 2px solid var(--decoration-color); border-radius: .6em; }
+.desk_map_decoration_text { z-index: 1; padding: .2em; }
+.desk_map_decoration textarea { box-sizing: border-box; width: 100%; height: 100%; padding: .3em; border: 0; color: var(--decoration-color); background: transparent; font: inherit; resize: none; }
+.desk_map_decoration img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.desk_map_decoration_text::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; cursor: move; }
+.desk_map_view[data-map-entering] .desk_map_canvas { animation: map-enter .22s ease-out; }
+@keyframes map-enter { from { opacity: .1; translate: 0 12px; scale: .94; } to { opacity: 1; translate: 0; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .desk_map_view[data-map-entering] .desk_map_canvas { animation: none; } }
+@media (orientation: portrait) { .desk_map_tools { max-width: calc(100% - 1.5em); flex-wrap: wrap; } }

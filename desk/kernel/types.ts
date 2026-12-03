@@ -58,6 +58,8 @@ export type proc_api = {
     stdout: text_stream
     stderr: text_stream
     fs: fs_api
+    // Descriptor-based WASM children share handles with their parent; publish their own output without forwarding twice.
+    observe_output?: (data: string, error: boolean) => void
     // true when stdin is a person typing (a window), not a pipe or a file
     interactive: boolean
     // aborted by kill (and by Ctrl+C when the program has not asked to handle it itself)
