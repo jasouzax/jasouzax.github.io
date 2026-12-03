@@ -213,6 +213,7 @@ export function render_window_head(ctx: render_ctx, info: window_info): html {
         <div class="desk_wbox_head_actions" role="group" aria-label={t(ctx, "window_actions")}>
             {head_button(ctx, "desk_wbox_head_audio", t(ctx, "window_audio"), "[audio]", false)}
             {attrs.save !== "false" && head_button(ctx, "desk_wbox_head_save", t(ctx, "save"), "[save]", true)}
+            {head_button(ctx, "desk_wbox_head_download", t(ctx, "window_download"), "[download]", true)}
         </div>,
         attrs.flow !== "false" &&
             head_button(ctx, "desk_wbox_head_split", t(ctx, "split_window"), "[split]", false),
@@ -262,8 +263,8 @@ export function render_window_body(ctx: render_ctx, info: window_info): html {
             <>
                 <div class={"desk_wbox_body_empty"}>
                     <div class="desk_wbox_body_empty_actions">
-                        <button type="button" class="desk_wbox_body_empty_folder" title="/home/user">{t(ctx, "open_folder")}</button>
-                        <button type="button" class="desk_wbox_body_empty_terminal">{t(ctx, "open_terminal")}</button>
+                        <button type="button" class="desk_wbox_body_empty_folder" title={attrs.files === "true" ? t(ctx, "choose_device_folder") : "/home/user"}>{t(ctx, "open_folder")}</button>
+                        {attrs.files !== "true" && <button type="button" class="desk_wbox_body_empty_terminal">{t(ctx, "open_terminal")}</button>}
                     </div>
                     <label class={"desk_wbox_body_empty_upload"}>
                         <span class={"desk_wbox_body_empty_text"}>{t(ctx, "drop_file_or_upload")}</span>
@@ -332,6 +333,7 @@ export function render_window(ctx: render_ctx, info: window_info, columns: numbe
                 data-mode={info.node.attrs.edit === "true" ? "edit" : "view"}
                 data-mime={info.node.attrs.type ?? ""}
                 data-split={info.node.attrs.split}
+                data-files-only={is_true(info.node.attrs.files) ? "" : undefined}
             >
                 {is_true(info.node.attrs.full) ? "" : render_window_head(ctx, info)}
                 {render_window_body(ctx, info)}

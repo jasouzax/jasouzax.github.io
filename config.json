@@ -19,6 +19,10 @@
   },
   "languages": {
     "en": {
+      "window_download": "Download",
+      "choose_device_folder": "Open a folder on your device",
+      "mount_home": "Mount at user home",
+      "shared_computer": "Shared Computer",
       "window_hidden": "Hidden",
       "window_unhide": "Unhide window",
       "window_minimized": "Minimized",
@@ -238,7 +242,7 @@
       "window_fullscreen": "Fullscreen",
       "window_exit_fullscreen": "Exit fullscreen",
       "window_audio": "Volume",
-      "window_actions": "Volume and save",
+      "window_actions": "Window actions",
       "server_sessions_empty": "No running sessions.",
       "server_api_title": "Custom APIs",
       "server_api_select": "Select API",
@@ -520,6 +524,10 @@
       "native_audio_stopping_microphone": "Stopping microphone · {seconds} s"
     },
     "ja": {
+      "window_download": "ダウンロード",
+      "choose_device_folder": "デバイスのフォルダーを開く",
+      "mount_home": "ユーザーホームにマウント",
+      "shared_computer": "共有コンピューター",
       "window_hidden": "非表示",
       "window_unhide": "非表示を解除",
       "window_minimized": "最小化中",
@@ -739,7 +747,7 @@
       "window_fullscreen": "全画面表示",
       "window_exit_fullscreen": "全画面表示を終了",
       "window_audio": "音量",
-      "window_actions": "音量と保存",
+      "window_actions": "ウィンドウの操作",
       "server_sessions_empty": "実行中のセッションはありません。",
       "server_api_title": "カスタムAPI",
       "server_api_select": "APIを選択",

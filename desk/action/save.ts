@@ -5,6 +5,7 @@ import { head_part } from "../window/head.ts"
 import { pick_destination, write_destination } from "./save/destination.ts"
 import { refresh_dir } from "../fs/opfs.ts"
 import { sync_navigation } from "./history.ts"
+import { sync_download } from "./download.ts"
 
 const pending = new WeakSet<desk_window>()
 
@@ -13,6 +14,7 @@ const pending = new WeakSet<desk_window>()
 // has not been saved. Read-only and new documents choose a virtual-filesystem destination before any write.
 
 export function sync_save(item: desk_window): void {
+    sync_download(item)
     const button = head_part<HTMLButtonElement>(item, ".desk_wbox_head_save")
     if (!button) return
     const ready = item.commit !== null && item.problem === ""

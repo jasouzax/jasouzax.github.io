@@ -1,9 +1,8 @@
 /* Revocable filesystem views and nested mount overlays shared by virtual computers. */
 import type { dir_handle, file_handle } from "../../fs/opfs.ts"
 export function mount_path(value: string): string {
-    if (!value.startsWith("/") || value === "/" || /[\\\0]/.test(value) || value.split("/").some(part => part === "." || part === "..")) throw new Error("Use an absolute mount point such as /mnt or /mnt/shared")
+    if (!value.startsWith("/") || /[\\\0]/.test(value) || value.split("/").some(part => part === "." || part === "..")) throw new Error("Use an absolute mount point such as /mnt or /mnt/shared")
     const normalized = "/" + value.split("/").filter(Boolean).join("/")
-    if (normalized === "/") throw new Error("Choose a mount point below the root")
     return normalized
 }
 export function connected_directory(name: string, resolve: () => Promise<dir_handle>): dir_handle {

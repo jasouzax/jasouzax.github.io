@@ -1,7 +1,8 @@
 import { saved_computes, save_compute, forget_compute, computer_directory, delete_computer_files, type Saved_Compute } from "./computes/store.ts"
 import { get_auth } from "../work/sign.ts"
 import { virtual_network, load_network, save_network, validate_router, type Router } from "./computes/network.ts"
-import { set_account_home } from "../fs/account.ts"
+import { account_identity } from "../fs/account.ts"
+import { outlined_field } from "./outlined.ts"
 import { kernel, kill } from "../kernel/process.ts"
 import { drive_directory } from "../fs/drive.ts"
 import { google_sign_in } from "../work/sign.ts"
@@ -13,7 +14,7 @@ import { connected_directory, mount_overlay, mount_path } from "./computes/mount
 import { settings_item } from "./fields.ts"
 import { option_button, option_group, mount_options } from "./options.ts"
 
-type Compute = { id: string, name: string, kind: "wasm" | "filesystem" | "server", root: fs_node, removable: boolean, saved?: Saved_Compute, connect?: () => Promise<dir_handle>, connection?: dir_handle }
+type Compute = { id: string, name: string, kind: "wasm" | "filesystem" | "server", root: fs_node, removable: boolean, saved?: Saved_Compute, connect?: () => Promise<dir_handle>, connection?: dir_handle, base_root?: memory_handle }
 const computes = new Map<string, Compute>()
 let restored: Promise<void> | null = null
 let initialized: Promise<void> = Promise.resolve()
@@ -97,14 +98,26 @@ function filesystem_view(compute: Compute): dir_handle {
         return compute.connection
     })
 }
+const device_folders = new Map<string, dir_handle>()
+export async function mount_device_folder(handle: dir_handle): Promise<void> {
+    await initialized
+    const computer = computes.get(selected)?.kind === "wasm" ? computes.get(selected)! : computes.get("vfs")
+    if (!computer) throw new Error("No virtual computer is available")
+    device_folders.set(computer.id, handle)
+    await sync_mounts(); await select_compute(computer.id); changed()
+}
 const mounted_tops = new Map<string, Set<string>>(), originals = new Map<string, Map<string, dir_handle>>()
 async function sync_mounts(): Promise<void> {
     for (const computer of computes.values()) {
-        const root = computer.root.handle as memory_handle | null
+        const root = computer.base_root || computer.root.handle as memory_handle | null
         if (computer.kind !== "wasm" || !root?.mount) continue
+        computer.base_root = root
         const resources = [...computes.values()].filter(fs => fs.kind === "filesystem" && fs.saved?.computers?.includes(computer.id))
         const paths = resources.map(fs => [mount_path(fs.saved?.mount_point || "/mnt").slice(1), fs.root.handle as dir_handle] as const)
-        const tops = new Set(paths.map(([path]) => path.split("/")[0])), previous = mounted_tops.get(computer.id) || new Set<string>()
+        const temporary = device_folders.get(computer.id)
+        if (temporary) paths.push(["tmp", temporary])
+        const root_mount = paths.find(([path]) => path === "")
+        const tops = new Set(paths.filter(([path]) => path).map(([path]) => path.split("/")[0])), previous = mounted_tops.get(computer.id) || new Set<string>()
         const bases = originals.get(computer.id) || new Map<string, dir_handle>(); originals.set(computer.id, bases)
         for (const top of new Set([...previous, ...tops])) {
             if (!bases.has(top)) {
@@ -118,6 +131,8 @@ async function sync_mounts(): Promise<void> {
             root.mount(top, direct && !nested.size ? direct[1] : mount_overlay(top, async () => direct?.[1] || base, nested))
         }
         mounted_tops.set(computer.id, tops)
+        const nested_mounts = new Map(paths.filter(([path]) => path))
+        computer.root.handle = root_mount ? mount_overlay("/", async () => root_mount[1], nested_mounts) : root
         computer.root.children = null
         if (selected === computer.id) { await load_children(computer.root); redraw() }
     }
@@ -182,9 +197,7 @@ export function init_computes_menu(desk: HTMLElement): () => void {
         const id = crypto.randomUUID(); virtual_network.routers.push({ id, name: `Router ${n}`, internet: true, gateway: `192.168.${n}.1`, mask: "255.255.255.0" })
         picked = renaming = `router:${id}`; save_network(); draw()
     })
-    const personal_home = option_button(text("compute_personal_home"), "home", () => { const fs = computes.get(picked); if (fs?.saved?.kind === "drive") void set_account_home(fs.saved.folder!).then(() => { notice.textContent = text("compute_home_connected") }).catch(report) })
-    const browser_home = option_button(text("compute_browser_home"), "home", () => { void set_account_home(null).then(() => { notice.textContent = text("compute_home_disconnected") }).catch(report) })
-    row.append(option_group("New", create, filesystem, router_button), option_group("Edit", rename, remove), option_group(text("compute_home"), personal_home, browser_home)); bar.append(row, notice)
+    row.append(option_group("New", create, filesystem, router_button), option_group("Edit", rename, remove)); bar.append(row, notice)
     const release = mount_options(panel, bar)
     function rename_input(head: HTMLElement, id: string, name: string, save: (name: string) => Promise<void>): void {
         if (renaming !== id) return
@@ -199,7 +212,9 @@ export function init_computes_menu(desk: HTMLElement): () => void {
         if (!fs.saved || computer.kind !== "wasm") throw new Error("Mount filesystems in a virtual computer")
         const point = mount_path(fs.saved.mount_point || "/mnt")
         if ([...computes.values()].some(other => other !== fs && other.saved?.computers?.includes(computer.id) && mount_path(other.saved.mount_point || "/mnt") === point)) throw new Error(`Another filesystem uses ${point}. Choose a different mount point first.`)
-        fs.saved.computers = [...new Set([...(fs.saved.computers || []), computer.id])]; fs.saved.grouping = grouping; await persist(fs); await sync_mounts(); draw()
+        fs.saved.computers = [...new Set([...(fs.saved.computers || []), computer.id])]; fs.saved.grouping = grouping; await persist(fs)
+        if (point === "/" || point === "/tmp") device_folders.delete(computer.id)
+        await sync_mounts(); draw()
     }
     function drop_target(head: HTMLElement, compute: Compute): void {
         head.draggable = true
@@ -218,9 +233,23 @@ export function init_computes_menu(desk: HTMLElement): () => void {
         }, { signal: drawing.signal })
     }
     function filesystem_body(compute: Compute, body: HTMLElement): void {
-        const saved = compute.saved!, mount_label = document.createElement("label"), mount = document.createElement("input"), connections = document.createElement("div")
-        mount_label.textContent = "Mount point"; mount.value = saved.mount_point || "/mnt"; mount.setAttribute("aria-label", "Mount point"); mount_label.append(mount); body.append(mount_label, connections)
-        mount.addEventListener("change", () => { void (async () => { const point = mount_path(mount.value); if ([...computes.values()].some(other => other !== compute && other.saved?.computers?.some(id => saved.computers?.includes(id)) && (other.saved.mount_point || "/mnt") === point)) throw new Error("This mount point is already in use"); saved.mount_point = point; await persist(compute); await sync_mounts() })().catch(report) }, { signal: drawing.signal })
+        const saved = compute.saved!, mount = document.createElement("input"), connections = document.createElement("div")
+        mount.value = saved.mount_point || "/mnt"; mount.setAttribute("aria-label", "Mount point")
+        const mount_field = outlined_field("Mount point", mount), home = option_button(text("mount_home"), "home")
+        home.className = "desk_mount_home"; home.setAttribute("aria-label", text("mount_home")); home.querySelector("span:last-child")?.remove()
+        const home_state = () => home.setAttribute("aria-pressed", String(mount.value === account_identity().home))
+        home_state(); mount_field.querySelector(".desk_outlined_control")!.append(home); body.append(mount_field, connections)
+        const apply_mount = async () => {
+            const point = mount_path(mount.value)
+            if ([...computes.values()].some(other => other !== compute && other.saved?.computers?.some(id => saved.computers?.includes(id)) && (other.saved.mount_point || "/mnt") === point)) throw new Error("This mount point is already in use")
+            saved.mount_point = mount.value = point; home_state(); await persist(compute)
+            if (point === "/" || point === "/tmp") for (const id of saved.computers || []) device_folders.delete(id)
+            await sync_mounts()
+        }
+        mount.addEventListener("input", home_state, { signal: drawing.signal })
+        mount.addEventListener("change", () => { void apply_mount().catch(report) }, { signal: drawing.signal })
+        mount.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); mount.blur() } }, { signal: drawing.signal })
+        home.addEventListener("click", () => { mount.value = account_identity().home; home_state(); void apply_mount().catch(report) }, { signal: drawing.signal })
         const connect = async (handle: dir_handle, folder?: string) => {
             if (signal.aborted) return
             const email = folder ? (await get_auth()).user?.email : undefined
@@ -259,7 +288,7 @@ export function init_computes_menu(desk: HTMLElement): () => void {
             const client = virtual_network.clients[compute.id], info = document.createElement("p"); info.className = "desk_side_item_info"; info.textContent = client?.ip || "Disconnected"; item.body.append(info)
             const form = document.createElement("form"), router = document.createElement("select"), ip = document.createElement("input"), apply = document.createElement("button")
             router.setAttribute("aria-label", "Connected router"); virtual_network.routers.forEach(entry => router.append(new Option(entry.name, entry.id))); router.value = client?.router || ""; ip.setAttribute("aria-label", "IP address"); ip.value = client?.ip || ""; router.addEventListener("change", () => { ip.value = "" })
-            apply.type = "submit"; apply.textContent = "Connect"; form.append(router, ip, apply); item.body.append(form)
+            apply.type = "submit"; apply.textContent = "Connect"; form.append(outlined_field("Router", router), outlined_field("IP address", ip), apply); item.body.append(form)
             form.addEventListener("submit", event => { event.preventDefault(); try { virtual_network.connect(compute.id, router.value, ip.value || undefined); save_network(); network(); draw() } catch (error) { report(error) } }, { signal: drawing.signal })
             for (const fs of computes.values()) if (!seen.has(fs.id) && fs.saved?.grouping !== "computers" && fs.saved?.computers?.includes(compute.id)) { const li = document.createElement("li"); li.append(compute_entry(fs, new Set([...seen, compute.id]))); item.children.append(li); item.article.querySelector("details")!.open = true }
         }
@@ -270,7 +299,7 @@ export function init_computes_menu(desk: HTMLElement): () => void {
         drawing.abort(); drawing = new AbortController()
         const selected_router = virtual_network.routers.find(router => `router:${router.id}` === picked)
         remove.disabled = selected_router ? virtual_network.routers.length < 2 : !computes.get(picked)?.removable
-        rename.disabled = !selected_router && !computes.has(picked); personal_home.disabled = computes.get(picked)?.saved?.kind !== "drive"
+        rename.disabled = !selected_router && !computes.has(picked)
         const grouped = new Set([...computes.values()].filter(fs => fs.saved?.grouping === "computers").flatMap(fs => fs.saved?.computers || []))
         const nodes = virtual_network.routers.map(router => {
             const id = `router:${router.id}`, item = settings_item(router.name, "compute", true), head = item.article.querySelector<HTMLElement>("summary")!
@@ -281,7 +310,7 @@ export function init_computes_menu(desk: HTMLElement): () => void {
             item.body.append(info)
             if (picked === id) {
                 const form = document.createElement("form"), values = new Map<string, HTMLInputElement>()
-                for (const [key, caption] of [["name", "Router name"], ["internet", "Internet"], ["gateway", "Gateway"], ["mask", "Subnet mask"]]) { const label = document.createElement("label"), input = document.createElement("input"); label.textContent = caption; input.setAttribute("aria-label", caption); input.type = key === "internet" ? "checkbox" : "text"; if (key === "internet") input.checked = router.internet; else input.value = String(router[key as keyof Router]); label.append(input); form.append(label); values.set(key, input) }
+                for (const [key, caption] of [["name", "Router name"], ["internet", "Internet"], ["gateway", "Gateway"], ["mask", "Subnet mask"]]) { const label = document.createElement("label"), input = document.createElement("input"); label.textContent = caption; input.setAttribute("aria-label", caption); input.type = key === "internet" ? "checkbox" : "text"; if (key === "internet") input.checked = router.internet; else input.value = String(router[key as keyof Router]); label.append(input); label.className = "compute_toggle"; form.append(key === "internet" ? label : outlined_field(caption, input)); values.set(key, input) }
                 const apply = document.createElement("button"); apply.type = "submit"; apply.textContent = "Apply router"; form.append(apply); item.body.append(form)
                 form.addEventListener("submit", event => { event.preventDefault(); const previous = { ...router }, clients = structuredClone(virtual_network.clients); try { const update: Router = { id: router.id, name: values.get("name")!.value.trim() || router.name, internet: values.get("internet")!.checked, gateway: values.get("gateway")!.value, mask: values.get("mask")!.value }; validate_router(update); Object.assign(router, update); for (const [id, client] of Object.entries(clients)) if (client.router === router.id) virtual_network.connect(id, router.id); save_network(); network(); draw() } catch (error) { Object.assign(router, previous); virtual_network.clients = clients; report(error) } }, { signal: drawing.signal })
             }
@@ -299,7 +328,7 @@ export function init_computes_menu(desk: HTMLElement): () => void {
     changed = draw; create.disabled = filesystem.disabled = true
     initialized = filesystem_initialized().then(async () => {
         if (signal.aborted) return
-        if (!computes.has("vfs")) { const root = fs_root(); let name = "Computer 1"; try { name = localStorage.getItem("jazu:computer-name") || name } catch {}; if (root) computes.set("vfs", { id: "vfs", name, kind: "wasm", root, removable: false }) }
+        if (!computes.has("vfs")) { const root = fs_root(); let name = text("shared_computer"); try { const stored = localStorage.getItem("jazu:computer-name"); if (stored && stored !== "Computer 1") name = stored } catch {}; if (root) computes.set("vfs", { id: "vfs", name, kind: "wasm", root, removable: false }) }
         restored ??= restore_computes().catch(error => { restored = null; throw error }); await restored
         if (signal.aborted) return
         let previous = selected; try { previous = sessionStorage.getItem("jazu:compute") || previous } catch {}

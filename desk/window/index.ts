@@ -1,6 +1,8 @@
 import { selected_compute } from "../menu/computes.ts"
 import { virtual_network, load_network } from "../menu/computes/network.ts"
 import { media_editor } from "./media/editor.ts"
+import { download_window } from "../action/download.ts"
+import { mount_device_folder } from "../menu/computes.ts"
 import { development_body } from "./development.ts"
 import { conversion_body } from "../conversion/body.ts"
 import { text_layout_body } from "./text.ts"
@@ -147,14 +149,14 @@ function fallback_body(item: desk_window): HTMLElement {
         folder.type = "button"
         folder.className = "desk_wbox_body_empty_folder"
         folder.textContent = text("open_folder")
-        folder.title = working_directory()
+        folder.title = item.files_only ? text("choose_device_folder") : working_directory()
         const terminal = document.createElement("button")
         terminal.type = "button"
         terminal.className = "desk_wbox_body_empty_terminal"
         terminal.textContent = text("open_terminal")
         // a split child holds the parent's resource or a resource of its own: it is never a terminal
         actions.append(folder)
-        if (!item.parent) actions.append(terminal)
+        if (!item.parent && !item.files_only) actions.append(terminal)
         empty.append(actions, label)
         return empty
     }
@@ -408,6 +410,7 @@ function wire_head(item: desk_window): void {
         if (next) { set_mode(item, next.dataset.mode ?? "view"); next.focus() }
     })
     item.el.addEventListener("click", event => {
+        if ((event.target as Element).closest(".desk_wbox_head_download")) { void download_window(item); return }
         const target = event.target as HTMLElement
         if (target.closest(".desk_wbox_head_save")) {
             void save_window(item)
@@ -476,6 +479,7 @@ function take_files(item: desk_window, files: File[], open_window: () => desk_wi
     files.forEach((file, index) => {
         const target = index === 0 ? item : open_window()
         if (!target) return
+        if (target.files_only) { void load_file(target, file, file.name); return }
         void upload_hooks.store(file).then(path => path ? open_source(target, `file://${path}`) : load_file(target, file, file.name))
     })
 }
@@ -483,7 +487,14 @@ function take_files(item: desk_window, files: File[], open_window: () => desk_wi
 function wire(item: desk_window, open_window: () => desk_window | null): void {
     const box = item.el
     box.addEventListener("click", event => {
-        if ((event.target as Element).closest(".desk_wbox_body_empty_folder")) void open_source(item, `file://${working_directory()}`)
+        if ((event.target as Element).closest(".desk_wbox_body_empty_folder")) {
+            if (!item.files_only) void open_source(item, `file://${working_directory()}`)
+            else {
+                const picker = (window as unknown as { showDirectoryPicker?: (options: { mode: string }) => Promise<import("../fs/opfs.ts").dir_handle> }).showDirectoryPicker
+                if (!picker) { const status = document.createElement("p"); status.setAttribute("role", "status"); status.textContent = text("folder_connect_unsupported"); item.el.querySelector(".desk_wbox_body_empty")?.append(status); return }
+                void picker.call(window, { mode: "readwrite" }).then(async handle => { if (!item.el.isConnected) return; await mount_device_folder(handle); await open_source(item, "file:///tmp") }).catch(error => { if (error.name !== "AbortError") fail_window(item, "", error.message) })
+            }
+        }
         if ((event.target as Element).closest(".desk_wbox_body_empty_terminal")) void open_source(item, terminal_hooks.uri)
     })
     let depth = 0

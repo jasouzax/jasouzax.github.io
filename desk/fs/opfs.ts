@@ -1374,10 +1374,11 @@ async function mount_opfs(root: fs_node): Promise<void> {
 
 async function mount_account_home(root: fs_node): Promise<void> {
     const home = find_node("/home", root)
-    if (!home) return
     const mount = await resolve_account_home()
     // A stale async result must not remove a newer account's mount.
     if (mount === undefined) return
+    // Root-owned provider mounts replace system aliases; never seed account files into a device folder.
+    if (!home || typeof (home.handle as memory_handle | null)?.mount !== "function") return
     if (!mount && account_node === null) return
     if (account_node) {
         const previous = account_node
@@ -1458,7 +1459,7 @@ home_listeners.add(async ({ names }) => {
 
 // A file brought in from outside the tree (dropped on a window) is written to /tmp; the answer is its path in the tree.
 async function store_upload(file: File): Promise<string | null> {
-    const dir = remote_active ? find_node("/tmp") : tmp_node
+    const dir = find_node("/tmp")
     const handle = dir?.handle as dir_handle | null | undefined
     if (!dir || !handle || !valid_name(file.name)) return null
     try {

@@ -102,6 +102,8 @@ dist/ .cache/ .wrangler/ generated, ignored
 
 ## Notes & tips (read, and extend)
 
+- **Outlined fields and empty window policies:** `desk_fields.scss` is included as a named-theme sheet so its geometry and paint override the shared layout layer. `<window files/>` becomes `files_only` and is persisted in desktop snapshots; New Window uses the unrestricted template. File-only uploads use the supplied File directly, so a picked `/tmp` provider is not overwritten by an upload cache. Header Download is synchronized alongside Save but never writes a filesystem destination.
+
 - **Resize capture and menu resources:** pointer capture belongs to the document root, not `.desk_gap` nodes that `arrange()` replaces. Junctions carry both column/menu and row boundaries. `desk/menu/fields.ts` renders working conversion fields as shared item trees. Filesystem mount metadata lives on saved filesystem records; `computes/mounts.ts` wraps retained handles so disconnect revokes them. Desktop drops need `effectAllowed="all"` because comparisons use link drops while desktop groups use move drops.
 
 - **Breadcrumbs and menu resizing:** `engine/tags/page/head.tsx` exposes generated desk tools through a searchable child menu while defaulting to general actions; `data-default-hidden` restores suggestions when search clears. `desk/index.ts` and the initial tracks in `engine/tags/desk.tsx` must both use `--desk-menu-track`. Shared landscape sizing lives in `content/theme/layout.xml`; account geometry lives in `content/theme/account.scss`. Update notification captions through `data-notification-label` so state changes retain icons.

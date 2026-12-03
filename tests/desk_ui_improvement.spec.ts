@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./desk_fixture.ts"
+import { readFile } from "node:fs/promises"
 async function side(page: Page, name: string) {
     if (await page.locator("#head_menu").getAttribute("open") === null) await page.locator("#head_menu > summary").click()
     const tab = page.locator(`.desk_side_tabs_drop[data-path="desk:${name}"]`)
@@ -40,7 +41,7 @@ test("filesystem items connect inline and mount in a virtual computer", async ({
     await open_desk(page); await side(page, "computes")
     const tools = page.locator('[data-options-for="desk:computes"]'), rename = page.locator(".desk_computes_menu .desk_item_rename")
     await tools.getByRole("button", { name: "Compute", exact: true }).click()
-    await expect(rename).toHaveValue("Computer 2"); await rename.fill("Test computer"); await rename.press("Enter")
+    await expect(rename).toHaveValue("Computer 1"); await rename.fill("Test computer"); await rename.press("Enter")
     await tools.getByRole("button", { name: "Filesystem", exact: true }).click()
     await expect(rename).toHaveValue("Filesystem 1"); await rename.fill("Shared files"); await rename.press("Enter")
     const fs = page.locator('.desk_computes_menu [data-compute-id]').filter({ has: page.locator(':scope > details > summary', { hasText: "Shared files" }) })
@@ -91,4 +92,98 @@ test("opening files replaces the focused window until New Window reserves a tile
     await page.keyboard.press("Control+Enter")
     const next = page.locator(".desk_wbox_head_path").nth(1); await next.fill("file:///home/user/two.txt"); await next.press("Enter")
     await expect(page.locator(".desk_wbox")).toHaveCount(2); await expect(page.locator(".desk_wbox_body_text_input").nth(1)).toHaveValue("two.txt")
+})
+
+test("opaque window headers keep inverse controls legible in light and dark modes", async ({ page }) => {
+    for (const mode of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme: mode }); await open_desk(page)
+        const colors = await page.locator(".desk_wbox_head").evaluate(head => ({ background: getComputedStyle(head).backgroundColor, ink: getComputedStyle(head.querySelector(".desk_wbox_head_path")!).color }))
+        const luminance = (color: string) => {
+            const rgb = color.match(/[\d.]+/g)!.slice(0, 3).map(Number).map(n => { const value = n / 255; return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4 })
+            return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722
+        }
+        const values = [luminance(colors.background), luminance(colors.ink)].sort((a, b) => a - b)
+        expect((values[1] + .05) / (values[0] + .05)).toBeGreaterThan(4.5)
+        await expect(page.locator('.desk_wbox_head_mode > button[aria-checked="true"]')).toHaveCSS("color", colors.ink)
+        await page.locator(".desk_wbox_head_path").focus()
+        await expect(page.locator(".desk_wbox_head_path")).toHaveCSS("background-color", colors.background)
+        await page.locator(".desk_wbox_head_path").blur()
+        await expect(page.locator(".desk_wbox_head_download")).toBeDisabled()
+        await expect(page.locator(".desk_wbox_head_download")).toHaveCSS("opacity", "0.45")
+        await page.screenshot({ path: `.cache/window-contrast-${mode}.png` })
+    }
+})
+
+test("quick conversion windows download their result directly beside Save", async ({ page }) => {
+    await page.goto("/desk/jpeg-to-png")
+    const windows = page.locator(".desk_wbox"), source = windows.first(), output = windows.nth(1)
+    await expect(source.locator(".desk_wbox_body_empty_terminal")).toHaveCount(0)
+    const bytes = await page.evaluate(() => { const canvas = document.createElement("canvas"); canvas.width = 20; canvas.height = 12; const ctx = canvas.getContext("2d")!; ctx.fillStyle = "#00b8aa"; ctx.fillRect(0, 0, 20, 12); return canvas.toDataURL("image/jpeg").split(",")[1] })
+    await source.locator('input[type="file"]').setInputFiles({ name: "sample.jpeg", mimeType: "image/jpeg", buffer: Buffer.from(bytes, "base64") })
+    await expect(output.locator(".desk_wbox_head_download")).toBeEnabled()
+    const pending = page.waitForEvent("download")
+    await output.locator(".desk_wbox_head_download").click()
+    const download = await pending
+    expect(download.suggestedFilename()).toMatch(/\.png$/)
+    expect([...(await readFile((await download.path())!)).subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
+    await expect(output.locator(".desk_wbox_head_save + .desk_wbox_head_download")).toHaveCount(1)
+})
+
+test("file-only folder picking mounts a device folder at tmp while New Window stays general", async ({ page }) => {
+    await page.addInitScript(() => { (window as any).pickedFolders = 0; (window as any).showDirectoryPicker = async () => {
+        (window as any).pickedFolders++
+        const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle("picked-folder", { create: true }), writer = await (await dir.getFileHandle("picked.txt", { create: true })).createWritable()
+        await writer.write("Picked device file"); await writer.close(); return dir
+    } })
+    await page.goto("/desk/view")
+    const first = page.locator(".desk_wbox").first()
+    await expect(first.locator(".desk_wbox_body_empty_terminal")).toHaveCount(0)
+    await first.getByRole("button", { name: "Open folder", exact: true }).click()
+    await expect(first.locator('.desk_folder_tile[data-path="/tmp/picked.txt"]')).toBeVisible()
+    await expect(first.locator(".desk_wbox_head_download")).toBeDisabled()
+    const source_path = first.locator(".desk_wbox_head_path"); await source_path.fill(""); await source_path.press("Enter")
+    await first.locator('input[type="file"]').setInputFiles({ name: "picked.txt", mimeType: "text/plain", buffer: Buffer.from("Uploaded source") })
+    await expect(first.locator(".desk_wbox_body_text_input")).toHaveValue("Uploaded source")
+    expect(await page.evaluate(async () => (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle("picked-folder")).getFileHandle("picked.txt")).getFile()).text())).toBe("Picked device file")
+    await page.keyboard.press("Control+Enter")
+    const next = page.locator(".desk_wbox").nth(1)
+    await expect(next.locator(".desk_wbox_body_empty_terminal")).toBeVisible()
+    await next.getByRole("button", { name: "Open folder", exact: true }).click()
+    expect(await page.evaluate(() => (window as any).pickedFolders)).toBe(1)
+    await expect(next.locator(".desk_wbox_head_path")).toHaveValue("file:///home/user")
+})
+
+test("outlined mount fields replace Personal Home and accept home and root mounts", async ({ page }) => {
+    await page.addInitScript(() => { (window as any).showDirectoryPicker = async () => {
+        const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle("root-mount", { create: true }), writer = await (await dir.getFileHandle("marker.txt", { create: true })).createWritable()
+        await writer.write("Root-owned mount"); await writer.close(); return dir
+    } })
+    await open_desk(page); await side(page, "computes")
+    await expect(page.locator('[data-compute-id="vfs"] > details > summary')).toContainText("Shared Computer")
+    const tools = page.locator('[data-options-for="desk:computes"]')
+    await expect(tools).not.toContainText("Personal Home")
+    await tools.getByRole("button", { name: "Compute", exact: true }).click()
+    const name = page.locator(".desk_computes_menu .desk_item_rename")
+    await expect(name).toHaveValue("Computer 1"); await name.press("Enter")
+    const computer = page.locator('[data-compute-id]').filter({ has: page.locator(':scope > details > summary > h3', { hasText: /^Computer 1$/ }) })
+    const path = page.locator(".desk_wbox_head_path").first(); await path.fill("file:///srv"); await path.press("Enter")
+    await expect(page.locator('.desk_wbox[data-plugin="folder"]')).toHaveCount(1)
+    await expect(page.locator('.desk_folder_tile[data-path="/srv/blogs"]')).toHaveCount(0)
+    await tools.getByRole("button", { name: "Filesystem", exact: true }).click(); await name.press("Enter")
+    const fs = page.locator('[data-compute-id]').filter({ has: page.locator(':scope > details > summary > h3', { hasText: /^Filesystem 1$/ }) }), mount = fs.getByRole("textbox", { name: "Mount point", exact: true }), home = fs.getByRole("button", { name: "Mount at user home", exact: true })
+    await expect(home).toHaveAttribute("aria-pressed", "false"); await home.click(); await expect(mount).toHaveValue("/home/user"); await expect(home).toHaveAttribute("aria-pressed", "true")
+    await mount.fill("/"); await mount.press("Tab"); await expect(home).toHaveAttribute("aria-pressed", "false")
+    await fs.getByRole("button", { name: "Connect to folder", exact: true }).click()
+    await expect(fs.getByText("Connected · root-mount")).toBeVisible()
+    await fs.locator(":scope > details > summary").dragTo(computer.locator(":scope > details > summary"))
+    await computer.locator(":scope > details > summary").click()
+    await path.fill("file:///marker.txt"); await path.press("Enter")
+    await expect(page.locator(".desk_wbox_body_text_input")).toHaveValue("Root-owned mount")
+    const router = page.locator('[data-router-id]').first(); await router.locator(":scope > details > summary").click()
+    const field = router.locator(".desk_outlined_field").first()
+    await expect(field).toHaveCSS("border-top-style", "solid")
+    await expect(field.locator("label")).toHaveCSS("position", "absolute")
+    const size = (await field.boundingBox())!, side_width = (await page.locator(".desk_side").boundingBox())!.width
+    expect(size.width).toBeLessThan(side_width)
+    await page.screenshot({ path: ".cache/outlined-computes.png" })
 })
