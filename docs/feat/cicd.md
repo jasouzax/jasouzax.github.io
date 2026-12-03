@@ -34,4 +34,6 @@ The public artifact bootstrap was verified from a clean worktree with no compile
 
 [Hosted run 47030771562](https://github.com/jasouzax/jasouzax.github.io/actions/runs/47030771562) validated and deployed `3fc7851cccde096aa40d8cb407c704ee856ae28c` through Actions → staging Worker → staging Node → Pages/R2. The durable Node result passed all five pipeline steps with `deployed:true`; no SSH synchronization or manual import triggered the release. The earlier clean-runner failure stopped at validation and never dispatched a deployment.
 
+The final multi-commit merge `f0d8b71c1aa7addf25b44671ef38241de334fbdd` also passed [hosted run 47031747322](https://github.com/jasouzax/jasouzax.github.io/actions/runs/47031747322), published that exact Pages revision, and returned successful public home, Work, Server, session and online-status responses. Production activation remains owner-managed and separate from this staging proof.
+
 References: [GitHub deployment environments](https://docs.github.com/en/actions/concepts/workflows-and-actions/deployment-environments), [environment secrets](https://docs.github.com/en/rest/actions/secrets), and [branch restrictions](https://docs.github.com/en/rest/deployments/branch-policies).
