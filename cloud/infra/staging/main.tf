@@ -83,6 +83,7 @@ resource "cloudflare_workers_script" "router" {
     { name = "SERVER_HUB", type = "durable_object_namespace", class_name = "Server_Hub" },
     { name = "API_LIVE", type = "durable_object_namespace", class_name = "Api_Live" },
     { name = "DOMAIN", type = "plain_text", text = var.staging_domain },
+    { name = "PIPELINE_BRANCH", type = "plain_text", text = var.staging_branch },
     { name = "API_ORIGIN", type = "plain_text", text = "https://${local.api_domain}" },
     { name = "PAGES_ORIGIN", type = "plain_text", text = "https://${cloudflare_pages_project.site.subdomain}" },
     { name = "PUBLIC_PROJECTS", type = "plain_text", text = var.public_projects },
@@ -108,6 +109,7 @@ resource "cloudflare_workers_script" "router" {
     ],
     var.server_agent_secret == null && !contains(var.inherited_secret_names, "SERVER_AGENT_SECRET") ? [] : [{ name = "SERVER_AGENT_SECRET", type = "secret_text", text = var.server_agent_secret }],
     var.auth_jwt_secret == null && !contains(var.inherited_secret_names, "AUTH_JWT_SECRET") ? [] : [{ name = "AUTH_JWT_SECRET", type = "secret_text", text = var.auth_jwt_secret }],
+    var.pipeline_secret == null && !contains(var.inherited_secret_names, "PIPELINE_SECRET") ? [] : [{ name = "PIPELINE_SECRET", type = "secret_text", text = var.pipeline_secret }],
   ) : merge(binding, contains(var.inherited_secret_names, binding.name) ? { type = "inherit", text = null } : {})]
   depends_on = [terraform_data.work_migrations]
 }

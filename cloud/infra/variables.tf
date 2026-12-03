@@ -1,4 +1,13 @@
 # ---- Owner inputs (cloud/infra/terraform.tfvars, never committed) ----
+variable "pipeline_secret" {
+  type      = string
+  sensitive = true
+  default   = null
+  validation {
+    condition     = var.pipeline_secret == null ? true : length(var.pipeline_secret) >= 32
+    error_message = "PIPELINE_SECRET must contain at least 32 characters."
+  }
+}
 variable "auth_jwt_secret" {
   type      = string
   sensitive = true
