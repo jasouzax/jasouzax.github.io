@@ -2,7 +2,7 @@
 
 > Status checklist and technical contract. Overview of all features: [README.md](README.md). Developer entry: [../README.md](../README.md).
 
-- **Code:** `desk/fs/opfs.ts`, `desk_vfs.ts`, `home_directory.ts`, `memory_fs.ts`, `connect_folder.ts`, `sign.ts`
+- **Code:** `desk/fs/{opfs,vfs,home,memory,personal}.ts`, `desk/work/sign.ts`, `desk/menu/computes.ts`, `desk/server/owner/computes.ts`
 - **Related guides:** [docs/src/client.md](../src/client.md)
 - **Component numbers** such as `1.4` are stable ids used across the docs (index in [README.md](README.md#component-number-index)).
 
@@ -20,6 +20,14 @@
 ## Contract
 
 *This is the target contract; a described capability is not a claim that it has shipped. The status list above is authoritative.*
+
+### Personal-server Computes
+
+On the owner's `/server` desk, the authenticated node list supplies a separate, non-removable Computes entry for each declared personal server, labeled with its node id. Each root uses a node-pinned network connection; changing the Sessions selector does not retarget files or open terminals. Its `/net`, `/srv` and `/home` overlays use the shared owner network. Duplicate list updates preserve loaded roots. Offline declared nodes remain present and report offline errors instead of falling through to another machine.
+
+Removing a declaration unregisters its entry and returns a selected removed compute to the browser VFS. Leaving owner mode closes all personal-server entries; late messages cannot recreate them. Older servers that never send a node list retain the generic Personal Server entry. An explicit empty list clears declared servers and does not reintroduce that fallback.
+
+Verification: 10 owner-network/link/lifecycle unit tests and all 19 server-desk browser checks passed. The browser proof selects both server roots after changing Sessions, verifies node-specific filesystem requests, removes the selected declaration and checks the browser-VFS fallback. The owner channel is synthetic; real account/device acceptance remains with the owner.
 
 ## 3.7 Shared virtual filesystem
 
