@@ -60,7 +60,7 @@ test("account icons, passkey group and Computes items share menu geometry in bot
     const panel = page.locator("#account_passkeys")
     await expect(panel.locator(".account_passkey")).toHaveCount(1)
     for (const label of ["Add Passkey", "Verify passkey"]) await expect(panel.getByRole("button", { name: label, exact: true }).locator(".list_drop_icon")).not.toBeEmpty()
-    expect(await panel.locator(".account_passkey .list_drop_icon").textContent()).not.toBe("🔑")
+    expect(await panel.locator(".account_passkey .list_drop_icon").textContent()).not.toBe("ðŸ”‘")
     for (const theme of ["default", "memory"]) {
         await page.locator("#head_theme > summary").click()
         await page.locator(`label[for="theme_name_${theme}"]`).click()
@@ -161,7 +161,6 @@ test("network route maps default router and computer and persists Internet setti
     const router = page.locator('[data-router-id="router-1"]')
     await router.locator(":scope > details > summary").click()
     await router.getByLabel("Internet", { exact: true }).uncheck()
-    await router.getByRole("button", { name: "Apply router", exact: true }).click()
     await expect(router.locator(":scope > details > .desk_side_item_body > .desk_side_item_info")).toContainText("Internet: disabled")
     await page.reload()
     await page.locator("#head_menu > summary").click()
