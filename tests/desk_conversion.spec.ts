@@ -2,6 +2,7 @@ import { PDFDocument } from "pdf-lib"
 import { readFile } from "node:fs/promises"
 import { test, expect } from "./desk_fixture.ts"
 test("selected-child conversion menu produces resized rotated images and exposes Save", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" })
     await page.goto("/desk")
     const parent = page.locator(".desk_wbox").first()
     const png = await page.evaluate(() => {
@@ -14,10 +15,11 @@ test("selected-child conversion menu produces resized rotated images and exposes
     const child = page.locator(".desk_wbox").nth(1), tab = page.locator('.desk_side_tabs_drop[data-path="desk:conversion"]')
     await page.locator("#head_menu > summary").click()
     await expect(tab).toBeVisible(); await tab.locator("summary").click()
-    const menu = page.locator('[data-options-for="desk:conversion"]')
+    const menu = page.locator('.desk_conversion_menu')
     await menu.getByLabel("Output MIME").selectOption("image/webp")
     await expect(child).toHaveAttribute("data-converted", "image-webp")
     await menu.locator('[name="image_width"]').fill("40")
+    await menu.getByText("Rotation", { exact: true }).click()
     await menu.locator('[name="image_rotation"]').fill("90")
     await menu.getByRole("button", { name: "Apply conversion" }).click()
     await expect.poll(async () => child.locator("img").evaluate(async image => {
@@ -49,7 +51,7 @@ test("CSV chains through JSON to TSV and follows unsaved parent edits", async ({
     const child = page.locator(".desk_wbox").nth(1)
     await page.locator("#head_menu > summary").click()
     await page.locator('.desk_side_tabs_drop[data-path="desk:conversion"] > summary').click()
-    const menu = page.locator('[data-options-for="desk:conversion"]')
+    const menu = page.locator('.desk_conversion_menu')
     await menu.getByLabel("Output MIME").selectOption("text/tab-separated-values")
     await expect(menu.locator("[data-conversion-route]")).toHaveText("text/csv → application/json → text/tab-separated-values")
     await expect(child).toHaveAttribute("data-converted", "csv-json,json-tsv")
@@ -75,7 +77,7 @@ test("PDF controls extract reorder rotate and split native pages", async ({ page
     const child = page.locator(".desk_wbox").nth(1)
     await page.locator("#head_menu > summary").click()
     await page.locator('.desk_side_tabs_drop[data-path="desk:conversion"] > summary').click()
-    const menu = page.locator('[data-options-for="desk:conversion"]')
+    const menu = page.locator('.desk_conversion_menu')
     await menu.getByLabel("Output MIME").selectOption("application/pdf")
     await menu.locator('[name="pdf_pages"]').fill("3,1")
     await menu.locator('[name="pdf_rotation"]').fill("90")

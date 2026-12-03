@@ -15,10 +15,11 @@ export function connected_directory(name: string, resolve: () => Promise<dir_han
     }
     async function file(name: string): Promise<file_handle> {
         return { kind: "file", name, getFile: async () => (await (await resolve()).getFileHandle(name)).getFile(), createWritable: async () => {
-            const handle = await (await resolve()).getFileHandle(name)
+            const connection = await resolve(), handle = await connection.getFileHandle(name)
             if (!handle.createWritable) throw new DOMException("Read only", "NotAllowedError")
             const writer = await handle.createWritable()
-            return { write: async data => { await resolve(); await writer.write(data) }, close: async () => { await resolve(); await writer.close() } }
+            const current = async () => { if (await resolve() !== connection) throw new DOMException("Connection changed", "NotAllowedError") }
+            return { write: async data => { await current(); await writer.write(data) }, close: async () => { await current(); await writer.close() } }
         } }
     }
 }

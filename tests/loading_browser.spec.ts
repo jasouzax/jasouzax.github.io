@@ -23,6 +23,35 @@ const choose = (page: Page, id: string) => page.locator(`#${id}`).evaluate((inpu
     input.dispatchEvent(new Event("change", { bubbles: true }))
 })
 
+test("the open menu skeleton uses two full rectangles and a soft portrait shine", async ({ page }) => {
+    let release!: () => void
+    const gate = new Promise<void>(done => { release = done })
+    await page.route("**/assets/themes/default/*.css", async route => { await gate; await route.continue() })
+    await page.route("**/assets/runtime/page.*.js", async route => { await gate; await route.continue() })
+    await page.goto("/projects/stesis", { waitUntil: "commit" })
+    const head = page.locator('[data-skeleton-group="menu-head"]'), body = page.locator('[data-skeleton-group="menu-body"]')
+    await expect(head).toHaveCount(1); await expect(body).toHaveCount(1)
+    const menu = (await page.locator(".desk_side").boundingBox())!, h = (await head.boundingBox())!, b = (await body.boundingBox())!
+    expect(h.width).toBe(menu.width); expect(b.width).toBe(menu.width); expect(Math.abs(h.height + b.height - menu.height)).toBeLessThan(1)
+    await page.screenshot({ path: ".cache/menu-skeleton-improved.png" })
+    expect(await page.locator(".loading_shapes").evaluate(node => getComputedStyle(node, "::after").backgroundImage)).toContain("90deg")
+    release()
+})
+
+test("portrait skeleton shine fades across the narrow viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 850 }); await page.emulateMedia({ colorScheme: "dark" })
+    let release!: () => void
+    const gate = new Promise<void>(done => { release = done })
+    await page.route("**/assets/themes/default/*.css", async route => { await gate; await route.continue() })
+    await page.route("**/assets/runtime/page.*.js", async route => { await gate; await route.continue() })
+    await page.goto("/", { waitUntil: "commit" })
+    await expect(page.locator(".loading_placeholder").first()).toBeVisible()
+    const gradient = await page.locator(".loading_shapes").evaluate(node => getComputedStyle(node, "::after").backgroundImage)
+    expect(gradient).toContain("90deg"); expect(gradient).toContain("100%")
+    await page.locator(".loading_shapes").evaluate(node => { for (const animation of node.getAnimations({ subtree: true })) if ((animation as CSSAnimation).animationName === "skeleton_shine") { animation.pause(); animation.currentTime = 800 } })
+    await page.screenshot({ path: ".cache/ui-skeleton-portrait.png" }); release()
+})
+
 test("the header glass follows scroll with direct opacity", async ({ page }) => {
     await page.goto('/')
     await spa_ready(page)

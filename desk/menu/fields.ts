@@ -21,7 +21,7 @@ export function append_settings(parent: HTMLElement, fields: Field[], values: Op
     const group = settings_item(fields.some(field => field.key.startsWith("image_")) ? "Image" : fields.some(field => field.key.startsWith("pdf_")) ? "Document" : "Media", "view", true)
     parent.append(group.article)
     for (const [name, entries] of groups) {
-        const section = settings_item(name, "edit", name === "Dimension" || groups.size === 1), li = document.createElement("li")
+        const section = settings_item(name, "edit", name === groups.keys().next().value), li = document.createElement("li")
         for (const field of entries) {
             const label = document.createElement("label"), caption = document.createElement("span"), input = document.createElement("input")
             const captions: Record<string, string> = { image_width: "Width", image_height: "Height", image_rotation: "Angle (degrees)", image_quality: "Quality (0–1)", image_background: "Background", image_crop: "Region (x, y, width, height)", image_flip: "Flip", image_brightness: "Brightness (%)", image_saturation: "Saturation (%)" }

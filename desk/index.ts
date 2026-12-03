@@ -743,7 +743,7 @@ function resize_tracks(vertical: boolean, boundary: number, delta: number, start
     const desk = state.desk
     if (!desk || desk.hasAttribute("data-fixed")) return
     const weights = vertical ? col_weights : row_weights
-    const sizes = (getComputedStyle(desk)[vertical ? "gridTemplateColumns" : "gridTemplateRows"]).split(" ").map(parseFloat)
+    const sizes = start || (getComputedStyle(desk)[vertical ? "gridTemplateColumns" : "gridTemplateRows"]).split(" ").map(parseFloat)
     // window tracks: columns are at 2, 4, ... (after the side and the edge), rows at 0, 2, ...
     const first = (vertical ? 2 : 0) + 2 * boundary
     const a = start ? start[0] : sizes[first]
@@ -775,17 +775,23 @@ function start_resize(event: PointerEvent): void {
     const row_sizes = getComputedStyle(state.desk).gridTemplateRows.split(" ").map(parseFloat)
     const row_start = row_index === null ? null : [row_sizes[2 * row_index], row_sizes[2 * row_index + 2]]
     const root = document.documentElement, abort = new AbortController(), signal = abort.signal
+    let pending: PointerEvent | null = null, frame = 0
     gap.classList.add("is_drag")
     root.setPointerCapture(event.pointerId)
     document.documentElement.classList.add(vertical ? "desk_resizing_col" : "desk_resizing_row")
     if (row_index !== null) root.classList.add("desk_resizing_corner")
-    const move = (at: PointerEvent): void => {
-        if (at.pointerId !== event.pointerId) return
+    const apply = (): void => {
+        frame = 0
+        const at = pending; pending = null
+        if (!at) return
         if (menu) resize_menu(menu_width + at.clientX - origin)
         else resize_tracks(vertical, boundary, (vertical ? at.clientX : at.clientY) - origin, start)
         if (row_index !== null) resize_tracks(false, row_index, at.clientY - event.clientY, row_start)
     }
+    const move = (at: PointerEvent): void => { if (at.pointerId === event.pointerId) { pending = at; if (!frame) frame = requestAnimationFrame(apply) } }
     const end = (): void => {
+        if (frame) cancelAnimationFrame(frame)
+        apply()
         abort.abort()
         if (root.hasPointerCapture(event.pointerId)) root.releasePointerCapture(event.pointerId)
         gap.classList.remove("is_drag")

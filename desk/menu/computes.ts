@@ -93,7 +93,7 @@ export async function select_compute(id: string): Promise<void> {
 function filesystem_view(compute: Compute): dir_handle {
     return connected_directory(compute.name, async () => {
         if (!compute.connection) throw new DOMException("Connect this filesystem first", "NotAllowedError")
-        if (compute.saved?.kind === "drive" && (await get_auth()).user?.email !== compute.saved.email) throw new DOMException("Sign in to reconnect this Drive", "NotAllowedError")
+        if (compute.saved?.kind === "drive") { const email = (await get_auth()).user?.email; if (!email || email !== compute.saved.email) throw new DOMException("Sign in to reconnect this Drive", "NotAllowedError") }
         return compute.connection
     })
 }
@@ -223,7 +223,9 @@ export function init_computes_menu(desk: HTMLElement): () => void {
         mount.addEventListener("change", () => { void (async () => { const point = mount_path(mount.value); if ([...computes.values()].some(other => other !== compute && other.saved?.computers?.some(id => saved.computers?.includes(id)) && (other.saved.mount_point || "/mnt") === point)) throw new Error("This mount point is already in use"); saved.mount_point = point; await persist(compute); await sync_mounts() })().catch(report) }, { signal: drawing.signal })
         const connect = async (handle: dir_handle, folder?: string) => {
             if (signal.aborted) return
-            compute.connection = handle; saved.kind = folder ? "drive" : "folder"; saved.handle = folder ? undefined : handle.native_handle || handle; saved.folder = folder; saved.email = folder ? (await get_auth()).user?.email : undefined; compute.connect = undefined
+            const email = folder ? (await get_auth()).user?.email : undefined
+            if (folder && !email) throw new Error("Sign in to connect Google Drive")
+            compute.connection = handle; saved.kind = folder ? "drive" : "folder"; saved.handle = folder ? undefined : handle.native_handle || handle; saved.folder = folder; saved.email = email; compute.connect = undefined
             await persist(compute); await sync_mounts(); draw()
         }
         connections.className = "compute_connection"

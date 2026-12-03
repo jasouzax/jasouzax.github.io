@@ -2,7 +2,15 @@
 
 The Desktop breadcrumb has a trailing child-page menu. It lists general file actions by default; its search also finds specific conversion and editor routes. `/desk/convert` opens an upload window with an automatic-MIME split, `/desk/edit` and `/desk/view` open one empty window in the chosen mode, and `/desk/compare` opens a source and a split for a second file. Leaf pages and Portfolio have no trailing child menu.
 
-In landscape layouts, drag the separator beside the open menu to change its width, even after closing every window. The focused separator also accepts Left/Right (20 pixels) and Shift+Left/Right (80 pixels). Menu width stays with the current desk; portrait layouts retain their full-width menu. Computes router settings and computer connections use the shared item body, with connected computers nested in the shared child list.
+In landscape layouts, drag the separator beside the open menu to change its width, even after closing every window. Resizing captures the pointer on the document root, so layout refreshes and fast movement do not interrupt it. Junction handles change both adjacent axes, including a menu/window junction. Focused separators accept arrow keys (20 pixels) and Shift+arrows (80 pixels). Menu width stays with the current desk; portrait layouts retain their full-width menu.
+
+Opening a file or folder replaces the focused window. Choose **New Window** first to reserve another tile. Split and conversion operations still explicitly create related windows.
+
+Computes uses compact shared items: selecting a router reveals its connection settings. **New Compute**, **New Filesystem**, and **New Desktop** assign numbered names and focus an inline rename field. The Edit strip renames or deletes the selected item. Filesystem items connect to a folder or Google Drive inline, show their connection status and Disconnect action, and persist their mount point (default `/mnt`). Drag a filesystem into a virtual computer to mount it, or drag computers into a filesystem to share it. Mount relationships are saved in the compute catalog; disconnected views revoke retained handles. Drive access remains bound to the signed-in account.
+
+The Options menu contains expandable setting items, rather than a form in the bottom toolbar. Image settings are grouped into Dimension, Rotation, Crop, Compression and Color; the media Edit window uses the same controls beside its preview. Drawing and layer editing are not implemented. Desktop items accept window drops and save those documents and later edits without capturing unrelated temporary windows. Existing desktop revision checks still reject conflicting writes from another tab.
+
+The loading overlay represents an open menu as two rectangles: its complete head and the remaining body/tools area. Its shine fades fully to transparent at each horizontal edge, including portrait viewports.
 
 The `/desk` workspace runs real GNU/Linux programs in the browser without a VM: a browser kernel, a shared filesystem, and C programs compiled to WebAssembly. Back to [site developer guide](README.md). Authoring: [../content/desk.md](../content/desk.md). Status: [../feat/desk.md](../feat/desk.md), [../feat/plugins.md](../feat/plugins.md).
 

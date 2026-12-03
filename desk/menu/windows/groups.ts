@@ -153,10 +153,10 @@ export function init_desktop_groups(desk: HTMLElement, panel: HTMLElement, windo
         void job().catch(fail).finally(() => { busy = false; if (live()) { enabled(); schedule() } })
     }
     const open = async (id: string, automatic = false) => {
+        if (active) await flush()
         const record = await read_desktop(id), drafts = await prepare_desktop(record)
         if (!live() || automatic && touched) return
-        if (active) await flush()
-        else if (!automatic && state.windows.some(item => is_dirty(item) || item.dirty) && !confirm(text("desktop_replace_confirm"))) return
+        if (!active && !automatic && state.windows.some(item => is_dirty(item) || item.dirty) && !confirm(text("desktop_replace_confirm"))) return
         suspended = true
         try {
             await restore_desktop(record, drafts, live)

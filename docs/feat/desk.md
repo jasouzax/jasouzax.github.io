@@ -186,6 +186,10 @@ A real deployment from Docker on the Pi published the split prototype to staging
 
 ## Navigation and menu consistency
 
+- [?] Stable pointer capture and junction handles resize adjacent menu/window tracks; normal file opens replace the focused window.
+- [?] Compact router settings, grouped media controls, inline numbered resource names and persisted shared filesystem mounts.
+- [?] Desktop items accept window drops and persist contained document edits; grouped menu skeletons and a soft portrait shine are implemented.
+
 - [?] Breadcrumb child menus search specific desk tools and suggest general Convert/Edit/View/Compare actions; leaf pages omit the trailing control.
 - [?] Account and Options menus use theme glyphs and consistent rows; Passkeys has a rounded group and Computes settings use shared item bodies.
 - [?] Landscape menu width can be changed by dragging or keyboard, including when every window is closed.
