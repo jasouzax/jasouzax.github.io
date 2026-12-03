@@ -12,10 +12,11 @@ import type { worker_env, worker_context } from "./index.ts"
 import { custom_api_route, versioned_target } from "../gateway.ts"
 import { apis_route } from "../api/apis.ts"
 import { local_repository } from "../repo/local.ts"
-import { pipeline_route } from "../api/pipeline.ts"
+import { pipeline_route, pipeline_status } from "../api/pipeline.ts"
 export async function api_route(request: Request, env: worker_env, context?: worker_context, upstream: (request: Request) => Promise<Response> = fetch): Promise<Response> {
     const url = new URL(request.url), path = url.pathname
     if (path === "/api/_/pipeline/sync") return pipeline_route(request, env, upstream)
+    if (path === "/api/_/pipeline/runs") return pipeline_status(request, env, upstream)
     if (path === "/api/_/api-registry") return env.SERVER_HUB ? env.SERVER_HUB.get(env.SERVER_HUB.idFromName("main")).fetch(request) : api_error("api_offline", "API registry unavailable", 503)
     if (/^\/api\/_\/live\/[a-z0-9-]+\/v[1-9][0-9]{0,3}\/[a-f0-9]{64}$/.test(path)) {
         const relay = env.API_LIVE

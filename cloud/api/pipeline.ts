@@ -3,9 +3,22 @@ import type { worker_env } from "../router/index.ts"
 import { api_error, sign_origin, verify_origin } from "../security/headers.ts"
 import { limited_text } from "../../shared/http/body.ts"
 import { github_repository, pipeline_signal } from "../../shared/protocol/pipeline.ts"
+import { valid_subdomain_id } from "../../shared/content/ids.ts"
 import { repository_catalog_entry } from "../repo/catalog.ts"
-import { add_access_headers } from "../repo/front.ts"
+import { add_access_headers, repository_route } from "../repo/front.ts"
 const seen = new Map<string, number>()
+export async function pipeline_status(request: Request, env: worker_env, upstream: (request: Request) => Promise<Response> = fetch): Promise<Response> {
+    if (request.method !== "GET") return api_error("method_not_allowed", "Use GET", 405)
+    if ((env.PIPELINE_SECRET ?? "").length < 32 || !["master", "staging"].includes(env.PIPELINE_BRANCH ?? "")) return api_error("pipeline_unavailable", "Branch dispatch is not configured", 503)
+    if (request.headers.get("x-jazu-client") !== "github-actions" || !await verify_origin(request, env.PIPELINE_SECRET!, seen)) return api_error("forbidden", "A current authenticated pipeline request is required", 403)
+    const url = new URL(request.url), project = url.searchParams.get("project"), branch = url.searchParams.get("branch")
+    if (!valid_subdomain_id(project) || branch !== env.PIPELINE_BRANCH || [...url.searchParams.keys()].length !== 2 || [...url.searchParams.keys()].some(key => !["project", "branch"].includes(key))) return api_error("bad_request", "Status does not match this deployment branch", 400)
+    try {
+        const repository = await repository_catalog_entry(env, project)
+        if (!repository?.sources.some(source => source.type === "git" && github_repository(source.value))) return api_error("not_found", "Unknown public pipeline", 404)
+    } catch { return api_error("pipeline_unavailable", "Public pipeline source metadata is unavailable", 503) }
+    return repository_route(new Request(`https://repo.${env.DOMAIN}/${project}/_/runs?branch=${branch}`), env, [project], upstream)
+}
 export async function pipeline_route(request: Request, env: worker_env, upstream: (request: Request) => Promise<Response> = fetch): Promise<Response> {
     if (request.method !== "POST") return api_error("method_not_allowed", "Use POST", 405)
     if ((env.PIPELINE_SECRET ?? "").length < 32 || !["master", "staging"].includes(env.PIPELINE_BRANCH ?? "")) return api_error("pipeline_unavailable", "Branch dispatch is not configured", 503)

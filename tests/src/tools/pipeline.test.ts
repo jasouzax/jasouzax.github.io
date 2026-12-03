@@ -15,8 +15,8 @@ function fixture(states: string[], accepted = signal.commit) {
             assert.deepEqual(await request.json(), signal)
             return Response.json({ data: { commit: accepted, branch: "staging" } }, { status: 202 })
         }
-        assert.equal(request.url, "https://repo.staging.example.com/demo/_/runs?branch=staging")
-        assert.equal(request.headers.get("x-jazu-signature"), null)
+        assert.equal(request.url, "https://staging.example.com/api/_/pipeline/runs?project=demo&branch=staging")
+        assert(await verify_origin(request, secret, new Map(), time))
         return Response.json({ runs: [{ commit: signal.commit, ref: "refs/heads/master", state: "passed" }, { commit: signal.commit, ref: "refs/heads/staging", state: states[Math.min(status++, states.length - 1)], deployed: true }] })
     }
     return { options: { origin: "https://staging.example.com", secret, signal, request, now: () => time, pause: async () => { time += 1000 }, timeout_ms: 3000 }, calls: () => calls }

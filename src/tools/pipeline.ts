@@ -27,11 +27,11 @@ export async function trigger_pipeline(options: { origin: string, secret: string
     }
     if (!accepted) throw Error("The branch pipeline did not acknowledge this signal")
     if (accepted.commit !== signal.commit) return { status: "superseded", commit: accepted.commit }
-    const repository = new URL(origin); repository.hostname = `repo.${origin.hostname}`
-    const status_url = new URL(`/${signal.project}/_/runs?branch=${signal.branch}`, repository)
+    const status_url = new URL(`/api/_/pipeline/runs?project=${signal.project}&branch=${signal.branch}`, origin)
     while (now() < deadline) {
         let response: Response | undefined
-        try { response = await request(new Request(status_url, { credentials: "omit", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20000) })) } catch { /* Node restarts can briefly interrupt status. */ }
+        const status = new Request(status_url), headers = await sign_origin(status, options.secret, "github-actions", now())
+        try { response = await request(new Request(status, { headers, credentials: "omit", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20000) })) } catch { /* Node restarts can briefly interrupt status. */ }
         if (response?.ok) {
             let result: { runs?: { commit: string, ref: string, state: string, deployed?: boolean }[] } | undefined
             try { result = await response.json() } catch { /* Retry bounded, temporarily unavailable status. */ }
