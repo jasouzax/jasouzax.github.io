@@ -1,5 +1,6 @@
 import { saved_computes, save_compute, forget_compute, computer_directory, delete_computer_files, type Saved_Compute } from "./computes/store.ts"
 import { get_auth } from "../work/sign.ts"
+import { virtual_network, load_network, save_network, validate_router, type Router } from "./computes/network.ts"
 import { set_account_home } from "../fs/account.ts"
 import { kernel, kill } from "../kernel/process.ts"
 import { drive_directory } from "../fs/drive.ts"
@@ -13,6 +14,8 @@ import { option_button, option_group, mount_options } from "./options.ts"
 type Compute = { id: string, name: string, kind: "wasm" | "filesystem" | "server", root: fs_node, removable: boolean, saved?: Saved_Compute, connect?: () => Promise<dir_handle> }
 const computes = new Map<string, Compute>()
 let restored: Promise<void> | null = null
+let initialized: Promise<void> = Promise.resolve()
+export function computes_initialized(): Promise<void> { return initialized }
 let selected = "vfs", picked = "vfs", changed = () => {}, serial: Promise<void> = Promise.resolve()
 async function restore_computes(): Promise<void> {
     for (const saved of await saved_computes()) {
@@ -53,11 +56,15 @@ function peer_directory(handle: dir_handle): dir_handle {
     }
 }
 function network(): void {
+    load_network()
+    for (const compute of computes.values()) if (!virtual_network.clients[compute.id]) {
+        try { virtual_network.connect(compute.id, virtual_network.routers[0].id) } catch { /* Full subnet: keep the computer available for manual connection. */ }
+    }
     for (const compute of computes.values()) {
         const handle = compute.root.handle as memory_handle | null
         if (!handle?.mount || compute.kind !== "wasm") continue
         const net = memory_directory("net")
-        for (const peer of computes.values()) if (peer !== compute && peer.root.handle) net.mount(peer.id, peer_directory(peer.root.handle as dir_handle))
+        for (const peer of computes.values()) if (peer !== compute && peer.root.handle && virtual_network.reachable(compute.id, peer.id)) net.mount(peer.id, peer_directory(peer.root.handle as dir_handle))
         handle.mount("net", net)
         const node = compute.root.children?.find(node => node.name === "net")
         if (node) { node.handle = net; node.children = null; node.writable = true }
@@ -88,11 +95,14 @@ export function init_computes_menu(desk: HTMLElement): () => void {
     const icon = document.createElement("span"); icon.className = "desk_menu_tab_icon"; icon.textContent = state.data?.icons?.compute || state.data?.icons?.window || ""
     icon.setAttribute("aria-hidden", "true"); summary.append(icon, "Computes"); toggle.append(summary); tab.append(toggle); tabs.append(tab)
     const panel = document.createElement("div"); panel.className = "desk_side_page desk_computes_menu"; panel.dataset.path = "desk:computes"; panel.hidden = true; panel.setAttribute("role", "feed"); side.append(panel)
+    const map = document.createElement("div"), entries = document.createElement("div")
+    map.className = "desk_map"; map.setAttribute("data-map-auto", ""); panel.append(map, entries)
+    if (desk.dataset.network === "true") { toggle.open = true; desk.setAttribute("data-map-initial", "") }
     const bar = document.createElement("div"), row = document.createElement("div"), notice = document.createElement("p")
     row.className = "desk_files_buttons"; notice.setAttribute("role", "status")
     const report = (error: unknown) => { notice.textContent = error instanceof Error ? error.message : String(error) }
     const create = option_button("Compute", "compute", () => {
-        const name = prompt("Computer name", "Computer")?.trim()
+        const name = prompt("Computer name", `Computer ${[...computes.values()].filter(c => c.kind === "wasm").length + 1}`)?.trim()
         if (!name) return
         void (async () => {
             await restored
@@ -161,22 +171,38 @@ export function init_computes_menu(desk: HTMLElement): () => void {
                 await delete_computer_files(compute.id)
             }
             await forget_compute(compute.id)
+            delete virtual_network.clients[compute.id]; save_network()
             computes.delete(compute.id); picked = selected; network(); draw()
         })().catch(report)
     })
-    row.append(option_group("New", create, filesystem), option_group("", remove), option_group(text("compute_home"), personal_home, browser_home)); bar.append(row, notice)
+    const router_button = option_button("Router", "compute", () => {
+        if (virtual_network.routers.length >= 64) { notice.textContent = "A network supports up to 64 routers."; return }
+        const index = virtual_network.routers.length + 1
+        virtual_network.routers.push({ id: crypto.randomUUID(), name: `Router ${index}`, internet: true, gateway: `192.168.${index}.1`, mask: "255.255.255.0" })
+        try { save_network(); draw() } catch (error) { report(error) }
+    })
+    row.append(option_group("New", create, filesystem, router_button), option_group("", remove), option_group(text("compute_home"), personal_home, browser_home)); bar.append(row, notice)
     create.disabled = filesystem.disabled = true
     const release = mount_options(panel, bar)
     const draw = () => {
         if (signal.aborted) return
         remove.disabled = !computes.get(picked)?.removable
         personal_home.disabled = computes.get(picked)?.saved?.kind !== "drive"
-        panel.replaceChildren(...[...computes.values()].map(compute => {
+        const computers = [...computes.values()].map(compute => {
             const entry = document.createElement("article"), box = document.createElement("details"), head = document.createElement("summary"), title = document.createElement("h3"), mark = document.createElement("span")
             entry.className = "desk_side_item"; entry.dataset.computeId = compute.id; box.className = "desk_side_item_box"; head.className = "desk_side_item_head"
             head.toggleAttribute("data-selected", picked === compute.id); head.toggleAttribute("data-active", selected === compute.id); title.className = "desk_side_item_name"; title.textContent = compute.name
             mark.className = "desk_side_item_icon"; mark.textContent = state.data?.icons?.[compute.kind === "filesystem" ? "disk" : "compute"] || ""
             head.append(mark, title); box.append(head); entry.append(box)
+            box.open = picked === compute.id
+            const client = virtual_network.clients[compute.id], info = document.createElement("p")
+            info.className = "desk_side_item_info"; info.textContent = client?.ip || "Disconnected"; box.append(info)
+            const form = document.createElement("form"), router_select = document.createElement("select"), ip = document.createElement("input"), apply = document.createElement("button")
+            router_select.setAttribute("aria-label", "Connected router"); virtual_network.routers.forEach(router => router_select.append(new Option(router.name, router.id)))
+            router_select.value = client?.router || ""; ip.setAttribute("aria-label", "IP address"); ip.value = client?.ip || ""
+            router_select.addEventListener("change", () => { ip.value = "" })
+            apply.textContent = "Connect"; apply.type = "submit"; form.append(router_select, ip, apply); box.append(form)
+            form.addEventListener("submit", event => { event.preventDefault(); try { virtual_network.connect(compute.id, router_select.value, ip.value || undefined); save_network(); network(); draw() } catch (error) { report(error) } })
             head.addEventListener("click", event => { event.preventDefault(); picked = compute.id; draw(); void select_compute(compute.id).catch(report) })
             head.draggable = true
             head.addEventListener("dragstart", event => { event.dataTransfer?.setData("application/x-jazu-compute", compute.id) })
@@ -201,12 +227,49 @@ export function init_computes_menu(desk: HTMLElement): () => void {
                 })().catch(report)
             })
             return entry
-        }))
+        })
+        entries.replaceChildren(...virtual_network.routers.map(router => {
+            const entry = document.createElement("article"), box = document.createElement("details"), head = document.createElement("summary"), title = document.createElement("h3"), info = document.createElement("p"), form = document.createElement("form")
+            entry.className = "desk_side_item"; entry.dataset.routerId = router.id; box.open = true; title.className = "desk_side_item_name"; title.textContent = router.name; head.append(title)
+            info.className = "desk_side_item_info"; info.textContent = `Internet: ${router.internet ? "enabled" : "disabled"} · Gateway: ${router.gateway} · Subnet mask: ${router.mask}`
+            const values = new Map<string, HTMLInputElement>()
+            for (const [key, label] of [["name", "Router name"], ["internet", "Internet"], ["gateway", "Gateway"], ["mask", "Subnet mask"]]) {
+                const field = document.createElement("label"), input = document.createElement("input"); field.textContent = label + " "; input.setAttribute("aria-label", label)
+                input.type = key === "internet" ? "checkbox" : "text"
+                if (key === "internet") input.checked = router.internet; else input.value = String(router[key as keyof Router])
+                values.set(key, input); field.append(input); form.append(field)
+            }
+            const apply = document.createElement("button"); apply.type = "submit"; apply.textContent = "Apply router"; form.append(apply)
+            const remove_router = document.createElement("button"); remove_router.type = "button"; remove_router.textContent = "Delete router"; remove_router.disabled = router.id === virtual_network.routers[0].id
+            remove_router.addEventListener("click", () => {
+                const clients = structuredClone(virtual_network.clients), routers = [...virtual_network.routers]
+                try {
+                    const fallback = virtual_network.routers[0]
+                    for (const [id, client] of Object.entries(clients)) if (client.router === router.id) virtual_network.connect(id, fallback.id)
+                    virtual_network.routers = routers.filter(item => item !== router); save_network(); network(); draw()
+                } catch (error) { virtual_network.clients = clients; virtual_network.routers = routers; report(error) }
+            })
+            form.append(remove_router)
+            form.addEventListener("submit", event => {
+                event.preventDefault()
+                try {
+                    const updated: Router = { id: router.id, name: values.get("name")!.value.trim() || router.name, internet: values.get("internet")!.checked, gateway: values.get("gateway")!.value, mask: values.get("mask")!.value }
+                    validate_router(updated)
+                    const previous = { ...router }, clients = structuredClone(virtual_network.clients)
+                    Object.assign(router, updated)
+                    try { for (const [id, client] of Object.entries(clients)) if (client.router === router.id) virtual_network.connect(id, router.id); save_network() }
+                    catch (error) { Object.assign(router, previous); virtual_network.clients = clients; throw error }
+                    network(); draw()
+                } catch (error) { report(error) }
+            })
+            const children = computers.filter(computer => virtual_network.clients[computer.dataset.computeId!]?.router === router.id)
+            box.append(head, info, form, ...children); entry.append(box); return entry
+        }), ...computers.filter(computer => !virtual_network.clients[computer.dataset.computeId!]))
     }
     changed = draw
-    void filesystem_initialized().then(() => {
+    initialized = filesystem_initialized().then(() => {
         if (signal.aborted) return
-        if (!computes.has("vfs")) { const root = fs_root(); if (root) computes.set("vfs", { id: "vfs", name: "{vfs}", kind: "wasm", root, removable: false }) }
+        if (!computes.has("vfs")) { const root = fs_root(); if (root) computes.set("vfs", { id: "vfs", name: "Computer 1", kind: "wasm", root, removable: false }) }
         restored ??= restore_computes().catch(error => { restored = null; throw error })
         return restored.then(async () => {
             if (signal.aborted) return

@@ -26,6 +26,15 @@ const listeners = new WeakMap<desk_window, Set<(bytes: Uint8Array) => void>>()
 const dirty = new WeakSet<desk_window>()
 const resources = new WeakMap<desk_window, unknown[]>()
 const newest = new WeakMap<desk_window, Uint8Array>()
+const dependents = new WeakMap<desk_window, Set<desk_window>>()
+export function set_sources(child: desk_window, sources: desk_window[]): void {
+    for (const source of child.sources || []) dependents.get(source)?.delete(child)
+    child.sources = sources
+    for (const source of sources) {
+        if (!dependents.has(source)) dependents.set(source, new Set())
+        dependents.get(source)!.add(child)
+    }
+}
 
 export function children_of(item: desk_window): desk_window[] {
     return [...(kids.get(item) ?? [])]
@@ -52,6 +61,7 @@ export function refresh_children(item: desk_window): void {
     resources.set(item, next)
     if (previous && next.every((value, index) => value === previous[index])) return
     for (const child of children_of(item)) link_hooks.render(child)
+    for (const child of dependents.get(item) || []) if (child.parent !== item) link_hooks.render(child)
 }
 
 // Only mirrors share a document; a comparison or conversion owns its output.
@@ -71,6 +81,15 @@ export function accept_save(item: desk_window, file: Blob, bytes: Uint8Array | n
 // A closing window leaves its parent, and its children stop being children. With `redraw` they are drawn again as ordinary windows
 // (what they hold stays); a desk that is being thrown away passes false.
 export function release_links(item: desk_window, redraw: boolean): void {
+    set_sources(item, [])
+    for (const child of dependents.get(item) || []) {
+        set_sources(child, child.sources?.filter(source => source !== item) || [])
+        child.file = null; child.commit = null; child.save = null
+        child.conversion = { ...child.conversion, _merge_missing: "true" }
+        child.error = "A merge input was closed"
+        if (redraw) link_hooks.render(child)
+    }
+    dependents.delete(item)
     const held = latest_bytes(item), changed = is_dirty(item)
     item.parent && kids.get(item.parent)?.delete(item)
     item.parent = null

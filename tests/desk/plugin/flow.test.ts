@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { flow_of, no_picks } from "../../../desk/plugin/rules.ts"
-import { adopt, announce_edit, children_of, flow_kind_of, document_of, is_dirty, accept_save, forget_edits, latest_bytes, link_hooks, refresh_children, release_links, subscribe_edits } from "../../../desk/plugin/flow.ts"
+import { adopt, announce_edit, children_of, flow_kind_of, document_of, is_dirty, accept_save, forget_edits, latest_bytes, link_hooks, refresh_children, release_links, subscribe_edits, set_sources } from "../../../desk/plugin/flow.ts"
 import type { desk_window } from "../../../desk/index.ts"
 import { case_flow, is_child_case, plugin_serves_flow, select_case, select_flow_case, type plugin_case, type plugin_target } from "../../../shared/content/plugin.ts"
 
@@ -84,6 +84,19 @@ test("a plugin's flow list limits the flows it serves", () => {
 })
 
 const fake_window = (): desk_window => ({ parent: null, picks: no_picks() }) as unknown as desk_window
+
+test("merge dependencies update from secondary inputs and invalidate a closed input's output", () => {
+    const first = fake_window(), second = fake_window(), output = fake_window()
+    adopt(first, output); set_sources(output, [first, second])
+    const drawn: desk_window[] = []; link_hooks.render = item => { drawn.push(item) }
+    second.file = new Blob(["replacement PDF"]); refresh_children(second)
+    assert.deepEqual(drawn, [output])
+    output.file = new Blob(["merged PDF"]); output.commit = async () => output.file
+    release_links(second, true)
+    assert.equal(output.file, null); assert.equal(output.commit, null)
+    assert.equal(output.conversion?._merge_missing, "true")
+    release_links(output, false); release_links(first, false)
+})
 
 test("a child's flow follows what the user picked in it", () => {
     assert.equal(flow_of(no_picks()), "")

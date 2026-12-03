@@ -1,4 +1,5 @@
 import { init_menu_options } from "./menu/options.ts"
+import { init_workflow } from "./workflow.ts"
 import { init_computes_menu } from "./menu/computes.ts"
 // The /desk runtime: the windows of a file-system desk. A desk marked data-runtime starts with no window; "New window" in the window menu
 // (#head_new) clones the empty window from <template id="desk_window_template">. This file owns the list of windows, their tabs in the
@@ -60,6 +61,8 @@ export type desk_window = {
     parent: desk_window | null
     // what the user picked in a child (a type, a mode, a resource): that decides the flow with the parent (desk_flow_rules.ts)
     conversion?: Options
+    development?: "python" | "c"
+    sources?: desk_window[]
     picks: Child_Picks
 }
 
@@ -832,6 +835,7 @@ export function init_desk(): void {
         const source = element.dataset.source
         const mode = element.dataset.mode || "view"
         const mime = element.dataset.mime || ""
+        item.mime = mime
         item.mode = mode
         if (parent) item.picks = { own: Boolean(path) || source !== undefined, mime: Boolean(mime), mode: true }
         const current = () => item.el.isConnected && state.windows.includes(item)
@@ -849,6 +853,7 @@ export function init_desk(): void {
     if (state.windows.length === 0) new_window()
     arrange()
     dispose_computes = init_computes_menu(desk)
+    init_workflow(desk)
     dispose_map = init_map(desk)
     dispose_versions = init_versions(desk)
     dispose_windows_menu = init_windows_menu(desk)

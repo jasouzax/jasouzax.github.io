@@ -11,6 +11,7 @@ import { icon_map, icon_chars } from "../style/icons.ts"
 import { year_fraction } from "../helper/dates.ts"
 import { normalize_path, parent_path, path_depth } from "../../shared/util.ts"
 import { expand_objects } from "../tags/objects.ts"
+import { expand_desks } from "./desks.ts"
 import { collect_resources } from "./resources/collect.ts"
 import { private_resources } from "./resources/private.ts"
 import { collect_transitive_resources } from "./resources/transitive.ts"
@@ -123,6 +124,7 @@ export function load_site(root: string, config: site_config, diag: diagnostics, 
         if (config.resources[name] && !configured_resource(model, name)) report_warning(diag, "config.json", `resources.${name}: missing or unsafe content resource ${config.resources[name]}`)
     }
     expand_objects(model)
+    expand_desks(model)
     collect_resources(model)
     collect_transitive_resources(model)
     check_pages(model)

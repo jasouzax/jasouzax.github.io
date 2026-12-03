@@ -104,6 +104,11 @@ export async function bundle_runtime(files: output_files, mode: string): Promise
     const root = source_root
     const build_dir = join(root, "build")
     const bb_dir = join(build_dir, "busybox")
+    const ffmpeg_wrapper = dirname(fileURLToPath(import.meta.resolve("@ffmpeg/ffmpeg")))
+    for (const name of readdirSync(ffmpeg_wrapper).filter(name => name.endsWith(".js"))) files.set(`assets/ffmpeg/wrapper/${name}`, readFileSync(join(ffmpeg_wrapper, name)))
+    for (const name of ["ffmpeg-core.js", "ffmpeg-core.wasm"]) files.set(`assets/ffmpeg/core/${name}`, readFileSync(join(dirname(fileURLToPath(import.meta.resolve("@ffmpeg/core"))), name)))
+    files.set("assets/ffmpeg/NOTICE.txt", Buffer.from("Genuine FFmpeg WebAssembly via @ffmpeg/core 0.12.10 (GPL-2.0-or-later). Source and build instructions: https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.12.10 and https://github.com/ffmpegwasm/ffmpeg.wasm/tree/main/packages/core. Wrapper: @ffmpeg/ffmpeg (MIT). No emulated converters.\n"))
+    files.set("assets/ffmpeg/COPYING.GPLv2", readFileSync(join(bb_dir, "LICENSE")))
     const worker = await bundle_script(root, "wasm_worker", files, mode)
     const wasm_bytes = readFileSync(join(bb_dir, "busybox.wasm"))
     const hash = sha256(wasm_bytes)

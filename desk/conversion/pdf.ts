@@ -1,5 +1,6 @@
 /** Page extraction keeps native PDF page content, without rasterizing text or vectors. */
 import type { Converter, Options } from "./graph.ts"
+import { pdf_route } from "../../shared/conversions.ts"
 type Library = typeof import("pdf-lib")
 let library: Promise<Library> | undefined
 export function load_pdf_tools(): Promise<Library> {
@@ -22,6 +23,19 @@ export function page_indices(value: string, count: number): number[] {
     }
     return result
 }
+export async function merge_pdfs(files: Blob[], signal: AbortSignal): Promise<Blob> {
+    const { PDFDocument } = await load_pdf_tools(), output = await PDFDocument.create()
+    let count = 0
+    for (const file of files) {
+        signal.throwIfAborted()
+        const source = await PDFDocument.load(await file.arrayBuffer())
+        count += source.getPageCount()
+        if (count > 10000) throw new Error("Merged PDF exceeds 10000 pages")
+        for (const page of await output.copyPages(source, source.getPageIndices())) output.addPage(page)
+    }
+    signal.throwIfAborted()
+    return new Blob([new Uint8Array(await output.save())], { type: "application/pdf" })
+}
 export async function transform_pdf(file: Blob, options: Options, signal: AbortSignal, tools?: Library): Promise<Blob> {
     signal.throwIfAborted()
     const { PDFDocument, degrees } = tools ?? await load_pdf_tools()
@@ -43,7 +57,7 @@ export async function transform_pdf(file: Blob, options: Options, signal: AbortS
     return new Blob([new Uint8Array(bytes)], { type: "application/pdf" })
 }
 export const pdf_converter: Converter = {
-    id: "pdf-pages", from: "application/pdf", to: "application/pdf", extension: "pdf",
+    ...pdf_route,
     fields: [{ key: "pdf_pages", label: "Pages in output order (blank = all; e.g. 3,1-2)", value: "" },
         { key: "pdf_rotation", label: "Rotation (clockwise degrees)", value: "0", type: "number", step: "90" },
         { key: "pdf_rotate_pages", label: "Source pages to rotate (blank = all)", value: "" }],

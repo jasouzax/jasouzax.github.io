@@ -27,7 +27,7 @@ test("selected-child conversion menu produces resized rotated images and exposes
     await page.screenshot({ path: ".cache/desk-browser-results/conversion-menu.png" })
     await page.locator("#head_menu > summary").click()
     await parent.locator("img").click()
-    await expect(tab).toBeHidden()
+    await expect(tab).toBeVisible()
     await expect(parent.locator("img")).toHaveJSProperty("naturalWidth", 20)
     await page.locator("#head_menu > summary").click()
     await page.locator('.desk_side_tabs_drop[data-path="desk:windows"] > summary').click()

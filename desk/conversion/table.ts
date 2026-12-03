@@ -1,5 +1,6 @@
 /** RFC-style delimited tables use JSON records as their shared intermediate format. */
 import type { Converter } from "./graph.ts"
+import { table_formats } from "../../shared/conversions.ts"
 export function parse_table(text: string, delimiter: string): Record<string, string>[] {
     const rows: string[][] = [], row: string[] = []
     let cell = "", quoted = false, closed = false
@@ -37,7 +38,7 @@ export function write_table(value: unknown, delimiter: string): string {
     }
     return [headers, ...value.map(row => headers.map(header => Object.hasOwn(row, header) ? row[header] : ""))].map(row => row.map(quote).join(delimiter)).join("\r\n") + "\r\n"
 }
-export const table_converters: Converter[] = [["text/csv", ",", "csv"], ["text/tab-separated-values", "\t", "tsv"]].flatMap(([mime, delimiter, extension]) => [
+export const table_converters: Converter[] = table_formats.flatMap(([mime, delimiter, extension]) => [
     { id: `${extension}-json`, from: mime, to: "application/json", extension: "json", run: async file => new Blob([JSON.stringify(parse_table(await file.text(), delimiter), null, 2)], { type: "application/json" }) },
     { id: `json-${extension}`, from: "application/json", to: mime, extension, run: async file => new Blob([write_table(JSON.parse(await file.text()), delimiter)], { type: mime }) },
 ])

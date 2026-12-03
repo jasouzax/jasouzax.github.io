@@ -1,4 +1,7 @@
 import { selected_compute } from "../menu/computes.ts"
+import { virtual_network, load_network } from "../menu/computes/network.ts"
+import { media_editor } from "./media/editor.ts"
+import { development_body } from "./development.ts"
 import { conversion_body } from "../conversion/body.ts"
 import { text_layout_body } from "./text.ts"
 import { sync_save, save_window } from "../action/save.ts"
@@ -83,7 +86,15 @@ function url_of(item: desk_window): string {
 
 // image, video and audio: the browser's own player over the file, which stays in this tab (a blob: address, nothing is uploaded)
 function media_body(item: desk_window): HTMLElement {
-    return media_window_body(item, url_of(item), renders.get(item)!.signal, () => fail_window(item, item.path || item.name, text("files_open_failed")))
+    return media_window_body(item, url_of(item), renders.get(item)!.signal, () => {
+        // Browser playback support is narrower than FFmpeg decoding support.
+        // An unavailable preview must never discard the converter's source bytes.
+        const preview = item.el.querySelector(".desk_wbox_body_media")
+        if (!preview || preview.querySelector("[data-preview-unavailable]")) return
+        const status = document.createElement("p"); status.setAttribute("role", "status"); status.dataset.previewUnavailable = ""
+        status.textContent = "Preview unavailable. The original file is still available for conversion."
+        preview.append(status)
+    })
 }
 
 // Process rendering is installed by desk_proc; plugin scripts choose when to use it.
@@ -201,6 +212,8 @@ export async function open_source(item: desk_window, uri: string): Promise<void>
         }
         const path = uri.replace(/^file:\/\//, "")
         const url = new URL(path, location.href)
+        load_network()
+        if (["http:", "https:"].includes(url.protocol) && url.origin !== location.origin && !virtual_network.internet(selected_compute())) throw new Error("Internet is disabled for this computer's router")
         if (!["https:", "http:", "blob:", "data:"].includes(url.protocol)) throw new Error("Unsupported URI")
         const response = await fetch(url)
         if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
@@ -256,6 +269,9 @@ function body_for(item: desk_window): void {
     release_url(item)
     const controller = new AbortController()
     renders.set(item, controller)
+    if (item.development && item.parent && item.mode === "view" && item.parent.file) {
+        set_body(item, development_body(item, controller.signal)); sync_save(item); return
+    }
     const converting = flow_kind_of(item) === "convert"
     if (converting) {
         const pending = conversion_body(item, controller.signal)
@@ -263,6 +279,9 @@ function body_for(item: desk_window): void {
         item.commit = async () => item.file
     }
     const is_folder = () => !item.error && item.mime === "inode/directory" && item.mode === "view"
+    if (item.file && item.mode === "edit" && /^(image|video|audio)\//.test(item.mime)) {
+        set_body(item, media_editor(item, media_body(item))); sync_save(item); return
+    }
     const fallback = (target: desk_window) => !target.error && target.mime === "inode/directory" && target.mode === "view"
         ? folder_body(target, controller.signal) : fallback_body(target)
     const show_fallback = () => {

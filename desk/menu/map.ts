@@ -48,16 +48,17 @@ function manual_graph(map: HTMLElement): Map_Graph {
 function auto_graph(page: HTMLElement): Map_Graph {
     const graph: Map_Graph = { nodes: [], edges: [] }
     const entries = page.dataset.path === "desk:windows" ? [] : [...page.querySelectorAll<HTMLElement>(".desk_side_item")]
-    const entry_id = (entry: HTMLElement) => `entry:${entry.dataset.path ?? entry.dataset.entryId ?? entries.indexOf(entry)}`
+    const entry_id = (entry: HTMLElement) => `entry:${entry.dataset.path ?? entry.dataset.computeId ?? entry.dataset.routerId ?? entry.dataset.entryId ?? entries.indexOf(entry)}`
     for (const entry of entries) {
         const head = entry.querySelector(":scope > details > summary, :scope > summary") ?? entry.querySelector(".desk_side_item_head")
         const link = head?.querySelector<HTMLAnchorElement>("a")
         const parent = entry.parentElement?.closest<HTMLElement>(".desk_side_item")
         const id = entry_id(entry)
         const parent_id = parent ? entry_id(parent) : undefined
-        graph.nodes.push({ id, name: head?.querySelector(".desk_side_item_name")?.textContent?.trim() || link?.textContent || id, link: link?.getAttribute("href") ?? (entry.dataset.path ? `file://${entry.dataset.path}` : undefined), parent: parent_id })
+        graph.nodes.push({ id, name: head?.querySelector(".desk_side_item_name")?.textContent?.trim() || link?.textContent || id, info: entry.querySelector(":scope > details > .desk_side_item_info")?.textContent || undefined, link: link?.getAttribute("href") ?? (entry.dataset.path ? `file://${entry.dataset.path}` : undefined), parent: parent_id })
         if (parent_id) graph.edges.push({ from: parent_id, to: id })
     }
+    if (page.dataset.path === "desk:computes") return graph
     for (const item of state.windows) {
         const id = `window:${item.id}`
         graph.nodes.push({ id, name: label_of(item), info: item.path || item.mime, link: id, icon: item.icon, active: item === state.focused, hidden: item.minimized || item.hidden, parent: item.parent ? `window:${item.parent.id}` : undefined })

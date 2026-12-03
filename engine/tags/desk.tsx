@@ -230,6 +230,9 @@ export function render_desk(ctx: render_ctx, desk: xml_node): html {
     // A desk with a Files side is a file-system desk: the runtime owns its windows (it creates, moves and closes them).
     const runtime = true
     const flags = {
+        "data-workflow": desk.attrs.workflow,
+        "data-environment": desk.attrs.environment,
+        "data-network": desk.attrs.network,
         "data-cwd": desk.attrs.cwd,
         "data-auto": is_true(desk.attrs.auto) ? "" : undefined,
         "data-fixed": is_true(desk.attrs.fixed) || scenes ? "" : undefined,

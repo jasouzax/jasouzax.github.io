@@ -11,7 +11,7 @@ export function init_conversion_menu(desk: HTMLElement): () => void {
     if (!side || !tabs) return () => {}
     const abort = new AbortController(), tab = document.createElement("li"), toggle = document.createElement("details")
     toggle.className = "desk_side_tabs_drop"; toggle.name = "desk_side_tab"; toggle.dataset.path = "desk:conversion"
-    const summary = document.createElement("summary"); summary.textContent = "Conversion"
+    const summary = document.createElement("summary"); summary.textContent = "Options"
     toggle.append(summary); tab.append(toggle); tabs.append(tab)
     const panel = document.createElement("div")
     panel.className = "desk_side_page desk_conversion_menu"; panel.dataset.path = "desk:conversion"; panel.hidden = true
@@ -19,45 +19,50 @@ export function init_conversion_menu(desk: HTMLElement): () => void {
     const options = document.createElement("div"), release_options = mount_options(panel, options)
     let selected: desk_window | null = null, key = ""
     const draw = () => {
-        const item = state.focused, child = item?.parent ? item : null
-        tab.hidden = !child
-        if (!child && toggle.open) { toggle.open = false; (tabs.querySelector("details") as HTMLDetailsElement | null)?.setAttribute("open", "") }
-        const next = JSON.stringify([child?.id, child?.parent?.mime, child?.mime, child?.conversion])
-        if (next === key && selected === child) return
-        key = next; selected = child; options.replaceChildren()
-        if (!child) return
-        const heading = document.createElement("h3"); heading.textContent = `window:${child.parent!.id} → window:${child.id}`
+        const item = state.focused, child = item?.parent && !item.picks.own ? item : null
+        const source = child?.parent || item
+        tab.hidden = !item
+        const next = JSON.stringify([item?.id, source?.mime, child?.mime, item?.conversion])
+        if (next === key && selected === item) return
+        key = next; selected = item; options.replaceChildren()
+        if (!item || !source) return
+        const heading = document.createElement("h3"); heading.textContent = child ? `window:${source.id} → window:${child.id}` : `window:${item.id} · ${item.mime || "Drop or upload a file"}`
         const form = document.createElement("form"), label = document.createElement("label"), select = document.createElement("select")
         label.textContent = "Output MIME "; select.name = "mime"; select.setAttribute("aria-label", "Output MIME")
-        const targets = [...new Set(converters.map(edge => edge.to))].filter(mime => route(converters, child.parent!.mime, mime))
-        if (child.mime && !targets.includes(child.mime)) targets.unshift(child.mime)
+        const targets = [...new Set(converters.map(edge => edge.to))].filter(mime => route(converters, source.mime, mime))
+        const output_mime = child?.mime || item.mime
+        if (output_mime && !targets.includes(output_mime)) targets.unshift(output_mime)
         const blank = document.createElement("option"); blank.value = ""; blank.textContent = "Choose a format"; select.append(blank)
         for (const mime of targets) { const option = document.createElement("option"); option.value = option.textContent = mime; select.append(option) }
-        select.value = child.mime; label.append(select); form.append(label)
-        const path = route(converters, child.parent!.mime, child.mime), info = document.createElement("p")
+        select.value = output_mime; label.append(select); form.append(label)
+        const path = route(converters, source.mime, output_mime), info = document.createElement("p")
         info.dataset.conversionRoute = ""
-        info.textContent = !child.mime ? "Choose an output format." : path ? [child.parent!.mime, ...path.map(edge => edge.to)].join(" → ") : "No conversion route available."
+        info.textContent = !output_mime ? "Choose an output format." : path ? [source.mime, ...path.map(edge => edge.to)].join(" → ") : "No conversion route available."
         const fields = new Map(path?.flatMap(edge => edge.fields ?? []).map(field => [field.key, field]) ?? [])
         for (const field of fields.values()) {
             const label = document.createElement("label"), input = document.createElement("input")
             label.textContent = field.label + " "; input.name = field.key; input.type = field.type ?? "text"
-            input.value = child.conversion?.[field.key] ?? field.value
+            input.value = item.conversion?.[field.key] ?? field.value
             for (const attr of ["min", "max", "step"] as const) if (field[attr]) input.setAttribute(attr, field[attr])
             label.append(input); form.append(label, document.createElement("br"))
         }
-        const apply = document.createElement("button"); apply.type = "submit"; apply.textContent = "Apply conversion"; apply.disabled = !child.mime || !path
+        const apply = document.createElement("button"); apply.type = "submit"; apply.textContent = "Apply conversion"; apply.disabled = !output_mime || !path
         select.addEventListener("change", () => {
-            child.picks.own = false
-            set_mime(child, select.value)
+            const target = child || new_window(undefined, item)
+            if (!target) return
+            target.mode = "view"; target.picks.own = false
+            set_mime(target, select.value); focus_window(target)
         })
         form.addEventListener("submit", event => {
             event.preventDefault()
-            child.conversion = { ...Object.fromEntries([...new FormData(form)].filter(([key]) => key !== "mime").map(([key, value]) => [key, String(value)])), _run: crypto.randomUUID() }
-            child.picks.own = false; child.picks.mime = true
-            set_mime(child, child.mime)
+            const target = child || new_window(undefined, item)
+            if (!target) return
+            target.conversion = { ...Object.fromEntries([...new FormData(form)].filter(([key]) => key !== "mime").map(([key, value]) => [key, String(value)])), _run: crypto.randomUUID() }
+            target.mode ||= "view"; target.picks.own = false; target.picks.mime = true
+            set_mime(target, select.value); focus_window(target)
         })
         form.append(apply); options.append(heading, info, form)
-        if (child.parent!.mime === "application/pdf" && !desk.hasAttribute("data-fixed")) {
+        if (child && source.mime === "application/pdf" && !desk.hasAttribute("data-fixed")) {
             const split = document.createElement("button"), status = document.createElement("p")
             split.type = "button"; split.textContent = "Split into individual pages"; status.setAttribute("role", "status")
             split.addEventListener("click", async () => {

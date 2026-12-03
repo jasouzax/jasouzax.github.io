@@ -82,7 +82,7 @@ test("Files options remain visible and Computes switch independent roots with a 
     await expect(files.locator(".desk_option_caption")).toHaveText(["Clip", "New", "Disk", /\s*/])
     await page.locator('.desk_side_tabs_drop[data-path="desk:computes"] > summary').click()
     await expect(page.locator(".desk_side_mode")).toBeVisible()
-    await expect(page.locator(".desk_side_mode")).toBeDisabled()
+    await expect(page.locator(".desk_side_mode")).toBeEnabled()
     const options = page.locator('[data-options-for="desk:computes"]')
     await expect(options.getByRole("button", { name: "Delete", exact: true })).toBeDisabled()
     page.once("dialog", dialog => dialog.accept("Lab"))

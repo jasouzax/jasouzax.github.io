@@ -101,7 +101,7 @@ export async function run_program(start: worker_start, send: (value: unknown) =>
     function read_vfs_file(path: string): string | null {
         try {
             const info = call("stat", { path })
-            if (!info || info.kind !== "file") return null
+            if (!info || (info.mode & 0o170000) !== 0o100000) return null
             const handle = call("open", { path, flags: 0 })
             const bytes: number[] = call("read", { handle, length: info.size })
             call("close", { handle })
