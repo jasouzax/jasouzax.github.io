@@ -60,6 +60,7 @@ export function resolve_invocation(args: string[]): Invocation {
     return invocation
 }
 export async function run_cli(args: string[]): Promise<void> {
+    if (args[0] === "native-host") { await (await import("./native_host.ts")).native_host_command(args.slice(1)); return }
     const invocation = resolve_invocation(args)
     const graph = process_graph(invocation)
     if (invocation.options.plan) {

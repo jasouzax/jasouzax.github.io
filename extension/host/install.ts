@@ -52,10 +52,12 @@ function check_node(): void {
     if (major < 22 || (major === 22 && minor < 18)) throw new Error(`Node 22.18 or newer is required (this is ${process.versions.node})`)
 }
 
-function main(): void {
-    const options = parse_options(process.argv.slice(2))
-    const host_dir = dirname(fileURLToPath(import.meta.url))
-    const extension_dir = dirname(host_dir)
+export function shell_quote(value: string): string { return "'" + value.replaceAll("'", "'\"'\"'") + "'" }
+
+export function install_host(argv: string[], context: { extension_dir?: string, command?: string[] } = {}): void {
+    const options = parse_options(argv)
+    const extension_dir = context.extension_dir ? resolve(context.extension_dir) : dirname(dirname(fileURLToPath(import.meta.url)))
+    const host_dir = join(extension_dir, "host")
     const launcher = join(host_dir, "jazu-host")
     const id = extension_id(JSON.parse(readFileSync(join(extension_dir, "manifest.json"), "utf8")).key)
     // Chrome looks in the user-data-dir it runs with first, so a kiosk profile needs its own copy; the stock browsers are covered too
@@ -71,7 +73,9 @@ function main(): void {
     check_node()
     if (options.origin) writeFileSync(join(extension_dir, "allowed_origins.json"), JSON.stringify([check_origin(options.origin)]) + "\n")
     // Chrome starts the host with a minimal PATH, so the launcher pins the node that ran this installer (nvm and friends included)
-    writeFileSync(launcher, `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} --disable-warning=ExperimentalWarning ${JSON.stringify(join(host_dir, "host.ts"))} "$@"\n`)
+    const command = context.command ?? [process.execPath, "--disable-warning=ExperimentalWarning", join(host_dir, "host.ts")]
+    if (!command.length || command.some(value => !value || value.includes("\0"))) throw Error("Invalid native host launcher command")
+    writeFileSync(launcher, `#!/bin/sh\nexec env ELECTRON_RUN_AS_NODE=1 ${command.map(shell_quote).join(" ")} "$@"\n`)
     chmodSync(launcher, 0o755)
     const manifest = JSON.stringify(native_manifest(launcher, id), null, 4) + "\n"
     let written = 0
@@ -92,7 +96,7 @@ function main(): void {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     try {
-        main()
+        install_host(process.argv.slice(2))
     } catch (error) {
         console.error(`install failed: ${(error as Error).message}`)
         process.exit(1)
