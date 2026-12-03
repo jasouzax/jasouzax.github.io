@@ -265,6 +265,13 @@ export function arrange(): void {
     if (!desk) return
     fix_focus()
     sync_rows()
+    const tabs = document.getElementById("head_tabs")
+    const ordered = tabs ? [...tabs.querySelectorAll<HTMLAnchorElement>(":scope > a[data-desk-tab]")] : []
+    if (tabs && state.windows.some((item, index) => ordered[index] !== item.tab)) {
+        const focused = document.activeElement instanceof HTMLElement && tabs.contains(document.activeElement) ? document.activeElement : null
+        tabs.append(...state.windows.map(item => item.tab))
+        focused?.focus({ preventScroll: true })
+    }
     for (const gap of desk.querySelectorAll(".desk_gap")) gap.remove()
     const shown = shown_windows()
     const flat = portrait.matches
