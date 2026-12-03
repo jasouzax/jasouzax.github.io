@@ -66,7 +66,7 @@ export async function convert_media(file: Blob, extension: string, mime: string,
     engine.on("log", ({ message }) => { diagnostic = (diagnostic + "\n" + message).slice(-2000) })
     signal.addEventListener("abort", stop, { once: true })
     try {
-        await engine.load({ coreURL: "/assets/ffmpeg/core/ffmpeg-core.js", wasmURL: "/assets/ffmpeg/core/ffmpeg-core.wasm", classWorkerURL: "/assets/ffmpeg/wrapper/worker.js" })
+        await engine.load({ coreURL: "/assets/ffmpeg/core/ffmpeg-core.js", wasmURL: "/assets/wasm/ffmpeg-core.wasm", classWorkerURL: "/assets/ffmpeg/wrapper/worker.js" })
         signal.throwIfAborted()
         await engine.writeFile("input", new Uint8Array(await file.arrayBuffer()))
         const code = await engine.exec(args, 120000)
