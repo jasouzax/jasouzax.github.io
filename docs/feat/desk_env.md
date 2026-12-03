@@ -19,8 +19,10 @@
 - [x] Page ↔ content script ↔ service worker ↔ host chain with origin allow-list, exercised in a simulated browser against the real host (`tests/desk/host/host.test.ts`)
 - [x] `host:` terminal windows; "Open terminal" prefers the device shell when the bridge answers; WASM shell unchanged otherwise
 - [x] Threat model written down ([extension/README.md](../../extension/README.md#threat-model))
-- [ ] Verify the extension, native messaging and `/desk` in a real Chromium (not possible in the development sandbox: no browser)
-- [ ] Verify `extension/xinitrc.example` on the target machine (`xinit`/`startx`, kiosk flags)
+- [?] Owner acceptance of the extension, native messaging and `/desk` in the target Chromium/display session.
+- [?] Kiosk launcher uses the current static CLI, an explicit IPv4 loopback listener, child-owned exact readiness, a dedicated profile and bounded startup; browser/server exits clean up the owned pair. Real `xinit`/display acceptance remains with the owner.
 - [ ] Reattach to a shell after a page reload (shells currently end with the page)
 - [ ] Optional per-session confirmation prompt before the first device shell opens
+
+The native-host CLI and launcher have nine passing focused checks: framed stdout and origin rejection, isolated profile install/uninstall, shell-argument quoting, normal exit, startup failure, wrong readiness port, server death and browser failure. A one-shot ARM64 staging-container proof used the real static CLI and a synthetic public site; its browser stub received HTTP 200 with the expected content, and the owned listener was closed afterward. No display, real browser profile or personal files were used. Setup and environment variables are in the [extension guide](../../extension/README.md#setup-on-the-machine).
 

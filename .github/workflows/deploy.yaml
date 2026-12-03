@@ -31,8 +31,8 @@ jobs:
       - run: npm run types
       - run: npm run test:engine
       - run: npm run test:content
-      - name: Verify pipeline transport and component boundaries
-        run: node --import tsx --test tests/cloud/api/pipeline.test.ts tests/src/server/pipeline/dispatch.test.ts tests/src/tools/pipeline.test.ts tests/src/tools/program_artifacts.test.ts tests/layout.test.ts
+      - name: Verify pipeline, launcher and component boundaries
+        run: node --import tsx --test tests/cloud/api/pipeline.test.ts tests/src/server/pipeline/dispatch.test.ts tests/src/tools/pipeline.test.ts tests/src/tools/program_artifacts.test.ts tests/src/cli/native_host.test.ts tests/extension/xinitrc.test.ts tests/layout.test.ts
 
   deploy:
     needs: validate
