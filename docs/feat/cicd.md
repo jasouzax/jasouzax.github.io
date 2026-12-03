@@ -30,4 +30,6 @@ node --import tsx --test tests/cloud/api/pipeline.test.ts tests/src/server/pipel
 
 Tests include real signed HTTP and Git synchronization on temporary repositories, replay/time/body/branch checks, private-source rejection, credential stripping, failed-run handling, bounded waits and superseded commits. Infrastructure tests preserve existing dispatch secrets without requiring local copies.
 
+The public artifact bootstrap was verified from a clean worktree with no compiled program outputs: the published 301-file archive matched its pinned checksum, restored successfully, and passed all 77 Engine and 26 content tests. Hosted Ubuntu validation also passed restore, types, Engine/content suites and transport/boundary checks. Artifact regressions cover corrupted/oversized downloads, unsafe or duplicate archive members, missing end markers, stale recipes, declared WASM integrity, and both live and dangling destination links before any download or external write.
+
 References: [GitHub deployment environments](https://docs.github.com/en/actions/concepts/workflows-and-actions/deployment-environments), [environment secrets](https://docs.github.com/en/rest/actions/secrets), and [branch restrictions](https://docs.github.com/en/rest/deployments/branch-policies).

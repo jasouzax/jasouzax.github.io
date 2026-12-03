@@ -17,7 +17,7 @@ export function recipe_digest(root: string): string {
     // Git blob IDs give the same result on Windows and Linux despite checkout line endings.
     const records = execFileSync("git", ["ls-files", "--stage", "-z", "--", "desk/program", "build"], { cwd: root, encoding: "utf8", windowsHide: true }).split("\0").filter(Boolean)
         .filter(line => { const p = line.split("\t")[1]; return p !== manifest_path && (p.startsWith("desk/program/") || /^build\/[^/]+\/custom\//.test(p)) })
-    if (!records.length || records.some(line => !/^100644 [a-f0-9]{40,64} 0\t/.test(line))) throw Error("Program recipes must be committed regular files")
+    if (!records.length || records.some(line => !/^100(?:644|755) [a-f0-9]{40,64} 0\t/.test(line))) throw Error("Program recipes must be committed regular files")
     const names = records.map(line => line.split("\t")[1])
     if (execFileSync("git", ["diff", "--name-only", "--", ...names], { cwd: root, encoding: "utf8", windowsHide: true }).trim()) throw Error("Commit program recipe changes before packing or restoring")
     return digest(records.sort().join("\0"))
@@ -62,7 +62,7 @@ function safe_path(root: string, path: string): string {
     if (lstatSync(target).isSymbolicLink()) throw Error("Program root must be a real directory")
     for (const part of path.split("/")) {
         target = join(target, part)
-        if (existsSync(target) && lstatSync(target).isSymbolicLink()) throw Error("Program artifact paths cannot contain links")
+        if (lstatSync(target, { throwIfNoEntry: false })?.isSymbolicLink()) throw Error("Program artifact paths cannot contain links")
     }
     if (!target.startsWith(resolve(root) + sep)) throw Error("Program artifact escaped the checkout")
     return target

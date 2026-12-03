@@ -73,6 +73,8 @@ test("a destination directory link is rejected before download or external write
         symlinkSync(outside, join(f.root, "build/demo"), process.platform === "win32" ? "junction" : "dir")
         await assert.rejects(restore_programs(f.root, (async () => { throw Error("must not download") }) as typeof fetch), /cannot contain links/)
         assert(!existsSync(join(outside, "demo.wasm")))
+        rmSync(outside, { recursive: true })
+        await assert.rejects(restore_programs(f.root, (async () => { throw Error("must not download") }) as typeof fetch), /cannot contain links/)
     } finally { f.cleanup(); rmSync(outside, { recursive: true, force: true }) }
 })
 test("manifests require the exact program inventory, declared WASM checksum and committed recipes", () => {
