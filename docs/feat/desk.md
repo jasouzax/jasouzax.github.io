@@ -111,7 +111,7 @@ Head controls:
 
 - **Save** writes the window's data to the virtual filesystem (3.7), at its own path if writable, otherwise at a path the visitor picks (default in `/home/user`). Saving a file from `/tmp` into `/home/user` is how an upload becomes persistent.
 - **Split** creates an empty child tied to the parent, with its source, MIME and mode unset. What the pair does is decided by a **plugin**, from the mimes, paths, types and modes of both windows: for example a converter (child given a mime), a comparator (child given its own resource), or a mirror (child given a mode, such as a text editor beside its live preview). Even a mirror is a plugin, because updating one window must update the other live.
-- **Drag** moves the window: choose left, right, top or bottom of another window, or drag the head.
+- **Move** opens a direction menu on a click and drags from its move handle. Landscape offers left/right/top/bottom docking and center swaps. Portrait offers left/right tab movement; dragging the handle onto either half of a header tab inserts the window before/after it, including minimized tabs, without reviving a minimized peer. The moved window keeps focus. Fixed desks stay locked. Touch cancellation, Escape, navigation and rotation cancel pending movement without committing it.
 
 Window ids: `window:N` is 1-based in document order. Processes are addressed by `pid://name` or `pid:N` (3.5.5).
 
@@ -141,7 +141,9 @@ A map is **automatic** or **manual**:
 
 ### 3.5.1 Layout
 
-State is a binary tree of splits (horizontal or vertical, with a ratio) and leaves (windows). Separators are focusable `role="separator"` elements; arrow keys change the ratio by 2% (10% with Shift), minimum pane 12%. Moving a window removes its leaf and inserts a split around the target: the pointer's position within the outer 25% of a tile picks the edge, otherwise the windows swap. A flow child is inserted to the right (landscape) or as a new tab (portrait). Portrait ignores the tree: windows are tabs. The menu is outside the tree.
+State is a grid of window rows plus row/column weights; changing its shape resets incompatible weights. Separators are focusable `role="separator"` elements and support pointer and keyboard resizing with bounded track sizes. Moving a window removes it from its row and inserts it beside the target or in an adjacent row: the pointer's position within the outer 25% of a tile picks the edge, otherwise the windows swap. A flow child is inserted to the right (landscape) or as a new tab (portrait). Portrait shows the focused window; header tabs follow window order. Reordering tabs keeps the landscape grid's shape, and returning to landscape restores that grid. The menu occupies its own full-height track.
+
+Ten targeted Chrome checks cover portrait direction controls and real touch drags, minimized peers, touch/rotation cancellation, fixed desks, landscape mouse docking/swaps and Escape, full-height sidebars, portrait menus and native-window overlays. A drag's release-click blocker expires in the same event cycle so a touch gesture that produces no click cannot swallow the visitor's next action. Shared gesture CSS applies to every skin; ordinary clicks still open the direction menu.
 
 ### 3.5.2 Window manager
 

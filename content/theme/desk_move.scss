@@ -1,0 +1,4 @@
+/* Gesture behavior is shared by every skin, including touch devices. */
+.desk_wbox_head_drop > summary { touch-action: none; user-select: none; }
+.desk_dock_preview { pointer-events: none; }
+html.desk_dragging { user-select: none; }
