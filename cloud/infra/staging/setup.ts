@@ -26,6 +26,7 @@ export function staging_environment(source: NodeJS.ProcessEnv, bundle: string): 
         work_owner_email: ["WORK_OWNER_EMAIL"],
         work_fallback_key: ["WORK_FALLBACK_KEY"],
         auth_jwt_secret: ["AUTH_JWT_SECRET"],
+        pipeline_secret: ["PIPELINE_SECRET"],
         vapid_public_key: ["VAPID_PUBLIC_KEY"], vapid_private_key: ["VAPID_PRIVATE_KEY"], vapid_subject: ["VAPID_SUBJECT"],
         google_client_id: ["GOOGLE_CLIENT_ID"], google_client_secret: ["GOOGLE_CLIENT_SECRET"], google_admin_sub: ["GOOGLE_ADMIN_SUB"], owner_claim_hash: ["OWNER_CLAIM_HASH"],
     }
