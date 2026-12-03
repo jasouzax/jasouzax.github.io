@@ -1,5 +1,6 @@
 import { Node_Network } from "./network.ts"
 import { register_compute } from "../menu/computes.ts"
+import { Server_Computes } from "./owner/computes.ts"
 /*
  * The /server desk for the signed-in owner: the Pi's real file system replaces the desk's root while the agent is online.
  *
@@ -29,6 +30,7 @@ let network: Node_Network | null = null
 const page_tab = crypto.randomUUID().replaceAll("-", "")
 export function owner_network(): Node_Network | null { return network }
 let restore: (() => void) | null = null
+let server_computes: Server_Computes | null = null
 let starting = false
 let release_sessions: (() => void) | null = null
 const listeners = new Set<(link: Server_Link | null) => void>()
@@ -45,7 +47,9 @@ function announce(): void { for (const listener of [...listeners]) listener(link
 async function on_link_state(current: Server_Link): Promise<void> {
     if (current !== link || !current.connected || !current.online) return
     if (!restore) {
-        restore = register_compute("personal-server", "Personal Server", network?.root(remote_directory(current, "/") as dir_handle) ?? remote_directory(current, "/") as dir_handle)
+        server_computes?.legacy(network?.root(remote_directory(current, "/") as dir_handle) ?? remote_directory(current, "/") as dir_handle)
+        const registered = server_computes
+        restore = () => registered?.close()
         if (current !== link) { await restore?.(); restore = null; return }
         current.send({ t: "fastfetch" })
         current.send({ t: "auto_state" })
@@ -65,13 +69,21 @@ async function start_owner(): Promise<void> {
         await filesystem_initialized()
         const url = new URL(default_socket_url()); url.searchParams.set("tab", page_tab)
         network = new Node_Network({ url: url.href })
+        const active_network = network
+        server_computes = new Server_Computes(register_compute, id => active_network.root(remote_directory({ fs: async (request, timeout) => (await active_network.connect(id)).fs(request, timeout) }, "/") as dir_handle))
         const current = new Server_Link({ url: url.href })
         link = current
         release_sessions = mount_sessions(current, owner_windows)
         server.live_refresh = () => { current.send({ t: "fastfetch" }) }
+        let server_revision = 0
         current.on("servers", () => {
             const active = network
-            void active?.update(current.servers).then(async () => { if (active !== network) return; const root = fs_root(); if (root && remote_root_active()) { await load_children(root); redraw() } }).catch(() => {})
+            const revision = ++server_revision, nodes = current.servers.map(node => ({ ...node }))
+            void active?.update(nodes).catch(() => {}).then(async () => {
+                if (active !== network || current !== link || revision !== server_revision) return
+                server_computes?.update(nodes)
+                const root = fs_root(); if (root && remote_root_active()) { await load_children(root); redraw() }
+            }).catch(() => {})
         })
         current.on("fastfetch", message => note_snapshot(String(message.text ?? ""), Number(message.taken_at) || Date.now()))
         for (const type of ["windows", "window_added", "window_updated", "window_removed"]) current.on(type, message => owner_windows.apply(message))
@@ -91,7 +103,9 @@ export async function stop_owner(): Promise<void> {
     owner_windows.clear()
     const undo = restore
     restore = null
+    const registered = server_computes; server_computes = null
     await undo?.()
+    registered?.close()
     if (current) announce()
 }
 

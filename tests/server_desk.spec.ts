@@ -4,6 +4,7 @@ import type { Window_Info } from "../shared/protocol/wire.ts"
 
 async function owner(page: Page, stale_plugins = false, multiple_nodes = false) {
     const messages: any[] = []
+    const sockets: WebSocketRoute[] = []
     let socket: WebSocketRoute
     let script_present = true, script_running = true
     const windows: Window_Info[] = [
@@ -37,6 +38,7 @@ async function owner(page: Page, stale_plugins = false, multiple_nodes = false) 
     await page.route("**/api/_/server", route => route.fulfill({ json: { online: true, owner: true, stale: false, snapshot: { text: "Test Pi", taken_at: Date.now() } } }))
     await page.routeWebSocket("**/api/_/server/ws*", route => {
         socket = route
+        sockets.push(route)
         const send = (message: object) => route.send(JSON.stringify(message))
         const node = new URL(route.url()).searchParams.get("node") || "personal"
         route.send(JSON.stringify({ t: "welcome", peer: "test", node, online: true }))
@@ -96,18 +98,38 @@ async function owner(page: Page, stale_plugins = false, multiple_nodes = false) 
     await expect.poll(() => messages.some(message => message.t === "auto_state")).toBe(true)
     await page.locator("#head_menu > summary").click()
     await page.locator('.desk_side_tabs_drop[data-path="desk:computes"] > summary').click()
-    await expect(page.locator('[data-compute-id="personal-server"]')).toHaveCount(1)
-    await page.locator('[data-compute-id="personal-server"] > details > summary').click()
-    await expect(page.locator(".desk")).toHaveAttribute("data-compute", "personal-server")
+    const compute_id = multiple_nodes ? "server-personal" : "personal-server"
+    await expect(page.locator(`[data-compute-id="${compute_id}"]`)).toHaveCount(1)
+    await page.locator(`[data-compute-id="${compute_id}"] > details > summary`).click()
+    await expect(page.locator(".desk")).toHaveAttribute("data-compute", compute_id)
     await page.locator('.desk_side_tabs_drop[data-path="file:///"] > summary').click()
     await page.locator("#head_menu > summary").click()
-    return { messages, update, send, windows, frame }
+    return { messages, update, send, windows, frame, broadcast: (message: object) => { for (const route of sockets) try { route.send(JSON.stringify(message)) } catch {} } }
 }
 async function sessions(page: Page) {
     await page.locator("#head_menu > summary").click()
     await page.locator('.desk_side_tabs_drop[data-path="server:sessions"] > summary').click()
     return page.locator('.desk_side_page[data-path="server:sessions"]')
 }
+
+test("Computes exposes independent server roots and keeps them pinned while Sessions changes nodes", async ({ page }) => {
+    const api = await owner(page, false, true)
+    await sessions(page)
+    await page.getByRole("combobox", { name: "Server", exact: true }).selectOption("office")
+    await page.locator('.desk_side_tabs_drop[data-path="desk:computes"] > summary').click()
+    await expect(page.locator('[data-compute-id="personal-server"]')).toHaveCount(0)
+    for (const id of ["office", "personal"]) {
+        const entry = page.locator(`[data-compute-id="server-${id}"]`)
+        await expect(entry.locator("h3")).toHaveText(id)
+        await entry.locator("details > summary").click()
+        await expect(page.locator(".desk")).toHaveAttribute("data-compute", `server-${id}`)
+        await expect.poll(() => api.messages.some(message => message.t === "fs" && message.op === "list" && message.path === "/" && message.node === id)).toBe(true)
+    }
+    api.broadcast({ t: "servers", selected: "office", servers: [{ id: "office", roles: ["api", "browser"], online: true }] })
+    await expect(page.locator('[data-compute-id="server-personal"]')).toHaveCount(0)
+    await expect(page.locator('[data-compute-id="server-office"]')).toHaveCount(1)
+    await expect(page.locator(".desk")).toHaveAttribute("data-compute", "vfs")
+})
 
 test("owner Sessions manages API versions and retains edits through automation updates and failed commands", async ({ page }) => {
     const calls: { path: string, body: any }[] = []
