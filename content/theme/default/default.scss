@@ -8495,6 +8495,9 @@ body:has(#motion_pause:checked) {
 
 @include preferences.preferences;
 
+.desk_wbox_head { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); border-bottom: 1px solid var(--accent); }
+.desk_wbox.is_focus > .desk_wbox_head { background: color-mix(in srgb, var(--accent) 32%, var(--panel)); }
+
 .desk_wbox:fullscreen { display: flex; flex-direction: column; background: var(--panel); padding: 0; }
 .desk_wbox:fullscreen > :not(.desk_wbox_head) { flex: 1 1 auto; min-height: 0; }
 .desk_wbox_head_audio[aria-pressed=false] { opacity: .5; }

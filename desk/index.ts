@@ -343,6 +343,18 @@ export function arrange(): void {
         gap.dataset.index = String(boundary)
         gap.style.gridArea = `${2 + 2 * boundary} / 3 / ${3 + 2 * boundary} / ${2 * cols + 2}`
         desk.append(gap)
+        for (let column = -1; column < cols - 1; column++) {
+            if (column >= 0 && layout[boundary].length < column + 2 && layout[boundary + 1].length < column + 2) continue
+            const corner = make_gap(true, text("resize_windows"))
+            corner.classList.add("desk_gap_corner")
+            corner.dataset.axis = column < 0 ? "menu" : "col"
+            corner.dataset.index = String(column)
+            corner.dataset.rowIndex = String(boundary)
+            corner.setAttribute("aria-label", column < 0 ? "Resize menu and windows" : "Resize adjacent windows")
+            const track = column < 0 ? 2 : 4 + 2 * column
+            corner.style.gridArea = `${2 + 2 * boundary} / ${track} / ${3 + 2 * boundary} / ${track + 1}`
+            desk.append(corner)
+        }
     }
 }
 
@@ -731,7 +743,7 @@ function resize_tracks(vertical: boolean, boundary: number, delta: number, start
     const desk = state.desk
     if (!desk || desk.hasAttribute("data-fixed")) return
     const weights = vertical ? col_weights : row_weights
-    const sizes = (getComputedStyle(desk)[vertical ? "gridTemplateColumns" : "gridTemplateRows"]).split(" ").map(parseFloat)
+    const sizes = start || (getComputedStyle(desk)[vertical ? "gridTemplateColumns" : "gridTemplateRows"]).split(" ").map(parseFloat)
     // window tracks: columns are at 2, 4, ... (after the side and the edge), rows at 0, 2, ...
     const first = (vertical ? 2 : 0) + 2 * boundary
     const a = start ? start[0] : sizes[first]
@@ -759,20 +771,37 @@ function start_resize(event: PointerEvent): void {
     const first = (vertical ? 2 : 0) + 2 * boundary
     const start = [sizes[first], sizes[first + 2]]
     const origin = vertical ? event.clientX : event.clientY
+    const row_index = gap.dataset.rowIndex === undefined ? null : Number(gap.dataset.rowIndex)
+    const row_sizes = getComputedStyle(state.desk).gridTemplateRows.split(" ").map(parseFloat)
+    const row_start = row_index === null ? null : [row_sizes[2 * row_index], row_sizes[2 * row_index + 2]]
+    const root = document.documentElement, abort = new AbortController(), signal = abort.signal
+    let pending: PointerEvent | null = null, frame = 0
     gap.classList.add("is_drag")
-    gap.setPointerCapture(event.pointerId)
+    root.setPointerCapture(event.pointerId)
     document.documentElement.classList.add(vertical ? "desk_resizing_col" : "desk_resizing_row")
-    const move = (at: PointerEvent): void => menu ? resize_menu(menu_width + at.clientX - origin) : resize_tracks(vertical, boundary, (vertical ? at.clientX : at.clientY) - origin, start)
-    const end = (): void => {
-        gap.removeEventListener("pointermove", move)
-        gap.removeEventListener("pointerup", end)
-        gap.removeEventListener("pointercancel", end)
-        gap.classList.remove("is_drag")
-        document.documentElement.classList.remove("desk_resizing_col", "desk_resizing_row")
+    if (row_index !== null) root.classList.add("desk_resizing_corner")
+    const apply = (): void => {
+        frame = 0
+        const at = pending; pending = null
+        if (!at) return
+        if (menu) resize_menu(menu_width + at.clientX - origin)
+        else resize_tracks(vertical, boundary, (vertical ? at.clientX : at.clientY) - origin, start)
+        if (row_index !== null) resize_tracks(false, row_index, at.clientY - event.clientY, row_start)
     }
-    gap.addEventListener("pointermove", move)
-    gap.addEventListener("pointerup", end)
-    gap.addEventListener("pointercancel", end)
+    const move = (at: PointerEvent): void => { if (at.pointerId === event.pointerId) { pending = at; if (!frame) frame = requestAnimationFrame(apply) } }
+    const end = (): void => {
+        if (frame) cancelAnimationFrame(frame)
+        apply()
+        abort.abort()
+        if (root.hasPointerCapture(event.pointerId)) root.releasePointerCapture(event.pointerId)
+        gap.classList.remove("is_drag")
+        root.classList.remove("desk_resizing_col", "desk_resizing_row", "desk_resizing_corner")
+    }
+    window.addEventListener("pointermove", move, { signal, capture: true })
+    window.addEventListener("pointerup", end, { signal, capture: true })
+    window.addEventListener("pointercancel", end, { signal, capture: true })
+    root.addEventListener("lostpointercapture", end, { signal })
+    window.addEventListener("blur", end, { signal })
 }
 
 function key_resize(event: KeyboardEvent): void {
@@ -781,6 +810,7 @@ function key_resize(event: KeyboardEvent): void {
     const menu = gap.dataset.axis === "menu"
     const vertical = menu || gap.dataset.axis === "col"
     const step = event.shiftKey ? 80 : 20
+    if (gap.dataset.rowIndex !== undefined && ["ArrowUp", "ArrowDown"].includes(event.key)) { event.preventDefault(); resize_tracks(false, Number(gap.dataset.rowIndex), event.key === "ArrowUp" ? -step : step); return }
     const keys: Record<string, number> = vertical ? { ArrowLeft: -step, ArrowRight: step } : { ArrowUp: -step, ArrowDown: step }
     if (!(event.key in keys)) return
     event.preventDefault()

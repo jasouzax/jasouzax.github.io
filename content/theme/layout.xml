@@ -43,7 +43,7 @@
             .desk_gap[data-axis="menu"] { visibility: hidden; }
             body:has(#head_menu[open]) .desk_gap[data-axis="menu"] { visibility: visible; }
         }
-        .desk_computes_menu .desk_side_item_body > .desk_side_item_info { position: static; height: auto; margin: 0; padding: 0; border: 0; white-space: normal; }
+        .desk_computes_menu .desk_side_item_body > .desk_side_item_info { position: static; height: auto; margin: 0; padding: 0; border: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .desk_computes_menu .desk_side_item_body form { display: flex; flex-wrap: wrap; gap: .5em; padding-block: .5em; }
         .desk_computes_menu .desk_side_item_body label { display: flex; align-items: center; justify-content: space-between; gap: .5em; width: 100%; min-width: 0; }
         .desk_computes_menu .desk_side_item_body input:not([type="checkbox"]), .desk_computes_menu .desk_side_item_body select { min-width: 0; max-width: 100%; flex: 1; }

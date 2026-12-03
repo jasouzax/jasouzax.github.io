@@ -86,7 +86,7 @@ export function mount_sessions(link: Server_Link, windows: Window_Store): () => 
     for (const tab of tabs) tab.addEventListener("toggle", sync_tabs)
     const open = async (uri: string) => {
         if (uri.startsWith("file://")) await select_compute("personal-server")
-        const item = state.windows.find(item => item.path === uri) ?? new_window()
+        const item = state.windows.find(item => item.path === uri) ?? state.focused ?? new_window()
         if (!item) return
         if (item.path !== uri) await open_source(item, uri)
         if (!state.windows.includes(item)) return

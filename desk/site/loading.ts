@@ -159,6 +159,13 @@ export function capture_skeleton(): void {
         if (getComputedStyle(element).display === "contents") return Array.from(element.children).flatMap(visible_rects)
         return Array.from(element.getClientRects()).filter(rect => rect.width > 0 && rect.height > 0)
     }
+    for (const side of document.querySelectorAll<HTMLElement>(".desk_side")) {
+        covered.add(side)
+        const bounds = side.getBoundingClientRect(), head = side.querySelector(".desk_side_head")?.getBoundingClientRect()
+        if (!head || bounds.width < 1 || bounds.height < 1) continue
+        add_box(new DOMRect(bounds.left, bounds.top, bounds.width, head.bottom - bounds.top), "menu-head")
+        add_box(new DOMRect(bounds.left, head.bottom, bounds.width, Math.max(0, bounds.bottom - head.bottom)), "menu-body")
+    }
     const groups: [string, string, boolean][] = [
         ["window", ".desk_wbox", false],
         ["footer", ".site_foot", false],

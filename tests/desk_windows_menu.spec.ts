@@ -2,6 +2,7 @@
 import { test, expect } from "./desk_fixture.ts"
 
 test("saved desktops restore shared drafts and hidden split windows while new tabs remain temporary", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" })
     page.on("dialog", dialog => dialog.accept())
     await page.goto("/desk")
     const parent = page.locator(".desk_wbox").first()
@@ -32,6 +33,7 @@ test("saved desktops restore shared drafts and hidden split windows while new ta
     await expect(panel.locator(".desk_window_entry .desk_window_entry")).toHaveCount(1)
     const other = await page.context().newPage()
     try {
+        await other.emulateMedia({ reducedMotion: "reduce" })
         await other.goto("http://127.0.0.1:8124/desk")
         await expect(other.locator("#main-content")).not.toHaveAttribute("inert", "")
         await expect(other.locator(".desk_wbox")).toHaveCount(1)

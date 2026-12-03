@@ -1,5 +1,7 @@
 # Feature status
 
+- [?] Desktop resize junctions retain fast drags; grouped media controls, inline compute/filesystem naming and mounts, desktop item drops, two-part menu skeletons and focused-window replacement are implemented.
+
 - [?] Desktop breadcrumbs expose searchable tools and general file actions; account/Computes menu styling is consistent and the landscape menu has a draggable, keyboard-accessible width separator.
 
 - [?] Account homes alias browser files or an explicitly selected Drive folder, with account-bound handles and terminal identity; [storage behavior](../src/desk.md).

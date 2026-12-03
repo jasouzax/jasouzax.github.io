@@ -1,5 +1,5 @@
 /* A client sees only the home authorized by their Work room. Retained handles recheck the current account. */
-import { text, new_window } from "../index.ts"
+import { text, state, new_window } from "../index.ts"
 import { open_source } from "../window/index.ts"
 import { remote_directory } from "../server/fs.ts"
 import { memory_directory } from "../fs/memory.ts"
@@ -31,7 +31,7 @@ export async function open_client_files(context: Work_Context, room: string, sig
     document.addEventListener("jazu:auth", close, { once: true }); window.addEventListener("pagehide", close, { once: true })
     mounted = true
     await select_compute(id)
-    const item = new_window()
+    const item = state.focused || new_window()
     if (item) await open_source(item, `file:///home/${username}/`)
     return close
 }

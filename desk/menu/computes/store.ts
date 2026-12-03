@@ -2,7 +2,7 @@ import { computes_storage_name } from "../../fs/storage.ts"
 /** Durable compute catalog. Provider tokens are never stored here. */
 import { memory_directory, named_directory, type memory_handle } from "../../fs/memory.ts"
 import type { dir_handle, file_handle } from "../../fs/opfs.ts"
-export type Saved_Compute = { id: string, name: string, kind: "wasm" | "folder" | "drive", handle?: dir_handle, folder?: string, email?: string, order: number }
+export type Saved_Compute = { id: string, name: string, kind: "wasm" | "filesystem" | "folder" | "drive", handle?: dir_handle, folder?: string, email?: string, order: number, mount_point?: string, computers?: string[], grouping?: "computers" | "filesystem" }
 async function database(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open("jazu_computes", 1)
@@ -24,7 +24,7 @@ async function transact<T>(mode: IDBTransactionMode, use: (store: IDBObjectStore
 }
 export async function saved_computes(): Promise<Saved_Compute[]> {
     const records = await transact<Saved_Compute[]>("readonly", store => store.getAll())
-    return records.filter(record => /^[a-f0-9-]{36}$/.test(record.id) && typeof record.name === "string" && ["wasm", "folder", "drive"].includes(record.kind)).sort((a, b) => a.order - b.order)
+    return records.filter(record => /^[a-f0-9-]{36}$/.test(record.id) && typeof record.name === "string" && ["wasm", "filesystem", "folder", "drive"].includes(record.kind)).sort((a, b) => a.order - b.order)
 }
 export function save_compute(record: Saved_Compute): Promise<unknown> { return transact("readwrite", store => store.put(record)) }
 export function forget_compute(id: string): Promise<unknown> { return transact("readwrite", store => store.delete(id)) }

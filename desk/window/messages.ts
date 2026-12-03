@@ -100,7 +100,7 @@ function clients_panel(context: Work_Context): void {
         const focus = (item: desk_window) => { if (state.maximized && state.maximized !== item) toggle_maximize(item); else focus_window(item) }
         const existing = state.windows.find(item => item.path === uri)
         if (existing) { focus(existing); return }
-        const item = new_window(); if (item) { focus(item); void open_source(item, uri) }
+        const item = state.focused || new_window(); if (item) { focus(item); void open_source(item, uri) }
     }
     let signature = ""
     const refresh = async () => {
