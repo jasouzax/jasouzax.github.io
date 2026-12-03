@@ -1,5 +1,7 @@
 # Feature status
 
+- [?] Shared accessible dialogs, stable keyboard focus, readable window MIME labels and narrow-editor caret tracking; [complete page/dialog UI review](ui-review-2026-12-04.md).
+
 - [?] Desktop headers use inverse colors and direct downloads; resource fields have floating labels/home mounts, and file-only windows provide device-folder picking into `/tmp`.
 
 - [?] Desktop resize junctions retain fast drags; grouped media controls, inline compute/filesystem naming and mounts, desktop item drops, two-part menu skeletons and focused-window replacement are implemented.

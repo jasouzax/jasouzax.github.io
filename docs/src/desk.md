@@ -1,5 +1,7 @@
 # Desktop (`desk`): runtime and WASM toolchain
 
+Login, Save destination and server creation dialogs share responsive fields, explicit close/actions and inline validation. Server creation uses application forms rather than browser text prompts. Keyboard focus draws an outline without changing layout, and the code editor keeps its active caret visible inside its scrolling syntax view. See the [page/dialog review](../feat/ui-review-2026-12-04.md) for coverage and reproduction.
+
 Window heads use an opaque theme primary fill with inverse foreground controls. The grouped Download button exports the current rendered bytes (including unsaved edits) without writing a Save destination; it is disabled for empty windows, folders, live processes and failed resources.
 
 Computes uses outlined fields with floating labels. The mount field's Home icon selects `account_identity().home`; the Personal Home toolbar group is removed. Mount paths are root-owned virtual paths, including `/`, with traversal rejected. The default published-content computer is **Shared Computer**; new computers have independent minimal roots. Device folders picked by `<window files/>` mount at `/tmp` for the current virtual computer; the general New Window template keeps its terminal and virtual-home actions.

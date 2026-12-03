@@ -19,6 +19,7 @@ import { scene_heading, scene_player, scene_timeline } from "./scene.tsx"
 const runtime_keys = [
     "note_loading", "note_stored_outputs", "note_invalid", "note_undo", "note_redo", "note_add_code", "note_add_markdown", "note_add_raw", "note_kind_code", "note_kind_markdown", "note_kind_raw", "note_move_up", "note_move_down", "note_delete", "note_clear_outputs", "note_cell_source",
     "map_directory", "map_desktops", "map_input", "map_output", "map_connections", "map_move_connector", "map_resize", "map_configure", "map_add_rectangle", "map_add_text", "map_add_image", "map_color", "map_delete_decoration", "map_annotation", "map_new_text", "map_flow_kind", "map_flow_clone", "map_flow_convert", "map_flow_compare", "map_image_limit", "map_decoration_limit",
+    "dialog_close", "dialog_required", "save_no_folders", "server_new_script", "server_script_path", "server_script_path_hint", "server_create_script", "server_new_site", "server_site_url", "server_site_url_hint", "server_open_site",
     "desk_map", "desk_windows", "map_zoom_in", "map_zoom_out", "map_reset",
     "desktop_name", "desktop_create", "desktop_save", "desktop_leave", "desktop_open", "desktop_delete", "desktop_refresh", "desktop_temporary", "desktop_saved", "desktop_saving", "desktop_invalid_name", "desktop_exists", "desktop_storage_error", "desktop_conflict", "desktop_unsupported", "desktop_replace_confirm", "desktop_delete_confirm",
     "save_destination", "save_overwrite",

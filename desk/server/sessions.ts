@@ -9,6 +9,7 @@ import { Window_Store, window_uri } from "./windows.ts"
 import { Session_Store } from "./sessions_model.ts"
 import type { Window_Info } from "../../shared/protocol/wire.ts"
 import { mount_api_sessions } from "./apis.ts"
+import { ask_value } from "../site/dialog.ts"
 
 export function mount_sessions(link: Server_Link, windows: Window_Store): () => void {
     const aside = state.desk?.querySelector<HTMLElement>(".desk_side")
@@ -43,9 +44,10 @@ export function mount_sessions(link: Server_Link, windows: Window_Store): () => 
     }
     let selected = ""
     const new_script = option_button("Script", "file_new", () => {
-        const path = prompt("Server script path (.auto.js)")?.trim()
-        if (!path?.startsWith("/") || !path.endsWith(".auto.js")) return
         void (async () => {
+            const path = await ask_value({ title: text("server_new_script"), label: text("server_script_path"), hint: text("server_script_path_hint"), confirm: text("server_create_script"), cancel: text("files_cancel"), close: text("dialog_close"), required: text("dialog_required"), placeholder: "/home/user/example.auto.js", signal: control_abort.signal,
+                validate: value => value.startsWith("/") && value.endsWith(".auto.js") && !/[\\\0]/.test(value) && !value.split("/").some(part => part === ".." || part === ".") ? null : text("server_script_path_hint") })
+            if (!path || control_abort.signal.aborted) return
             let exists = false
             try { const result = await link.fs({ op: "stat", path }); exists = result.op === "stat" && !!result.stat }
             catch (error) { if ((error as { code?: string }).code !== "ENOENT") throw error }
@@ -56,8 +58,9 @@ export function mount_sessions(link: Server_Link, windows: Window_Store): () => 
         })().catch(error => { notice.textContent = (error as Error).message })
     })
     const new_site = option_button("Site", "window", () => {
-        const url = prompt("Site URL", "https://")?.trim()
-        if (url && /^https?:\/\//.test(url)) link.send({ t: "site_open", key: crypto.randomUUID(), url })
+        void ask_value({ title: text("server_new_site"), label: text("server_site_url"), hint: text("server_site_url_hint"), confirm: text("server_open_site"), cancel: text("files_cancel"), close: text("dialog_close"), required: text("dialog_required"), initial: "https://", type: "url", signal: control_abort.signal,
+            validate: value => { try { const url = new URL(value); return ["http:", "https:"].includes(url.protocol) && url.hostname ? null : text("server_site_url_hint") } catch { return text("server_site_url_hint") } } })
+            .then(url => { if (url && !control_abort.signal.aborted) link.send({ t: "site_open", key: crypto.randomUUID(), url }) }).catch(error => { notice.textContent = (error as Error).message })
     })
     const toggle = option_button("Start", "view"), clear = option_button(text("server_script_clear"), "refresh"), restart = option_button("Restart", "refresh"), remove = option_button(text("files_delete"), "delete")
     row_tools.append(option_group("New", new_script, new_site), option_group("Session", toggle, clear, restart, remove))
@@ -66,7 +69,7 @@ export function mount_sessions(link: Server_Link, windows: Window_Store): () => 
     toggle.addEventListener("click", () => run(toggle.dataset.action || "start"))
     clear.addEventListener("click", () => run("clear")); restart.addEventListener("click", () => run("restart")); remove.addEventListener("click", () => run("delete"))
     const sync_options = () => {
-        new_script.disabled = !!state.focused
+        new_script.disabled = new_site.disabled = !link.connected || !link.online
         const tools = selected_tools(), active = !!tools?.querySelector('[data-session-action="stop"]')
         toggle.dataset.action = active ? "stop" : "start"
         const caption = toggle.querySelector("span:last-child")!, label = active ? text("server_script_stop") : text("server_script_start")
@@ -86,7 +89,7 @@ export function mount_sessions(link: Server_Link, windows: Window_Store): () => 
     for (const tab of tabs) tab.addEventListener("toggle", sync_tabs)
     const open = async (uri: string) => {
         if (uri.startsWith("file://")) await select_compute("personal-server")
-        const item = state.windows.find(item => item.path === uri) ?? state.focused ?? new_window()
+        const item = state.windows.find(item => item.path === uri) ?? (state.focused?.native ? new_window() : state.focused ?? new_window())
         if (!item) return
         if (item.path !== uri) await open_source(item, uri)
         if (!state.windows.includes(item)) return

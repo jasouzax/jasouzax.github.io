@@ -516,7 +516,6 @@ a {
 
 :focus-visible {
     outline: none;
-    border: 2px solid var(--focus) !important;
 }
 
 @keyframes desk_byte_in {
@@ -8504,6 +8503,7 @@ body:has(#motion_pause:checked) {
 .desk_wbox_head :is(.desk_wbox_head_address, .desk_wbox_head_path, .desk_wbox_head_mode, .desk_wbox_head_mime > summary) { background: transparent; caret-color: var(--on-solid); }
 .desk_wbox_head .desk_wbox_head_address > .desk_wbox_head_path:focus { background: var(--solid); color: var(--on-solid); }
 .desk_wbox_head .desk_wbox_head_breadcrumbs > button:hover { color: var(--on-solid); text-decoration: underline; }
+.desk_wbox_head_source > .desk_wbox_head_mime { background: transparent; }
 .desk_wbox_head .desk_wbox_head_path::selection { color: var(--solid); background: var(--on-solid); }
 
 .desk_wbox:fullscreen { display: flex; flex-direction: column; background: var(--panel); padding: 0; }

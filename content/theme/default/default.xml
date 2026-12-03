@@ -2,6 +2,7 @@
     <style src="default.scss"/>
     <style src="../desk_fields.scss"/>
     <style src="../map_workspace.scss"/>
+    <style src="../ui_controls.scss"/>
     <style><![CDATA[
         /* Japanese: phrase-aware line breaks, and CJK families after the Latin stack (a page declares its language in <html lang>) */
         :root:lang(ja) { line-break: strict; word-break: auto-phrase; }
