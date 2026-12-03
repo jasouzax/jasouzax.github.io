@@ -183,3 +183,9 @@ A real deployment from Docker on the Pi published the split prototype to staging
 - [?] Upstream SQLite shell supports persistent database files, SQL input, JSON, FTS5 and R-tree (sequential access; no WAL).
 - [?] Image CLI converts PNG/JPEG/BMP/TGA with cropping, resizing, rotation, flipping and grayscale; command catalog includes language and image tools.
 - [?] Pinned source builds and integrity manifests; see [command guide](../src/desk-commands.md).
+
+## Navigation and menu consistency
+
+- [?] Breadcrumb child menus search specific desk tools and suggest general Convert/Edit/View/Compare actions; leaf pages omit the trailing control.
+- [?] Account and Options menus use theme glyphs and consistent rows; Passkeys has a rounded group and Computes settings use shared item bodies.
+- [?] Landscape menu width can be changed by dragging or keyboard, including when every window is closed.

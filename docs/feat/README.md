@@ -1,5 +1,7 @@
 # Feature status
 
+- [?] Desktop breadcrumbs expose searchable tools and general file actions; account/Computes menu styling is consistent and the landscape menu has a draggable, keyboard-accessible width separator.
+
 - [?] Account homes alias browser files or an explicitly selected Drive folder, with account-bound handles and terminal identity; [storage behavior](../src/desk.md).
 - [?] Both themes honor live motion, color, contrast, transparency and forced-color preferences; [verification](themes.md).
 - [/] Source manifests reuse XML trees/digests with Git revision invalidation and page-specific style/expertise dependencies; per-project repository snapshots and selective shared compilation remain open.

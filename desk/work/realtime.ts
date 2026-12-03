@@ -141,8 +141,8 @@ export function init_realtime(): void {
         const button = document.querySelector<HTMLButtonElement>("[data-notifications]")
         if (!button) return
         if (!("Notification" in window)) { button.hidden = true; return }
-        if (Notification.permission === "granted") button.textContent = button.dataset.notificationEnabled ?? "Notifications enabled"
-        else if (Notification.permission === "denied") button.textContent = button.dataset.notificationDenied ?? "Notifications blocked"
+        if (Notification.permission === "granted") (button.querySelector("[data-notification-label]") || button).textContent = button.dataset.notificationEnabled ?? "Notifications enabled"
+        else if (Notification.permission === "denied") (button.querySelector("[data-notification-label]") || button).textContent = button.dataset.notificationDenied ?? "Notifications blocked"
     }
     document.addEventListener("jazu:page", paint_notifications)
     document.addEventListener("jazu:auth", paint_notifications)
@@ -151,8 +151,8 @@ export function init_realtime(): void {
         const button = (event.target as Element).closest<HTMLButtonElement>("[data-notifications]")
         if (!button || !("Notification" in window)) return
         event.preventDefault(); void Notification.requestPermission().then(async permission => {
-            button.textContent = permission === "granted" ? button.dataset.notificationEnabled ?? "Notifications enabled" : button.dataset.notificationDenied ?? "Notifications blocked"
-            if (permission === "granted") try { await enable_push() } catch { button.textContent = button.dataset.notificationRetry ?? "Retry background notifications" }
+            (button.querySelector("[data-notification-label]") || button).textContent = permission === "granted" ? button.dataset.notificationEnabled ?? "Notifications enabled" : button.dataset.notificationDenied ?? "Notifications blocked"
+            if (permission === "granted") try { await enable_push() } catch { (button.querySelector("[data-notification-label]") || button).textContent = button.dataset.notificationRetry ?? "Retry background notifications" }
         })
     })
     void refresh().catch(() => {})

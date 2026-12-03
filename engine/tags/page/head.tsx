@@ -2,7 +2,7 @@ import { jsx, fragment, type child } from "../../../shared/vnode/vnode.tsx"
 import { raw } from "./markup.tsx"
 import { resource_text } from "../../load/resources.ts"
 import type { render_ctx } from "./context.tsx"
-import { t, glyph } from "./context.tsx"
+import { t, glyph, icon } from "./context.tsx"
 import { crumb_chain, menu_pages, page_url, ui_text, localize, type page } from "../../load/model.ts"
 export type tab = { href: string; icon: string; label: string }
 export type theme_choice = { name: string; label: string; icon: string }
@@ -38,7 +38,9 @@ function search_row(ctx: render_ctx, label: string): child {
     )
 }
 function crumb_menu(ctx: render_ctx, container: page, id?: string): child {
-    const all = menu_pages(ctx.model, container.path, ctx.lang),
+    const desktop = container.path === "/desk"
+    const general = new Set(["/desk/convert", "/desk/edit", "/desk/view", "/desk/compare", "/desk/network", "/desk/python", "/desk/c"])
+    const all = desktop ? ctx.model.pages.filter(page => page.lang === ctx.lang && page.path.startsWith("/desk/") && !page.path.slice(6).includes("/")) : menu_pages(ctx.model, container.path, ctx.lang),
         limit = ctx.model.config.dropdown_limit
     return (
         <details class="list crumb" id={id} name="droplist">
@@ -46,9 +48,9 @@ function crumb_menu(ctx: render_ctx, container: page, id?: string): child {
                 {glyph(ctx, "[chevron_right]")}
             </summary>
             <ul class="list_drop">
-                {all.length > limit && search_row(ctx, t(ctx, "filter_pages"))}
-                {all.slice(0, limit).map((item) => (
-                    <li class="list_drop_li">
+                {(desktop || all.length > limit) && search_row(ctx, t(ctx, "filter_pages"))}
+                {all.map((item, index) => (
+                    <li class="list_drop_li" data-default-hidden={(desktop ? !general.has(item.path) : index >= limit) || undefined} hidden={desktop ? !general.has(item.path) : index >= limit}>
                         <a
                             href={page_url(ctx.model, item)}
                             aria-current={item.path === ctx.page.path ? "page" : undefined}
@@ -232,13 +234,13 @@ export function render_head(ctx: render_ctx, tabs: tab[], has_desk: boolean): ch
             </button>
         </li>
         <li class="list_drop_li" data-auth="user" data-account-group="logged" hidden="true">
-            <button type="button" data-sign="passkeys" aria-expanded="false" aria-controls="account_passkeys"><span class="sign_text">{t(ctx, "passkeys")}</span></button>
+            <button type="button" data-sign="passkeys" aria-expanded="false" aria-controls="account_passkeys">{glyph(ctx, "[security]", "list_drop_icon")}<span class="sign_text">{t(ctx, "passkeys")}</span></button>
         </li>
-        <li id="account_passkeys" data-passkey-panel="" hidden="true" data-key-icon="🔑" data-remove-icon={ctx.model.config.icons.delete ? String.fromCodePoint(parseInt(ctx.model.config.icons.delete, 16)) : "×"}
+        <li id="account_passkeys" data-passkey-panel="" hidden="true" data-key-icon={icon(ctx, "[security]")} data-add-icon={icon(ctx, "[plus]")} data-verify-icon={icon(ctx, "[check]")} data-google-icon={icon(ctx, "[google]")} data-remove-icon={icon(ctx, "[delete]")}
             data-labels={JSON.stringify(Object.fromEntries(["passkeys", "passkey_add", "passkey_verify", "passkey_remove", "passkey_remove_confirm", "passkey_last", "passkey_empty", "passkey_locked", "passkey_added", "passkey_verified", "passkey_cancelled", "passkey_unsupported", "passkey_google", "owner_code", "owner_claim", "owner_code_invalid", "owner_two_passkeys"].map(key => [key, t(ctx, key)])))} />
         <li class="list_drop_separator" role="separator" data-auth="user" hidden="true" />
         <li class="list_drop_li" data-auth="host" hidden="true" data-host-labels={JSON.stringify(Object.fromEntries(["host_login", "host_username", "host_password", "host_submit", "host_close", "host_remember", "host_login_failed"].map(key => [key, t(ctx, key)])))}>
-            <button type="button" data-sign="host"><span class="sign_text">{t(ctx, "host_login")}</span></button>
+            <button type="button" data-sign="host">{glyph(ctx, "[account]", "list_drop_icon")}<span class="sign_text">{t(ctx, "host_login")}</span></button>
         </li>
         <li class="list_drop_li" data-auth="guest" data-account-group="specific">
             <button type="button" data-sign="google">
@@ -261,10 +263,10 @@ export function render_head(ctx: render_ctx, tabs: tab[], has_desk: boolean): ch
                 <span data-folder-label="">{t(ctx, "folder_connect")}</span>
             </button>
         </li>
-        <li class="list_drop_li needs_js" hidden="true"><button type="button" data-folder-authorize="" data-failed={t(ctx, "folder_connect_failed")}>{t(ctx, "folder_authorize")}</button></li>
+        <li class="list_drop_li needs_js" hidden="true"><button type="button" data-folder-authorize="" data-failed={t(ctx, "folder_connect_failed")}>{glyph(ctx, "[folder_open]", "list_drop_icon")}<span>{t(ctx, "folder_authorize")}</span></button></li>
         <li class="list_drop_status" data-folder-status="" role="status" aria-live="polite" hidden="true" />
         <li class="list_drop_li" data-account-group="general">
-            <button type="button" data-notifications="true" data-offline-label={t(ctx, "pwa_offline")} data-notification-title={t(ctx, "notification_title")} data-notification-dismiss={t(ctx, "notification_dismiss")} data-notification-enabled={t(ctx, "notification_enabled")} data-notification-denied={t(ctx, "notification_denied")} data-notification-retry={t(ctx, "notification_retry")}>{t(ctx, "notification_enable")}</button>
+            <button type="button" data-notifications="true" data-offline-label={t(ctx, "pwa_offline")} data-notification-title={t(ctx, "notification_title")} data-notification-dismiss={t(ctx, "notification_dismiss")} data-notification-enabled={t(ctx, "notification_enabled")} data-notification-denied={t(ctx, "notification_denied")} data-notification-retry={t(ctx, "notification_retry")}>{glyph(ctx, "[audio]", "list_drop_icon")}<span data-notification-label="">{t(ctx, "notification_enable")}</span></button>
         </li>
         </>
     )
@@ -294,6 +296,7 @@ export function render_head(ctx: render_ctx, tabs: tab[], has_desk: boolean): ch
                         </a>
                     </>
                 ))}
+                {ctx.page.path !== "/" && crumbs.length > 0 && (ctx.page.path === "/desk" || menu_pages(ctx.model, ctx.page.path, ctx.lang).some(page => page.path !== ctx.page.path)) && crumb_menu(ctx, ctx.page)}
             </nav>
             <nav id="head_tabs" aria-label={t(ctx, "page_tabs")}>
                 {tabs.map((item) => (

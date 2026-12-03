@@ -196,12 +196,13 @@ export function init_computes_menu(desk: HTMLElement): () => void {
             head.append(mark, title); box.append(head); entry.append(box)
             box.open = picked === compute.id
             const client = virtual_network.clients[compute.id], info = document.createElement("p")
-            info.className = "desk_side_item_info"; info.textContent = client?.ip || "Disconnected"; box.append(info)
-            const form = document.createElement("form"), router_select = document.createElement("select"), ip = document.createElement("input"), apply = document.createElement("button")
+            info.className = "desk_side_item_info"; info.textContent = client?.ip || "Disconnected"
+            const form = document.createElement("form"), body = document.createElement("div"), router_select = document.createElement("select"), ip = document.createElement("input"), apply = document.createElement("button")
+            body.className = "desk_side_item_body"
             router_select.setAttribute("aria-label", "Connected router"); virtual_network.routers.forEach(router => router_select.append(new Option(router.name, router.id)))
             router_select.value = client?.router || ""; ip.setAttribute("aria-label", "IP address"); ip.value = client?.ip || ""
             router_select.addEventListener("change", () => { ip.value = "" })
-            apply.textContent = "Connect"; apply.type = "submit"; form.append(router_select, ip, apply); box.append(form)
+            apply.textContent = "Connect"; apply.type = "submit"; form.append(router_select, ip, apply); body.append(info, form); box.append(body)
             form.addEventListener("submit", event => { event.preventDefault(); try { virtual_network.connect(compute.id, router_select.value, ip.value || undefined); save_network(); network(); draw() } catch (error) { report(error) } })
             head.addEventListener("click", event => { event.preventDefault(); picked = compute.id; draw(); void select_compute(compute.id).catch(report) })
             head.draggable = true
@@ -230,7 +231,8 @@ export function init_computes_menu(desk: HTMLElement): () => void {
         })
         entries.replaceChildren(...virtual_network.routers.map(router => {
             const entry = document.createElement("article"), box = document.createElement("details"), head = document.createElement("summary"), title = document.createElement("h3"), info = document.createElement("p"), form = document.createElement("form")
-            entry.className = "desk_side_item"; entry.dataset.routerId = router.id; box.open = true; title.className = "desk_side_item_name"; title.textContent = router.name; head.append(title)
+            entry.className = "desk_side_item"; entry.dataset.routerId = router.id; box.className = "desk_side_item_box"; head.className = "desk_side_item_head"; box.open = true; title.className = "desk_side_item_name"; title.textContent = router.name
+            const mark = document.createElement("span"); mark.className = "desk_side_item_icon"; mark.setAttribute("aria-hidden", "true"); mark.textContent = state.data?.icons?.compute || ""; head.append(mark, title)
             info.className = "desk_side_item_info"; info.textContent = `Internet: ${router.internet ? "enabled" : "disabled"} · Gateway: ${router.gateway} · Subnet mask: ${router.mask}`
             const values = new Map<string, HTMLInputElement>()
             for (const [key, label] of [["name", "Router name"], ["internet", "Internet"], ["gateway", "Gateway"], ["mask", "Subnet mask"]]) {
@@ -263,7 +265,11 @@ export function init_computes_menu(desk: HTMLElement): () => void {
                 } catch (error) { report(error) }
             })
             const children = computers.filter(computer => virtual_network.clients[computer.dataset.computeId!]?.router === router.id)
-            box.append(head, info, form, ...children); entry.append(box); return entry
+            const body = document.createElement("div"), sub = document.createElement("ul")
+            body.className = "desk_side_item_body"; body.append(info, form)
+            sub.className = "desk_side_item_sub"
+            for (const computer of children) { const li = document.createElement("li"); li.append(computer); sub.append(li) }
+            box.append(head, body, sub); entry.append(box); return entry
         }), ...computers.filter(computer => !virtual_network.clients[computer.dataset.computeId!]))
     }
     changed = draw

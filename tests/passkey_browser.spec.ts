@@ -25,7 +25,7 @@ test("passkeys enroll, block new owner sessions, verify signatures once and prot
     let status = await api(page, "/api/_/auth/passkeys")
     expect(status.data.keys).toHaveLength(1)
     expect(JSON.stringify(status.data)).not.toContain("public_key")
-    await expect(settings.locator(".account_passkey .list_drop_icon")).toHaveText("🔑")
+    await expect(settings.locator(".account_passkey .list_drop_icon")).toHaveText(await page.locator("#account_passkeys").getAttribute("data-key-icon") || "")
     expect((await api(page, "/api/_/session?fresh=1")).data.user.role).toBe("client")
     await cdp.send("WebAuthn.setAutomaticPresenceSimulation", { authenticatorId: primary.authenticatorId, enabled: false })
     await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "usb", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } })

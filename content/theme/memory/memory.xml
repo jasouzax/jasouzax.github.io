@@ -2,7 +2,7 @@
     <style src="memory.scss"/>
     <style><![CDATA[
         /* Japanese: phrase-aware line breaks, and CJK families after the XP interface stack */
-        :root:lang(ja) { line-break: strict; word-break: auto-phrase; --xp-ui: Tahoma, "Trebuchet MS", Verdana, "Meiryo UI", "Yu Gothic UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; }
+        :root:lang(ja) { line-break: strict; word-break: auto-phrase; --xp-ui: Tahoma, "Trebuchet MS", Verdana, "Meiryo UI", "Yu Gothic UI", "Hiragino Sans", "Noto Sans CJK JP", Jasouza, sans-serif; }
     ]]></style>
     <font name="Jasouza" author="Jasouza" size="60x100">
         <!-- Uppercase -->

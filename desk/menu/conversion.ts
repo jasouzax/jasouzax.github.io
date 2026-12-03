@@ -11,7 +11,9 @@ export function init_conversion_menu(desk: HTMLElement): () => void {
     if (!side || !tabs) return () => {}
     const abort = new AbortController(), tab = document.createElement("li"), toggle = document.createElement("details")
     toggle.className = "desk_side_tabs_drop"; toggle.name = "desk_side_tab"; toggle.dataset.path = "desk:conversion"
-    const summary = document.createElement("summary"); summary.textContent = "Options"
+    const summary = document.createElement("summary"), icon = document.createElement("span")
+    icon.className = "desk_menu_tab_icon"; icon.setAttribute("aria-hidden", "true"); icon.textContent = state.data?.icons?.menu || state.data?.icons?.window || ""
+    summary.append(icon, "Options")
     toggle.append(summary); tab.append(toggle); tabs.append(tab)
     const panel = document.createElement("div")
     panel.className = "desk_side_page desk_conversion_menu"; panel.dataset.path = "desk:conversion"; panel.hidden = true

@@ -104,6 +104,7 @@ const runtime_keys = [
     "move_left",
     "move_top",
     "resize_windows",
+    "resize_menu",
     "close_window",
     "minimize",
     "maximize",
@@ -191,7 +192,7 @@ function render_window_template(ctx: render_ctx): child {
 
 // Glyphs of the Files tools (the bar and the item tools), by name.
 function action_icons(ctx: render_ctx): Record<string, string> {
-    const names = ["save", "home", "compute", "disk", "file_new", "folder_new", "upload", "rename", "copy", "cut", "paste", "download", "delete", "view", "pause", "window", "refresh", "audio", "mute"]
+    const names = ["save", "home", "compute", "disk", "file_new", "folder_new", "upload", "rename", "copy", "cut", "paste", "download", "delete", "view", "pause", "window", "menu", "refresh", "audio", "mute"]
     return Object.fromEntries(names.map((name) => [name, icon(ctx, `[${name}]`)]))
 }
 
@@ -225,7 +226,7 @@ export function render_desk(ctx: render_ctx, desk: xml_node): html {
     if (!windows.length) windows.push(empty_window_info(ctx))
     const columns = Math.max(1, Math.ceil(Math.sqrt(windows.length)))
     const rows = Math.ceil(windows.length / columns)
-    const initial_columns = ["1fr", ".25em", ...Array.from({ length: columns }, () => "minmax(0, 9999fr)").flatMap((track, index) => index ? [".5em", track] : [track]), ".25em"].join(" ")
+    const initial_columns = ["var(--desk-menu-track, 1fr)", ".5em", ...Array.from({ length: columns }, () => "minmax(0, 9999fr)").flatMap((track, index) => index ? [".5em", track] : [track]), ".25em"].join(" ")
     const initial_rows = Array.from({ length: rows }, () => "minmax(0, 1fr)").join(" .5em ")
     // A desk with a Files side is a file-system desk: the runtime owns its windows (it creates, moves and closes them).
     const runtime = true

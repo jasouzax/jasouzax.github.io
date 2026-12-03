@@ -1,5 +1,9 @@
 # Desktop (`desk`): runtime and WASM toolchain
 
+The Desktop breadcrumb has a trailing child-page menu. It lists general file actions by default; its search also finds specific conversion and editor routes. `/desk/convert` opens an upload window with an automatic-MIME split, `/desk/edit` and `/desk/view` open one empty window in the chosen mode, and `/desk/compare` opens a source and a split for a second file. Leaf pages and Portfolio have no trailing child menu.
+
+In landscape layouts, drag the separator beside the open menu to change its width, even after closing every window. The focused separator also accepts Left/Right (20 pixels) and Shift+Left/Right (80 pixels). Menu width stays with the current desk; portrait layouts retain their full-width menu. Computes router settings and computer connections use the shared item body, with connected computers nested in the shared child list.
+
 The `/desk` workspace runs real GNU/Linux programs in the browser without a VM: a browser kernel, a shared filesystem, and C programs compiled to WebAssembly. Back to [site developer guide](README.md). Authoring: [../content/desk.md](../content/desk.md). Status: [../feat/desk.md](../feat/desk.md), [../feat/plugins.md](../feat/plugins.md).
 
 For executable examples, supported languages, image commands, SQLite and reproducible builds, see the [Desk command guide](desk-commands.md).

@@ -42,7 +42,11 @@ export function open_passkeys(force_open = false): void {
     const active = () => panel.isConnected && panel.firstElementChild === list && !panel.hidden
     const button = (label: string, action: () => Promise<void>, parent: HTMLElement = list): HTMLButtonElement => {
         const row = document.createElement("li"), node = document.createElement("button")
-        row.className = "list_drop_li"; node.type = "button"; node.textContent = label
+        row.className = "list_drop_li"; node.type = "button"
+        const icon = document.createElement("span"), caption = document.createElement("span")
+        icon.className = "list_drop_icon"; icon.setAttribute("aria-hidden", "true")
+        icon.textContent = label === text("passkey_add") ? panel.dataset.addIcon ?? "" : label === text("passkey_verify") ? panel.dataset.verifyIcon ?? "" : panel.dataset.googleIcon ?? ""
+        caption.textContent = label; node.append(icon, caption)
         node.addEventListener("click", () => {
             node.disabled = true; status.textContent = ""
             void action().catch(error => { if (active()) status.textContent = error.name === "NotAllowedError" ? text("passkey_cancelled") : error.message }).finally(() => { node.disabled = false })
@@ -57,7 +61,7 @@ export function open_passkeys(force_open = false): void {
         for (const key of value.keys) {
             const row = document.createElement("li"), icon = document.createElement("span"), label = document.createElement("span"), remove = document.createElement("button")
             row.className = "list_drop_li account_passkey"
-            icon.className = "list_drop_icon"; icon.setAttribute("aria-hidden", "true"); icon.textContent = panel.dataset.keyIcon ?? "🔑"
+            icon.className = "list_drop_icon"; icon.setAttribute("aria-hidden", "true"); icon.textContent = panel.dataset.keyIcon ?? ""
             label.textContent = key.name
             remove.type = "button"; remove.className = "account_passkey_remove"; remove.textContent = panel.dataset.removeIcon ?? "×"; remove.setAttribute("aria-label", text("passkey_remove", key.name))
             remove.disabled = !supported
@@ -84,8 +88,8 @@ export function open_passkeys(force_open = false): void {
                 }).catch(error => { if (active()) status.textContent = error.message }).finally(() => { submit.disabled = false })
             })
         }
-        verify.hidden = !value.keys.length
-        sign_in.hidden = value.recent || !!value.keys.length
+        verify.parentElement!.hidden = !value.keys.length
+        sign_in.parentElement!.hidden = value.recent || !!value.keys.length
     }
     const add = button(text("passkey_add"), async () => {
         const value = await call("") as Key_Status

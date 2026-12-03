@@ -55,7 +55,7 @@ function auto_graph(page: HTMLElement): Map_Graph {
         const parent = entry.parentElement?.closest<HTMLElement>(".desk_side_item")
         const id = entry_id(entry)
         const parent_id = parent ? entry_id(parent) : undefined
-        graph.nodes.push({ id, name: head?.querySelector(".desk_side_item_name")?.textContent?.trim() || link?.textContent || id, info: entry.querySelector(":scope > details > .desk_side_item_info")?.textContent || undefined, link: link?.getAttribute("href") ?? (entry.dataset.path ? `file://${entry.dataset.path}` : undefined), parent: parent_id })
+        graph.nodes.push({ id, name: head?.querySelector(".desk_side_item_name")?.textContent?.trim() || link?.textContent || id, info: entry.querySelector(":scope > details > .desk_side_item_info, :scope > details > .desk_side_item_body > .desk_side_item_info")?.textContent || undefined, link: link?.getAttribute("href") ?? (entry.dataset.path ? `file://${entry.dataset.path}` : undefined), parent: parent_id })
         if (parent_id) graph.edges.push({ from: parent_id, to: id })
     }
     if (page.dataset.path === "desk:computes") return graph

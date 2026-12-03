@@ -12,4 +12,10 @@ test("generated desks expose executable conversions and genuine language runtime
     const count = model.pages.length; expand_desks(model); assert.equal(model.pages.length, count)
     assert.equal(model.pages.find(page => page.path === "/desk/pdf-merge")!.node.children[0].children.length, 3)
     assert.equal(model.pages.find(page => page.path === "/desk/image-compress")!.node.children[0].children[1].attrs.type, "image/webp")
+    const windows = (slug: string) => model.pages.find(page => page.path === `/desk/${slug}`)!.node.children[0].children
+    assert.equal(windows("convert").length, 2)
+    assert.deepEqual(windows("convert")[1].attrs, { split: "1", view: "true" })
+    assert.deepEqual(windows("edit")[0].attrs, { edit: "true" })
+    assert.deepEqual(windows("view")[0].attrs, { view: "true" })
+    assert.deepEqual(windows("compare")[1].attrs, { split: "1" })
 })

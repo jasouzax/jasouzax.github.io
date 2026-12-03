@@ -72,11 +72,12 @@ export function expand_objects(model: site_model): void {
             const map = element("map", { layout: "tree" }, source, objects.map(node => element("node", {
                 id: kind === "blog" ? blog_id(node) : node.attrs.id, name: node.attrs.name, link: `${path}/${kind === "blog" ? blog_id(node) : node.attrs.id}`,
             }, node)))
-            const menu = element("menu", { name }, source, [...entries, map])
-            const desk = element("desk", { name, auto: "true" }, source, [menu])
+            const icon = `[${kind}]`
+            const menu = element("menu", { name, icon }, source, [...entries, map])
+            const desk = element("desk", { name, icon, auto: "true" }, source, [menu])
             const summary = ui_text(model, lang, `${kind}s_info`)
             const info = summary === `${kind}s_info` ? `Explore ${name.toLowerCase()}, their background and published work in ${model.config.site_name}.` : summary
-            model.pages.push(page_of(model, element("page", { path, lang, name, info }, source, [desk])))
+            model.pages.push(page_of(model, element("page", { path, lang, name, info, icon }, source, [desk])))
         }
     }
     // Root events feed expertise; the author supplies vocabulary only.

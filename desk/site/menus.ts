@@ -3,7 +3,7 @@ export function filter_list(input: HTMLInputElement): void {
     const query = input.value.trim().toLowerCase()
     let hits = 0
     for (const item of drop.querySelectorAll<HTMLElement>(".list_drop_li")) {
-        const hit = !query || (item.textContent ?? "").toLowerCase().includes(query)
+        const hit = query ? (item.textContent ?? "").toLowerCase().includes(query) : !item.hasAttribute("data-default-hidden")
         item.hidden = !hit
         if (hit) hits++
     }

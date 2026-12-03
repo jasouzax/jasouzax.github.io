@@ -238,7 +238,7 @@ function apply_template(columns: number, rows: number): void {
     const desk = state.desk!
     col_weights = normalized(col_weights, columns)
     row_weights = normalized(row_weights, rows)
-    const cols = ["1fr", ".25em"]
+    const cols = ["var(--desk-menu-track, 1fr)", ".5em"]
     col_weights.forEach((weight, index) => {
         if (index > 0) cols.push(".5em")
         cols.push(`minmax(0, ${(weight * 9999).toFixed(3)}fr)`)
@@ -295,6 +295,14 @@ export function arrange(): void {
         for (const item of shown) item.el.style.gridArea = ""
         return
     }
+    const menu_gap = make_gap(true, text("resize_menu"))
+    menu_gap.dataset.axis = "menu"
+    menu_gap.style.gridArea = "1 / 2 / -1 / 3"
+    const menu_width = desk.querySelector(".desk_side")?.getBoundingClientRect().width || 320
+    menu_gap.setAttribute("aria-valuemin", "240")
+    menu_gap.setAttribute("aria-valuemax", String(Math.max(240, desk.clientWidth - 96)))
+    menu_gap.setAttribute("aria-valuenow", String(Math.round(menu_width)))
+    desk.append(menu_gap)
     // maximizing shows one window on the whole desk; otherwise the rows are the layout
     const layout = shown.length === rows.flat().length ? rows : shown.length ? [shown] : []
     const cols = Math.max(1, ...layout.map(row => row.length))
@@ -710,6 +718,15 @@ function start_drag(event: PointerEvent): void {
 
 const min_track = 96
 
+function resize_menu(width: number): void {
+    const desk = state.desk
+    if (!desk || portrait.matches) return
+    const next = Math.round(Math.min(Math.max(240, desk.clientWidth - min_track), Math.max(240, width)))
+    desk.style.setProperty("--desk-menu-width", `${next}px`)
+    desk.querySelector('[data-axis="menu"]')?.setAttribute("aria-valuenow", String(next))
+    document.dispatchEvent(new Event("jazu:desk:change"))
+}
+
 function resize_tracks(vertical: boolean, boundary: number, delta: number, start: number[] | null = null): void {
     const desk = state.desk
     if (!desk || desk.hasAttribute("data-fixed")) return
@@ -734,7 +751,9 @@ function start_resize(event: PointerEvent): void {
     const gap = (event.target as Element).closest<HTMLElement>(".desk_gap")
     if (!gap || !state.desk || event.button !== 0) return
     event.preventDefault()
-    const vertical = gap.dataset.axis === "col"
+    const menu = gap.dataset.axis === "menu"
+    const vertical = menu || gap.dataset.axis === "col"
+    const menu_width = state.desk.querySelector(".desk_side")?.getBoundingClientRect().width || 320
     const boundary = Number(gap.dataset.index)
     const sizes = getComputedStyle(state.desk)[vertical ? "gridTemplateColumns" : "gridTemplateRows"].split(" ").map(parseFloat)
     const first = (vertical ? 2 : 0) + 2 * boundary
@@ -743,7 +762,7 @@ function start_resize(event: PointerEvent): void {
     gap.classList.add("is_drag")
     gap.setPointerCapture(event.pointerId)
     document.documentElement.classList.add(vertical ? "desk_resizing_col" : "desk_resizing_row")
-    const move = (at: PointerEvent): void => resize_tracks(vertical, boundary, (vertical ? at.clientX : at.clientY) - origin, start)
+    const move = (at: PointerEvent): void => menu ? resize_menu(menu_width + at.clientX - origin) : resize_tracks(vertical, boundary, (vertical ? at.clientX : at.clientY) - origin, start)
     const end = (): void => {
         gap.removeEventListener("pointermove", move)
         gap.removeEventListener("pointerup", end)
@@ -759,12 +778,14 @@ function start_resize(event: PointerEvent): void {
 function key_resize(event: KeyboardEvent): void {
     const gap = (event.target as Element).closest<HTMLElement>(".desk_gap")
     if (!gap) return
-    const vertical = gap.dataset.axis === "col"
+    const menu = gap.dataset.axis === "menu"
+    const vertical = menu || gap.dataset.axis === "col"
     const step = event.shiftKey ? 80 : 20
     const keys: Record<string, number> = vertical ? { ArrowLeft: -step, ArrowRight: step } : { ArrowUp: -step, ArrowDown: step }
     if (!(event.key in keys)) return
     event.preventDefault()
-    resize_tracks(vertical, Number(gap.dataset.index), keys[event.key])
+    if (menu) resize_menu((state.desk?.querySelector(".desk_side")?.getBoundingClientRect().width || 320) + keys[event.key])
+    else resize_tracks(vertical, Number(gap.dataset.index), keys[event.key])
 }
 
 // Closing removes the window completely: its element, its tab and whatever it held.

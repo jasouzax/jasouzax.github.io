@@ -8,16 +8,21 @@ export const desk_formats: Record<string, string> = {
 }
 export function expand_desks(model: site_model): void {
     for (const base of model.pages.filter(page => page.path === "/desk")) {
-        const add = (slug: string, name: string, mime: string, attrs: Record<string, string> = {}) => {
+        const add = (slug: string, name: string, mime: string, attrs: Record<string, string> = {}, window_attrs?: Record<string, string>[]) => {
             const path = `/desk/${slug}`
             if (model.pages.some(page => page.lang === base.lang && page.path === path)) return
-            const source = base.node, windows = [element("window", {}, source), element("window", { split: "1", type: mime, view: "true", ...(attrs.editor ? { edit: "true" } : {}) }, source)]
+            const source = base.node, windows = window_attrs ? window_attrs.map(attrs => element("window", attrs, source)) : [element("window", {}, source), element("window", { split: "1", type: mime, view: "true", ...(attrs.editor ? { edit: "true" } : {}) }, source)]
             if (slug === "pdf-merge") windows.splice(1, 0, element("window", {}, source))
             if (slug === "network") windows.splice(1)
             const desk = element("desk", { name, auto: "true", workflow: slug, ...attrs }, source, windows)
             const node = element("page", { path, lang: base.lang, name, info: `${name} with local browser tools.`, menu: "false" }, source, [desk])
             model.pages.push({ ...base, path, name, info: node.attrs.info, node, rank: null })
         }
+        const japanese = base.lang === "ja"
+        add("convert", japanese ? "ファイル変換" : "Convert File", "", {}, [{}, { split: "1", view: "true" }])
+        add("edit", japanese ? "ファイル編集" : "Edit File", "", {}, [{ edit: "true" }])
+        add("view", japanese ? "ファイル表示" : "View File", "", {}, [{ view: "true" }])
+        add("compare", japanese ? "ファイル比較" : "Compare File", "", {}, [{}, { split: "1" }])
         for (const [from, source] of Object.entries(desk_formats)) for (const [to, target] of Object.entries(desk_formats)) {
             if (from !== to && source !== target && route(converters, source, target)) add(`${from}-to-${to}`, `${from.toUpperCase()} to ${to.toUpperCase()}`, target)
         }
