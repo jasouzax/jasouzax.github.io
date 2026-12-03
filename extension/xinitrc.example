@@ -1,26 +1,61 @@
 #!/bin/sh
-# ~/.xinitrc for a JAZU kiosk: serve the site on localhost, then show /desk full screen in Chromium with the device bridge.
-# Adjust the three variables; run `npm run build` and `npm run extension:install -- --user-data-dir "$PROFILE"` once beforehand.
-JAZU_DIR=/opt/jazu
-PORT=8080
-PROFILE="$HOME/.config/jazu-desk"
+# ~/.xinitrc for a local Chromium kiosk. Prepare the public site and install the bridge first:
+#   jazu make build extension
+#   jazu native-host install --origin http://localhost:8080 --user-data-dir "$HOME/.config/jazu-desk"
+# Use the same profile and port here. JAZU_BIN may name an installed executable or a source wrapper.
+set -u
+umask 077
+JAZU_DIR=${JAZU_DIR:-/opt/jazu}
+JAZU_BIN=${JAZU_BIN:-jazu}
+CHROMIUM_BIN=${CHROMIUM_BIN:-chromium}
+PORT=${JAZU_KIOSK_PORT:-8080}
+PROFILE=${JAZU_KIOSK_PROFILE:-"$HOME/.config/jazu-desk"}
+EXTENSION_DIR=${JAZU_EXTENSION_DIR:-"$JAZU_DIR/.cache/extension"}
 
+case "$PORT" in ''|*[!0-9]*) echo "Invalid kiosk port" >&2; exit 1 ;; esac
+if [ "${#PORT}" -gt 5 ] || [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then echo "Invalid kiosk port" >&2; exit 1; fi
 cd "$JAZU_DIR" || exit 1
-mkdir -p "$HOME/.cache"
-npm run serve -- --port "$PORT" > "$HOME/.cache/jazu-serve.log" 2>&1 &
+if [ ! -f "$EXTENSION_DIR/manifest.json" ]; then echo "Run jazu build extension before starting the kiosk" >&2; exit 1; fi
 
-# Start the browser only once the server answers, and only after it holds the port (see the threat model about port squatting).
+run_dir=$(mktemp -d "${TMPDIR:-/tmp}/jazu-kiosk.XXXXXX") || exit 1
+log="$run_dir/serve.log"
+server_pid=
+browser_pid=
+cleanup() {
+    trap - EXIT HUP INT TERM
+    if [ -n "$browser_pid" ]; then kill "$browser_pid" 2>/dev/null || :; wait "$browser_pid" 2>/dev/null || :; fi
+    if [ -n "$server_pid" ]; then kill "$server_pid" 2>/dev/null || :; wait "$server_pid" 2>/dev/null || :; fi
+    rm -f "$log"
+    rmdir "$run_dir" 2>/dev/null || :
+}
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# This child's readiness line follows listen(). An unrelated HTTP listener cannot satisfy it.
+"$JAZU_BIN" -ss "127.0.0.1:$PORT" >"$log" 2>&1 &
+server_pid=$!
 tries=0
-until node -e "require('http').get('http://localhost:$PORT/',r=>process.exit(0)).on('error',()=>process.exit(1))"; do
+while :; do
+    if ! kill -0 "$server_pid" 2>/dev/null; then echo "Kiosk server exited before readiness" >&2; exit 1; fi
+    if grep -F -x -e "Website ready at http://127.0.0.1:$PORT" -e "[serve] Website ready at http://127.0.0.1:$PORT" "$log" >/dev/null; then break; fi
     tries=$((tries + 1))
-    [ "$tries" -ge 120 ] && exit 1
+    if [ "$tries" -ge 120 ]; then echo "Kiosk server did not become ready" >&2; exit 1; fi
     sleep 1
 done
+if ! kill -0 "$server_pid" 2>/dev/null; then echo "Kiosk server exited before browser startup" >&2; exit 1; fi
 
-# Chromium (unbranded) keeps --load-extension; Google Chrome 137+ does not. For a window without browser chrome use --app; for true kiosk replace
-# "--app=... --start-fullscreen" with "--kiosk http://localhost:$PORT/desk".
-exec chromium \
+"$CHROMIUM_BIN" \
     --user-data-dir="$PROFILE" \
-    --load-extension="$JAZU_DIR/extension" \
-    --app="http://localhost:$PORT/desk" --start-fullscreen \
-    --no-first-run --noerrdialogs --disable-infobars --disable-session-crashed-bubble
+    --load-extension="$EXTENSION_DIR" \
+    --kiosk "http://localhost:$PORT/desk" \
+    --no-first-run --noerrdialogs --disable-infobars --disable-session-crashed-bubble &
+browser_pid=$!
+
+# Own both children: a failed server must not leave a bridge-enabled browser on a reclaimed port.
+while kill -0 "$browser_pid" 2>/dev/null; do
+    if ! kill -0 "$server_pid" 2>/dev/null; then echo "Kiosk server stopped" >&2; exit 1; fi
+    sleep 1
+done
+wait "$browser_pid"

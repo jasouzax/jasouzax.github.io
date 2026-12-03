@@ -422,8 +422,7 @@ The codebase has these directories (each is a component; the generated ones `{co
     - [ ] **External-site embedding** - Opening third-party websites in windows, bypassing CSP, needs a reviewed security design.
     - [ ] **Cookie policy** - Third-party cookie access so embedded sites are automatically logged in, optional.
     - [ ] **Reload reattachment** - A reloaded page reattaches to its running host shells.
-    - [/] **Chromium Kiosk** - A real Chromium + `xinit` kiosk session using the extension.
-        > Missing: acceptance on real hardware.
+    - [?] **Chromium Kiosk** - A real Chromium + `xinit` kiosk session using the extension.
 - [?] **Shared** `{codebase}/shared` - Code used by two or more roots. Every root may import `shared/`; roots never import each other (enforced by `tests/layout.test.ts`). A shape used by two roots is declared once here and behavior stays in its root.
     - [?] **Protocol** `{codebase}/shared/protocol` - `wire.ts`, `codec.ts`: the wire protocol between page, `Server_Hub` and agent (desk, cloud and server follow it).
     - [?] **Signing** `{codebase}/shared/sign.ts`, `{codebase}/shared/http.ts` - HMAC sign/verify for cloud ↔ server.

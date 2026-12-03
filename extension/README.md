@@ -1,6 +1,6 @@
 # JAZU device bridge (`extension/`)
 
-The reusable native runtime now lives in `shared/host/{main,frame,protocol,pty}.ts` with `pty_shim.py`. The entry points in `extension/host/` retain the installer and test interface. `node src/main.ts ext` packages that runtime inside `.cache/extension/host/shared`, so the unpacked output is self-contained. The Electron desktop uses the same validated protocol and PTY code. Both compiled PTY backends (Python and `script`) were exercised on the ARM64 personal server; a real Chromium kiosk still needs acceptance testing.
+The reusable native runtime lives in `shared/host/{main,frame,protocol,pty}.ts` with `pty_shim.py`. `jazu build extension` packages that runtime inside `.cache/extension/host/shared`, so the unpacked output is self-contained. `jazu native-host` enters the framed protocol before the action scheduler; `jazu native-host install` installs the public unpacked package for an explicitly chosen browser profile. The Electron desktop uses the same validated protocol and PTY code. Both compiled PTY backends (Python and `script`) were exercised on the ARM64 personal server; real Chromium/display acceptance remains with the owner.
 
 Lets the desk at `http://localhost:<port>/desk` open a **real shell on this machine** (a pty running your login shell), instead of the WebAssembly BusyBox. Meant for the kiosk setup: a Debian box with only an X server, `xinit`, and Chromium showing the desk full screen.
 
@@ -28,19 +28,23 @@ host/pty_shim.py  →  your shell on a pseudo-terminal
 
 ## Setup on the machine
 
-Requirements: Node 22.18+ (the project already needs it), `python3` (preferred; without it the host falls back to util-linux `script`, which works but cannot resize the terminal), and **Chromium** (Debian package `chromium`) or Chrome for Testing.
+The kiosk script and shell installer target a POSIX/Linux desktop with `xinit`, an installed `jazu`, `python3` (or the util-linux `script` PTY fallback), and Chromium or Chrome for Testing. A source checkout can use a wrapper that executes `node /absolute/path/to/src/main.ts "$@"`; a standalone unpacked installer needs a project-supported Node runtime. The native launcher pins its runtime and keeps Electron in Node mode.
 
-> Google Chrome (branded) removed `--load-extension` in version 137 and the workaround flag in 142, so a kiosk that loads the extension from the command line needs Chromium. With branded Chrome you can still load the extension once through `chrome://extensions` → Developer mode → *Load unpacked* inside the kiosk profile; the profile remembers it.
+The launcher requires a browser build that accepts `--load-extension`. [Chromium's announcement](https://groups.google.com/a/chromium.org/g/chromium-extensions/c/1-g8EFx2BBY) distinguishes Chromium/Chrome for Testing from branded Chrome, which removed this flag. Verify the target build during display acceptance.
 
 ```sh
-cd /opt/jazu                       # your clone
-npm ci && npm run build            # once; `npm run serve` later rebuilds only what changed
-npm run extension:install -- --origin http://localhost:8080 --user-data-dir ~/.config/jazu-desk
+cd /opt/jazu                       # the public site, config.json and content/
+jazu make build extension
+jazu native-host install --origin http://localhost:8080 --user-data-dir "$HOME/.config/jazu-desk"
+cp .cache/extension/xinitrc.example "$HOME/.xinitrc"
+chmod +x "$HOME/.xinitrc"
 ```
 
-`extension:install` does three things: pins a launcher (`extension/host/jazu-host`) to the Node that ran it (Chrome starts hosts with a minimal `PATH`, so `nvm` installs would otherwise not be found); writes `jazu.desk.host.json` into `<user-data-dir>/NativeMessagingHosts/` (Chromium reads that folder first, so **the `--user-data-dir` you install for must be the one you launch with**; with no `--user-data-dir` it covers `~/.config/jazu-desk`, `~/.config/chromium` and `~/.config/google-chrome`); and, with `--origin`, rewrites `allowed_origins.json`. `--system` additionally installs to `/etc/chromium/native-messaging-hosts` (needs root). Re-run it after moving the checkout or changing Node. `npm run extension:uninstall` removes everything it wrote.
+The installer pins `.cache/extension/host/jazu-host` to the current runtime/entry, writes a `jazu.desk.host.json` native manifest for the fixed extension id, and records the explicitly allowed page origin. The browser profile must match the installed `--user-data-dir`. `--system` additionally targets system native-host directories. Reinstall after moving the runtime. Use `jazu native-host install --uninstall --user-data-dir "$HOME/.config/jazu-desk"` to remove that profile's registration. A standalone unpacked package also retains `node .cache/extension/host/install.ts`.
 
-Then use `xinitrc.example` as the basis for `~/.xinitrc` and start with `startx`. Inside `/desk`, **Open terminal** now starts the device shell whenever the bridge answers; typing `host:` in a window's source field forces it, `pid:` always gives the WASM shell.
+Configure the absolute `JAZU_DIR`, `JAZU_BIN`, `CHROMIUM_BIN`, `JAZU_KIOSK_PORT`, `JAZU_KIOSK_PROFILE` and optional `JAZU_EXTENSION_DIR` in the launcher environment, then start the session with `startx`. Defaults use `/opt/jazu`, the PATH executables, port 8080 and the profile above. It binds `jazu -ss 127.0.0.1:PORT` explicitly to IPv4 loopback, accepts only its own child's exact post-listen readiness line, and starts Chromium at the allowlisted `localhost` origin in kiosk mode. This avoids inconsistent localhost IPv4/IPv6 resolution between the listener and browser. An occupied port or failed child never authorizes browser startup. Browser exit stops its server; server exit stops its browser. Private temporary readiness logs are removed on exit. It does not disable Chromium's sandbox or cookie protections.
+
+Inside `/desk`, **Open terminal** starts the device shell whenever the bridge answers; `host:` forces it and `pid:` uses the WASM shell. Native messaging stdout remains exclusively framed protocol, following [Chrome's native-messaging contract](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging).
 
 If you change the server port, run the installer again with the new `--origin` (or edit `allowed_origins.json`) and reload the extension.
 
