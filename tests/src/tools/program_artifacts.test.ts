@@ -2,7 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { execFileSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { gzipSync, gunzipSync } from "node:zlib"
@@ -57,13 +57,23 @@ test("archive parser rejects links, duplicate files, changed bytes and missing e
     const f = fixture()
     try {
         const raw = gunzipSync(f.archive), variants: Buffer[] = []
-        const link = Buffer.from(raw); link[156] = 50; variants.push(link)
+        const link = Buffer.from(raw); link[156] = 50; link.fill(32, 148, 156)
+        link.write(link.subarray(0, 512).reduce((sum, byte) => sum + byte, 0).toString(8).padStart(6, "0") + "\0 ", 148); variants.push(link)
         const changed = Buffer.from(raw); changed[512] ^= 1; variants.push(changed)
         variants.push(raw.subarray(0, raw.length - 1024))
         for (const bytes of variants) { const archive = gzipSync(bytes); assert.throws(() => unpack_verified(archive, repin(f.manifest, archive)), /archive|integrity/) }
         const first = f.manifest.files[0], data = readFileSync(join(f.root, first.path)), duplicate = archive_files([{ path: first.path, data }, { path: first.path, data }])
         assert.throws(() => unpack_verified(duplicate, repin(f.manifest, duplicate)), /unsafe archive/)
     } finally { f.cleanup() }
+})
+test("a destination directory link is rejected before download or external writes", async () => {
+    const f = fixture(), outside = mkdtempSync(join(tmpdir(), "programs-outside-"))
+    try {
+        rmSync(join(f.root, "build/demo"), { recursive: true })
+        symlinkSync(outside, join(f.root, "build/demo"), process.platform === "win32" ? "junction" : "dir")
+        await assert.rejects(restore_programs(f.root, (async () => { throw Error("must not download") }) as typeof fetch), /cannot contain links/)
+        assert(!existsSync(join(outside, "demo.wasm")))
+    } finally { f.cleanup(); rmSync(outside, { recursive: true, force: true }) }
 })
 test("manifests require the exact program inventory, declared WASM checksum and committed recipes", () => {
     const f = fixture()
