@@ -5,6 +5,7 @@ import { sign_origin, verify_origin } from "../../../shared/sign.ts"
 import { public_repository_catalog } from "../../../shared/content/repo/catalog.ts"
 import { repo_sources } from "../../../shared/content/repo.ts"
 import type { worker_env } from "../../../cloud/router/index.ts"
+import { route } from "../../../cloud/router/index.ts"
 
 const dispatch_secret = "synthetic-dispatch-secret-at-least-32-characters", origin_secret = "synthetic-origin-secret-at-least-32-characters"
 const body = { project: "demo", repository: "team/demo", branch: "staging", commit: "a".repeat(40) }
@@ -58,4 +59,20 @@ test("signed status stays on the configured branch and uses only the ordinary pu
     assert.equal((await pipeline_status(await get("project=demo&branch=master"), env, async () => assert.fail())).status, 400)
     assert.equal((await pipeline_status(await get("project=private&branch=staging"), env, async () => assert.fail())).status, 404)
     assert.equal((await pipeline_status(new Request("https://staging.example.com/api/_/pipeline/runs?project=demo&branch=staging"), env, async () => assert.fail())).status, 403)
+})
+
+test("website routing preserves Actions signatures and dispatches the pipeline API with its configured origin", async () => {
+    const env = await fixture()
+    const response = await route(await signal(), env, async forwarded => {
+        assert.equal(forwarded.url, "https://stage-server.example.net/pipeline/sync")
+        assert(await verify_origin(forwarded, origin_secret, new Map()))
+        return Response.json({ data: { commit: body.commit, branch: "staging" } }, { status: 202 })
+    })
+    assert.equal(response.status, 202)
+    const request = new Request("https://staging.example.com/api/_/pipeline/runs?project=demo&branch=staging")
+    const status = await route(new Request(request, { headers: await sign_origin(request, dispatch_secret, "github-actions") }), env, async forwarded => {
+        assert.equal(forwarded.url, "https://stage-server.example.net/ci/demo/runs?branch=staging")
+        return Response.json({ runs: [] })
+    })
+    assert.equal(status.status, 200)
 })
