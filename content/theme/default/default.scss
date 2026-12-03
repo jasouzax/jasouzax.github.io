@@ -8324,7 +8324,7 @@ body:has(#motion_pause:checked) {
 @media (orientation: portrait) {
     .desk_wbox_head {
         display: grid;
-        grid-template-columns: 1.5rem 4.5rem minmax(0, 1fr) calc(3rem + 2px) calc(3rem + 6px) repeat(3, auto);
+        grid-template-columns: 1.5rem 4.5rem minmax(0, 1fr) calc(3rem + 2px) calc(4.5rem + 6px) repeat(3, auto);
         grid-template-rows: calc(1.5rem + 1px) calc(1.5rem + 2px);
         align-items: center;
         height: auto;
@@ -8495,8 +8495,16 @@ body:has(#motion_pause:checked) {
 
 @include preferences.preferences;
 
-.desk_wbox_head { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); border-bottom: 1px solid var(--accent); }
-.desk_wbox.is_focus > .desk_wbox_head { background: color-mix(in srgb, var(--accent) 32%, var(--panel)); }
+.desk_wbox_head, .desk_wbox.is_focus > .desk_wbox_head { background: var(--solid); color: var(--on-solid); border-bottom: 1px solid var(--on-solid); }
+.desk_wbox_head :is(.desk_wbox_head_tool, .desk_wbox_head_path, .desk_wbox_head_breadcrumbs button, .desk_wbox_head_mode > button, .desk_wbox_head_mime > summary, .desk_wbox_head_drop > summary) { color: var(--on-solid); }
+.desk_wbox_head :is(.desk_wbox_head_actions, .desk_wbox_head_mode, .desk_wbox_head_source, .desk_wbox_head_mime, .desk_wbox_head_actions > button + button) { border-color: color-mix(in srgb, var(--on-solid) 45%, transparent); }
+.desk_wbox_head .desk_wbox_head_path::placeholder { color: var(--on-solid); opacity: .7; }
+.desk_wbox_head .desk_wbox_head_source > .desk_wbox_head_mode > button.desk_wbox_head_tool[aria-checked="true"] { color: var(--on-solid); background: color-mix(in srgb, var(--on-solid) 18%, transparent); box-shadow: inset 0 -2px var(--on-solid); }
+.desk_wbox_head .list_drop { color: var(--text); }
+.desk_wbox_head :is(.desk_wbox_head_address, .desk_wbox_head_path, .desk_wbox_head_mode, .desk_wbox_head_mime > summary) { background: transparent; caret-color: var(--on-solid); }
+.desk_wbox_head .desk_wbox_head_address > .desk_wbox_head_path:focus { background: var(--solid); color: var(--on-solid); }
+.desk_wbox_head .desk_wbox_head_breadcrumbs > button:hover { color: var(--on-solid); text-decoration: underline; }
+.desk_wbox_head .desk_wbox_head_path::selection { color: var(--solid); background: var(--on-solid); }
 
 .desk_wbox:fullscreen { display: flex; flex-direction: column; background: var(--panel); padding: 0; }
 .desk_wbox:fullscreen > :not(.desk_wbox_head) { flex: 1 1 auto; min-height: 0; }
@@ -8535,4 +8543,5 @@ body:has(#motion_pause:checked) {
     border-radius: var(--r-sm);
     > button { border: 0; border-radius: 0; margin: 0; }
     > button + button { border-left: 1px solid var(--edge); }
+    > button:disabled { opacity: .45; }
 }

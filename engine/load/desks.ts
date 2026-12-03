@@ -14,6 +14,7 @@ export function expand_desks(model: site_model): void {
             const source = base.node, windows = window_attrs ? window_attrs.map(attrs => element("window", attrs, source)) : [element("window", {}, source), element("window", { split: "1", type: mime, view: "true", ...(attrs.editor ? { edit: "true" } : {}) }, source)]
             if (slug === "pdf-merge") windows.splice(1, 0, element("window", {}, source))
             if (slug === "network") windows.splice(1)
+            if (!attrs.environment && slug !== "network") for (const window of windows) window.attrs.files = "true"
             const desk = element("desk", { name, auto: "true", workflow: slug, ...attrs }, source, windows)
             const node = element("page", { path, lang: base.lang, name, info: `${name} with local browser tools.`, menu: "false" }, source, [desk])
             model.pages.push({ ...base, path, name, info: node.attrs.info, node, rank: null })

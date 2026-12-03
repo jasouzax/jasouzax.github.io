@@ -1,5 +1,9 @@
 # Desktop (`desk`): runtime and WASM toolchain
 
+Window heads use an opaque theme primary fill with inverse foreground controls. The grouped Download button exports the current rendered bytes (including unsaved edits) without writing a Save destination; it is disabled for empty windows, folders, live processes and failed resources.
+
+Computes uses outlined fields with floating labels. The mount field's Home icon selects `account_identity().home`; the Personal Home toolbar group is removed. Mount paths are root-owned virtual paths, including `/`, with traversal rejected. The default published-content computer is **Shared Computer**; new computers have independent minimal roots. Device folders picked by `<window files/>` mount at `/tmp` for the current virtual computer; the general New Window template keeps its terminal and virtual-home actions.
+
 The Desktop breadcrumb has a trailing child-page menu. It lists general file actions by default; its search also finds specific conversion and editor routes. `/desk/convert` opens an upload window with an automatic-MIME split, `/desk/edit` and `/desk/view` open one empty window in the chosen mode, and `/desk/compare` opens a source and a split for a second file. Leaf pages and Portfolio have no trailing child menu.
 
 In landscape layouts, drag the separator beside the open menu to change its width, even after closing every window. Resizing captures the pointer on the document root, so layout refreshes and fast movement do not interrupt it. Junction handles change both adjacent axes, including a menu/window junction. Focused separators accept arrow keys (20 pixels) and Shift+arrows (80 pixels). Menu width stays with the current desk; portrait layouts retain their full-width menu.

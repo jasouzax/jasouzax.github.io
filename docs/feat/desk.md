@@ -186,6 +186,9 @@ A real deployment from Docker on the Pi published the split prototype to staging
 
 ## Navigation and menu consistency
 
+- [?] Opaque inverse window heads, header downloads, floating-label resource fields and a home shortcut inside mount inputs; root-owned mounts and Shared Computer naming are implemented.
+- [?] Authored file-only windows pick device folders into `/tmp`; general New Window preserves terminal/home actions.
+
 - [?] Stable pointer capture and junction handles resize adjacent menu/window tracks; normal file opens replace the focused window.
 - [?] Compact router settings, grouped media controls, inline numbered resource names and persisted shared filesystem mounts.
 - [?] Desktop items accept window drops and persist contained document edits; grouped menu skeletons and a soft portrait shine are implemented.

@@ -155,7 +155,7 @@ test("real FFmpeg converts WAV to MP3 with encoded audio bytes", async ({ page }
 test("network route maps default router and computer and persists Internet setting", async ({ page }) => {
     await page.goto("/desk/network")
     await expect(page.locator(".desk")).toHaveAttribute("data-display-mode", "map")
-    await expect(page.locator(".desk_map_view")).toContainText("Computer 1")
+    await expect(page.locator(".desk_map_view")).toContainText("Shared Computer")
     await expect(page.locator(".desk_map_view")).toContainText("192.168.1.2")
     await page.locator("#head_menu > summary").click()
     const router = page.locator('[data-router-id="router-1"]')

@@ -14,9 +14,10 @@ test("shared mounts revoke retained file handles when disconnected", async () =>
     await assert.rejects(file.getFile(), { name: "NotAllowedError" })
     await assert.rejects((await other.getDirectoryHandle("team")).getFileHandle("shared.txt"), { name: "NotAllowedError" })
 })
-test("mount points reject traversal and replacement of the root", () => {
+test("root-owned mount points include root and reject traversal", () => {
     assert.equal(mount_path("/mnt//team/"), "/mnt/team")
-    for (const path of ["/", "//", "mnt", "/mnt/../home", "/mnt/./x", "/mnt\\x"]) assert.throws(() => mount_path(path))
+    assert.equal(mount_path("//"), "/")
+    for (const path of ["mnt", "/mnt/../home", "/mnt/./x", "/mnt\\x"]) assert.throws(() => mount_path(path))
 })
 test("a writer opened on one connection cannot commit after reconnecting elsewhere", async () => {
     let source = memory_directory("first")
