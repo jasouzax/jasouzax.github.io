@@ -44,6 +44,8 @@ export type worker_env = Work_Env & Server_Env & {
     ASSETS?: { get(key: string, options?: { range: Headers, onlyIf: Headers }): Promise<object_result | null> }
     REGISTRY?: { get(key: string): Promise<string | null> }
     REPOSITORIES?: { get(key: string): Promise<string | null> }
+    PIPELINE_SECRET?: string
+    PIPELINE_BRANCH?: string
 }
 type fetcher = (request: Request) => Promise<Response>
 export type worker_context = { waitUntil(promise: Promise<unknown>): void }
@@ -68,7 +70,7 @@ export async function route(request: Request, env: worker_env, upstream: fetcher
     const host = await host_route(request, env, projects, upstream)
     if (host) return host
     if (/^\/projects\/[^/]+(?:\.git)?\/(?:HEAD|info|objects|git-|_git)/.test(path)) return api_error("not_found", "Use the repository host", 404)
-    if (path === "/api" || path.startsWith("/api/")) return api_route(request, env, context)
+    if (path === "/api" || path.startsWith("/api/")) return api_route(request, env, context, upstream)
     if (!["GET", "HEAD"].includes(request.method)) return api_error("method_not_allowed", "Static routes allow GET and HEAD", 405)
     if (path.startsWith("/assets/media/") || path.startsWith("/assets/wasm/")) {
         const response = await static_object(request, env, path.slice(1))

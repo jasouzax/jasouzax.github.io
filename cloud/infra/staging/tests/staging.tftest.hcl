@@ -29,12 +29,12 @@ run "preserve_existing_signing_key" {
 run "inherit_optional_secrets_without_local_copies" {
   command = plan
   variables {
-    inherited_secret_names = ["AUTH_JWT_SECRET", "SERVER_AGENT_SECRET"]
+    inherited_secret_names = ["AUTH_JWT_SECRET", "SERVER_AGENT_SECRET", "PIPELINE_SECRET"]
     auth_jwt_secret        = null
     server_agent_secret    = null
   }
   assert {
-    condition     = alltrue([for name in ["AUTH_JWT_SECRET", "SERVER_AGENT_SECRET"] : one([for binding in cloudflare_workers_script.router.bindings : binding.type if binding.name == name]) == "inherit" && one([for binding in cloudflare_workers_script.router.bindings : binding.text if binding.name == name]) == null])
+    condition     = alltrue([for name in ["AUTH_JWT_SECRET", "SERVER_AGENT_SECRET", "PIPELINE_SECRET"] : one([for binding in cloudflare_workers_script.router.bindings : binding.type if binding.name == name]) == "inherit" && one([for binding in cloudflare_workers_script.router.bindings : binding.text if binding.name == name]) == null])
     error_message = "Optional secrets must remain inherited even when their local values are absent."
   }
 }

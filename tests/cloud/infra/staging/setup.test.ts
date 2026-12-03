@@ -19,6 +19,8 @@ test("staging setup maps existing private environment names and preserves explic
     assert.equal(env.TF_VAR_staging_pages_project, undefined, "production variable names must not override staging defaults")
     assert.equal(staging_environment({ HMAC_SECRET: "legacy-test" }, "/worker.js").TF_VAR_origin_hmac_secret, "legacy-test")
     assert.equal("TF_VAR_account_id" in source, false)
+    assert.equal(staging_environment({ PIPELINE_SECRET: "synthetic-pipeline-secret" }, "/worker.js").TF_VAR_pipeline_secret, "synthetic-pipeline-secret")
+    assert.equal(staging_environment({ PIPELINE_SECRET: "synthetic-pipeline-secret", TF_VAR_pipeline_secret: "explicit-dispatch-secret" }, "/worker.js").TF_VAR_pipeline_secret, "explicit-dispatch-secret")
     const google = staging_environment({ GOOGLE_CLIENT_ID: "test.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "google-test-secret", GOOGLE_ADMIN_SUB: "synthetic-owner-subject" }, "/worker.js")
     assert.equal(google.TF_VAR_google_client_id, "test.apps.googleusercontent.com")
     assert.equal(google.TF_VAR_google_client_secret, "google-test-secret")

@@ -4,6 +4,7 @@ locals {
   plain_bindings = concat(
     [
       { name = "DOMAIN", type = "plain_text", text = var.domain },
+      { name = "PIPELINE_BRANCH", type = "plain_text", text = var.production_branch },
       { name = "API_ORIGIN", type = "plain_text", text = "https://api.${var.domain}" },
       { name = "INFRA_REVISION", type = "plain_text", text = var.infra_revision },
       { name = "PAGES_ORIGIN", type = "plain_text", text = local.pages_origin },
@@ -22,6 +23,7 @@ locals {
     var.google_admin_sub == null ? [] : [{ name = "GOOGLE_ADMIN_SUB", type = "secret_text", text = var.google_admin_sub }],
     var.owner_claim_hash == null ? [] : [{ name = "OWNER_CLAIM_HASH", type = "secret_text", text = var.owner_claim_hash }],
     var.auth_jwt_secret == null ? [] : [{ name = "AUTH_JWT_SECRET", type = "secret_text", text = var.auth_jwt_secret }],
+    var.pipeline_secret == null ? [] : [{ name = "PIPELINE_SECRET", type = "secret_text", text = var.pipeline_secret }],
     var.origin_hmac_secret == null ? [] : [{ name = "ORIGIN_HMAC_SECRET", type = "secret_text", text = var.origin_hmac_secret }],
     var.server_agent_secret == null ? [] : [{ name = "SERVER_AGENT_SECRET", type = "secret_text", text = var.server_agent_secret }],
     var.work_fallback_key == null ? [] : [{ name = "WORK_FALLBACK_KEY", type = "secret_text", text = var.work_fallback_key }],
