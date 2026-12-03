@@ -1,53 +1,54 @@
-name: Build, and Deploy
+name: Validate and deploy branch pipeline
 
 on:
   push:
-    branches:
-      - main
+    branches: [master, staging]
+  workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages"
+  group: deploy-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  validate:
+    if: github.ref_name == 'master' || github.ref_name == 'staging'
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 20
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      #- name: Run tests
-      #  run: npm run test
-
-      - name: Build Static Site
-        run: npm run build
-
-      - name: Setup GitHub Pages
-        uses: actions/configure-pages@v4
-
-      - name: Upload dist/ directory as artifact
-        uses: actions/upload-pages-artifact@v3
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          path: './dist'
+          node-version: 24.23.0
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run types
+      - run: npm run test:engine
+      - run: npm run test:content
+      - name: Verify pipeline transport and component boundaries
+        run: node --import tsx --test tests/cloud/api/pipeline.test.ts tests/src/server/pipeline/dispatch.test.ts tests/src/tools/pipeline.test.ts tests/layout.test.ts
 
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+  deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ github.ref_name == 'staging' && 'staging' || 'production' }}
+      url: ${{ steps.pipeline.outputs.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.23.0
+          package-manager-cache: false
+      - name: Run the matching node pipeline and wait for this commit
+        id: pipeline
+        run: node src/tools/pipeline.ts
+        env:
+          JAZU_PIPELINE_SECRET: ${{ secrets.JAZU_PIPELINE_SECRET }}
