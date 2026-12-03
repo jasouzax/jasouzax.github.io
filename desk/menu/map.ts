@@ -286,7 +286,7 @@ export function init_map(desk: HTMLElement): () => void {
             const pid = /^pid:(\d+)$/.exec(uri)
             const existing = pid ? state.windows.find(item => item.pid === Number(pid[1])) : null
             if (existing) { focus_window(existing); existing.el.focus({ preventScroll: true }); return }
-            const item = new_window()
+            const item = state.focused || new_window()
             if (item) void open_source(item, uri)
         }
     }, { signal })

@@ -26,7 +26,7 @@ export const skeleton_css = `
 #loading_overlay.background_fade::before { opacity: 0; }
 .loading_shapes { position: absolute; inset: 0; }
 .loading_placeholder { position: absolute; overflow: hidden; border: 1px solid rgb(var(--loading-gray) / .25); background: rgb(var(--loading-gray) / .14); border-radius: 3px; opacity: .75; }
-.loading_shapes::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 20%, rgb(var(--loading-gray) / .28) 50%, transparent 80%); transform: translateX(-110%); animation: skeleton_shine 1.6s ease-in-out infinite; }
+.loading_shapes::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 0%, rgb(var(--loading-gray) / .08) 30%, rgb(var(--loading-gray) / .32) 50%, rgb(var(--loading-gray) / .08) 70%, transparent 100%); transform: translateX(-110%); animation: skeleton_shine 1.6s ease-in-out infinite; }
 @keyframes skeleton_shine { to { transform: translateX(110%); } }
 @keyframes skeleton_enter { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #loading_overlay, .loading_shapes::after { animation: none; } #loading_overlay::before { transition: none; } }

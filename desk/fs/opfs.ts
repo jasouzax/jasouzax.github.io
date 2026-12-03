@@ -438,9 +438,9 @@ async function save_file(item: desk_window, handle: file_handle, blob: Blob): Pr
 async function open_file(node: fs_node, force_new = false): Promise<void> {
     const handle = node.handle as file_handle | null
     if (!handle) return
-    // an empty window takes the file; otherwise it gets a window of its own
+    // Normal opening replaces the focused window; explicit New Window reserves another tile.
     const focused = state.focused
-    let target: desk_window | null = !force_new && focused && !focused.file && !focused.path && focused.pid === null ? focused : null
+    let target: desk_window | null = !force_new ? focused : null
     target ??= new_window()
     if (!target) return
     try {
@@ -457,7 +457,7 @@ async function open_file(node: fs_node, force_new = false): Promise<void> {
 export async function open_entry(node: fs_node, force_new = false): Promise<void> {
     if (node.kind === "file") return open_file(node, force_new)
     const focused = state.focused
-    const target = !force_new && focused && !focused.file && !focused.path && focused.pid === null ? focused : new_window()
+    const target = !force_new && focused ? focused : new_window()
     if (!target) return
     await open_source(target, `file://${node.path}`)
     focus_window(target)
