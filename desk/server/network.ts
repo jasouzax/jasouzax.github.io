@@ -68,7 +68,7 @@ export class Node_Network {
     }
 
     root(native: dir_handle): dir_handle {
-        const virtual = new Map<string, dir_handle>([["net", this.net], ["srv", this.srv], ["home", this.home]])
+        const virtual = new Map<string, dir_handle>([["srv", this.srv], ["home", this.home]])
         return { kind: "directory", name: native.name,
             async *values() { for await (const entry of native.values()) if (!virtual.has(entry.name)) yield entry; yield* virtual.values() },
             getDirectoryHandle: (name, options) => virtual.has(name) ? Promise.resolve(virtual.get(name)!) : native.getDirectoryHandle(name, options),

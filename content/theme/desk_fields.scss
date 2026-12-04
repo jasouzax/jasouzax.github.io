@@ -4,7 +4,7 @@
     .desk_computes_menu .desk_settings_body > form { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; }
     .desk_computes_menu .desk_outlined_field { position: relative; display: block; box-sizing: border-box; width: 100%; min-width: 0; margin-block: .4em .1em; border: 1px solid var(--line); border-radius: .45em; background: var(--panel); }
     .desk_computes_menu .desk_outlined_field > label { position: absolute; inset-block-start: -.7em; inset-inline-start: .65em; display: block; width: auto; max-width: calc(100% - 1.5em); padding: 0 .35em; margin: 0; background: var(--panel); color: var(--text-dim, inherit); font-size: .8em; line-height: 1.4; text-align: start; white-space: nowrap; }
-    .desk_computes_menu .desk_outlined_control { display: flex; align-items: center; min-width: 0; padding: .2em .55em .1em; gap: .4em; }
+    .desk_computes_menu .desk_outlined_control { display: flex; box-sizing: border-box; align-items: center; min-width: 0; min-height: 2.1em; padding: .6em .55em .1em; gap: .4em; }
     .desk_computes_menu .desk_outlined_control > :is(input, select) { box-sizing: border-box; display: block; flex: 1 1 0; width: 100%; min-width: 0; max-width: 100%; min-height: 1.3em; margin: 0; padding: .1em 0; border: 0; border-radius: 0; outline: none; background: transparent; color: var(--text, inherit); font: inherit; text-align: start; }
     .desk_computes_menu .desk_outlined_field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
     .desk_computes_menu .desk_outlined_field:focus-within > label { color: var(--accent); }

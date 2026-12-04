@@ -49,10 +49,10 @@ export async function check_permissions(nodes: fs_node[]): Promise<void> {
     }))
 }
 
-// Aliases in /net can refer to the same directory through different filesystem roots.
+// Shared mounts can refer to the same directory through different computer roots.
 export function recursive_target(source: fs_node, target: fs_node): boolean {
     if (source.kind !== "dir") return false
-    if (source.path === "/" || source.path === "/net") return true
+    if (source.path === "/") return true
     const identity = (node: fs_node): unknown => {
         const handle = node.handle as { native_handle?: unknown } | null
         return handle?.native_handle || handle

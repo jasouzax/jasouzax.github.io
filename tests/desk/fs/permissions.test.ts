@@ -54,11 +54,11 @@ test("a file read failure disables reading its content without blocking creation
 test("peer aliases cannot copy directories into themselves or re-export the network", () => {
     const handle = { kind: "directory", name: "shared" }
     const root = { path: "/", kind: "dir", parent: null, handle: {} } as unknown as fs_node
-    const source = { path: "/net/peer/shared", kind: "dir", parent: root, handle: { native_handle: handle } } as unknown as fs_node
+    const source = { path: "/mnt/shared", kind: "dir", parent: root, handle: { native_handle: handle } } as unknown as fs_node
     const parent = { path: "/shared", kind: "dir", parent: root, handle } as unknown as fs_node
     const target = { path: "/shared/child", kind: "dir", parent, handle: {} } as unknown as fs_node
     assert.equal(recursive_target(source, target), true)
-    assert.equal(recursive_target({ ...source, path: "/net" }, root), true)
+    assert.equal(recursive_target({ ...source, path: "/" }, root), true)
     assert.equal(recursive_target(source, root), false)
 })
 

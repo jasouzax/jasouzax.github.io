@@ -1,8 +1,8 @@
-/* A deterministic union preserves server ownership; ambiguous writes require an explicit /net path. */
+/* A deterministic union preserves server ownership; ambiguous writes require selecting a computer in Computes. */
 import type { dir_handle, file_handle } from "./opfs.ts"
 type Entry = dir_handle | file_handle
 const missing = (error: unknown) => error instanceof DOMException && error.name === "NotFoundError"
-const conflict = () => new DOMException("Several servers own this path. Choose its /net/{server} path to change it.", "InvalidModificationError")
+const conflict = () => new DOMException("Several servers own this path. Select its computer in Computes to change it.", "InvalidModificationError")
 export function union_directory(name: string, sources: () => dir_handle[]): dir_handle {
     const find = async (child: string): Promise<Entry[]> => {
         const matches: Entry[] = []

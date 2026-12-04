@@ -31,7 +31,7 @@ export function forget_compute(id: string): Promise<unknown> { return transact("
 async function computer_storage(): Promise<dir_handle> {
     return (await navigator.storage.getDirectory()).getDirectoryHandle(computes_storage_name, { create: true })
 }
-/** A persistent root with page-local /tmp and a replaceable /net overlay. */
+/** A persistent independent root with page-local /tmp. */
 export async function computer_directory(id: string, name: string, create = false): Promise<memory_handle> {
     if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error("Invalid computer ID")
     const base = await (await computer_storage()).getDirectoryHandle(id, { create })
@@ -39,7 +39,7 @@ export async function computer_directory(id: string, name: string, create = fals
         for (const dir of ["bin", "etc", "home", "usr", "var", "srv", "dev", "proc", "lib", "root"]) await base.getDirectoryHandle(dir, { create: true })
         await (await base.getDirectoryHandle("home")).getDirectoryHandle("user", { create: true })
     }
-    const mounts = new Map<string, dir_handle | file_handle>([["tmp", memory_directory("tmp")], ["net", memory_directory("net")]])
+    const mounts = new Map<string, dir_handle | file_handle>([["tmp", memory_directory("tmp")]])
     return { kind: "directory", name, native_handle: base,
         mount(name, handle) { mounts.set(name, handle.kind === "directory" ? named_directory(name, handle) : handle) },
         async *values() {

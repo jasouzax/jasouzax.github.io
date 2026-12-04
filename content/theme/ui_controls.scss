@@ -2,6 +2,14 @@
 :where(button, a, summary, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--focus, var(--accent, currentColor)) !important; outline-offset: 2px; }
 .desk_wbox_head :focus-visible, .desk_wbox_body_text :focus-visible { outline-offset: -2px; }
 .desk_wbox_head_breadcrumbs > button { box-sizing: border-box; min-inline-size: 1.5rem; min-block-size: 1.5rem; padding-inline: .15em; }
+.desk_computes_menu .desk_outlined_control > :is(input, select):focus-visible { outline: none !important; }
+.desk_computes_menu .desk_outlined_field:focus-within { outline: 2px solid var(--focus); outline-offset: 1px; box-shadow: none; }
+.desk_computes_menu .desk_outlined_field { margin-block: .5em .1em; }
+.desk_computes_menu .desk_settings_body { gap: .25em; }
+.desk_computes_menu .desk_settings_body > form { padding: .1em 0; gap: .35em; }
+.desk_computes_menu .desk_settings_body .desk_outlined_control > :is(input, select) { line-height: 1.4; height: auto; min-height: 1.4em; }
+.desk_computes_menu .desk_settings_body .desk_outlined_field > label { display: block; line-height: 1.1; inset-block-start: -.55em; }
+.desk_side_tabs_ul > li:last-child, .desk_side_tabs_ul > li:last-child > .desk_side_tabs_drop, .desk_side_tabs_ul > li:last-child > .desk_side_tabs_drop > summary { border-inline-end: 0; }
 .desk_save_dialog { box-sizing: border-box; width: min(32rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); margin: auto; padding: 1.1rem; border: 1px solid var(--line, currentColor); border-radius: .75rem; background: var(--panel); color: var(--text); box-shadow: 0 1rem 4rem #0005; overscroll-behavior: contain; scroll-padding: 1rem; }
 .desk_save_dialog::backdrop { background: #0008; backdrop-filter: blur(3px); }
 .desk_save_dialog form { display: flex; flex-direction: column; gap: .9rem; min-width: 0; }

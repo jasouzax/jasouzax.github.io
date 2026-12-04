@@ -23,7 +23,7 @@
 
 ### Personal-server Computes
 
-On the owner's `/server` desk, the authenticated node list supplies a separate, non-removable Computes entry for each declared personal server, labeled with its node id. Each root uses a node-pinned network connection; changing the Sessions selector does not retarget files or open terminals. Its `/net`, `/srv` and `/home` overlays use the shared owner network. Duplicate list updates preserve loaded roots. Offline declared nodes remain present and report offline errors instead of falling through to another machine.
+On the owner's `/server` desk, the authenticated node list supplies a separate, non-removable Computes entry for each declared personal server, labeled with its node id. Each root uses a node-pinned network connection; changing the Sessions selector does not retarget files or open terminals. Its `/srv` and `/home` overlays use the shared owner network; each server is selected through Computes. Duplicate list updates preserve loaded roots. Offline declared nodes remain present and report offline errors instead of falling through to another machine.
 
 Removing a declaration unregisters its entry and returns a selected removed compute to the browser VFS. Leaving owner mode closes all personal-server entries; late messages cannot recreate them. Older servers that never send a node list retain the generic Personal Server entry. An explicit empty list clears declared servers and does not reintroduce that fallback.
 
@@ -40,7 +40,6 @@ Verification: 10 owner-network/link/lifecycle unit tests and all 19 server-desk 
 | `/home/user` | The visitor's own: browser file system, or a folder picked with the File System Access API, or mirrored to their Google Drive; the work repository is `/home/user/{id}` | yes | persistent, private to the visitor |
 | `/srv/blogs/{id}` | Published blog files, read-only HTTP mount, lazy | in-memory overlay | vanishes on refresh |
 | `/srv/events/{id}` | Published event files, same | in-memory overlay | vanishes on refresh |
-| `/net/{id}` | The selected owner-authorized server filesystem | owner only | server |
 | `/srv/projects/{id}` | The project's repository on the owner's server (through the API) | contributors only; others get an in-memory overlay | server for contributors |
 | `/bin`, `/usr` | Stubs and data, one per plugin | persistent overlay | local |
 | `/tmp` | Memory | yes | none |

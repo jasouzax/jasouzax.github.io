@@ -18,3 +18,15 @@ test("persisted maps reject malformed coordinates, image protocols and oversized
     assert.deepEqual(value.positions.good, { x: 40, y: 80, width: 120 }); assert.equal(value.positions.bad, undefined); assert.equal(value.positions.huge.width, undefined)
     assert.equal(value.routes.bad, undefined); assert.deepEqual(value.decorations, [])
 })
+
+test("dragging elbows onto adjacent sides merges duplicate and reversed segments", () => {
+    const from = { x: 0, y: 0 }, to = { x: 240, y: 80 }, points = [{ x: 0, y: 0 }, { x: 80, y: 0 }, { x: 80, y: 40 }, { x: 160, y: 40 }, { x: 160, y: 80 }, to]
+    const merged = connector(from, to, move_segment(points, 2, { x: 0, y: -40 }))
+    assert.deepEqual(merged, [from, { x: 160, y: 0 }, { x: 160, y: 80 }, to])
+    assert.deepEqual(orthogonal([{ x: 0, y: 0 }, { x: 80, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 80 }]), [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 80 }])
+})
+
+test("preview flags, fill and custom borders survive bounded document loading", () => {
+    const value = read_document({ version: 1, positions: { folder: { x: 40, y: 80, preview: true } }, decorations: [{ id: "box", x: 0, y: 0, width: 160, height: 80, kind: "rectangle", text: "", color: "#123456", border: "#abcdef", fill: true }], root_groups: true })
+    assert.equal(value.positions.folder.preview, true); assert.equal(value.decorations[0].border, "#abcdef"); assert.equal(value.decorations[0].fill, true); assert.equal(value.root_groups, true)
+})

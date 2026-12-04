@@ -1,5 +1,7 @@
 # Feature status
 
+- [?] Files maps include editable root groups, decorations, opt-in file/folder previews and centered directory transitions; rectangles support dragged bounds/fill/borders, and connector edits merge redundant elbows. Generated `/net` roots are replaced by Computes selection and shared mounts.
+
 - [?] Shared accessible dialogs, stable keyboard focus, readable window MIME labels and narrow-editor caret tracking; [complete page/dialog UI review](ui-review-2026-12-04.md).
 
 - [?] Desktop headers use inverse colors and direct downloads; resource fields have floating labels/home mounts, and file-only windows provide device-folder picking into `/tmp`.
