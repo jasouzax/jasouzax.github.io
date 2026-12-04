@@ -68,7 +68,15 @@ Every icon registered in `config.json.icons` must exist in the default theme's i
 
 ### Original XP toolbar artwork
 
-Memory's object icons are already extracted, but its Explorer toolbar bitmap strips are not in the repository. The current Back/Forward buttons use a Luna-style green face; Refresh and Download retain styled control glyphs. The move menu uses a toolbar grip and needs no extra image.
+The XP-style toolbar pack in `content/theme/memory/winxp/toolbar/` comes from **AllNight's May 23, 2017 post** in the Classic Shell forum: [source discussion](https://www.classicshell.net/forum/viewtopic.php?f=8&t=5070), [direct attachment, ID 4644](https://www.classicshell.net/forum/download/file.php?id=4644). The attachment is named `WinXP_Explorer_Toolbar_Icons.zip`. The author describes these as close **fan recreations**, not original Microsoft resource extractions. Preserve that distinction when adding assets.
+
+The original 46 ICO files and the upstream README are retained. Regular icons are 25×25 and `_small` icons are 16×16. Corresponding RGBA PNGs preserve native dimensions and pixels. `provenance.json` records the source URLs, author, date, archive checksum, Pillow version and per-file checksums. No additional license grant is asserted beyond the supplied upstream material.
+
+To reproduce the import from the repository root, use Python with **Pillow 12.2.0**, then run `python src/tools/import_xp_toolbar.py`. The importer verifies archive SHA-256 **`54e03eb9d10f2cf82a59e828503c4a3c902b07c72a3c329bb793c3045380432c`** before writing files. Conversion is `Image.open(ICO).convert("RGBA").save(PNG, optimize=False, compress_level=9)`; no resizing, interpolation or palette substitution is performed. An upstream checksum change stops the import for manual inspection.
+
+The additional `shdocvw.dll_*.png` files under `winxp/icons/` were supplied by the project owner as DLL exports; their original VM build and conversion command were not recorded. The separately supplied `iexplore.exe_I*.ico` and `hmmapi.dll_I*.ico` collection retains its accompanying `icons/readme.txt`, which identifies [Animelove_1105's Internet Explorer 11 set](https://www.rw-designer.com/icon-set/ie11). Those assets must not be represented as original XP toolbar artwork. Temporary DLL working copies under `memory/.tmp/` are not vendored.
+
+For original XP resource extractions instead of the recreation pack, use the VM procedure below. The move menu uses a toolbar grip and needs no extra image.
 
 To supply the original artwork from the XP VM:
 

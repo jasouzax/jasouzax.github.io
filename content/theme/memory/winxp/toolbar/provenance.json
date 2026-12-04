@@ -1,0 +1,380 @@
+{
+  "source": "https://www.classicshell.net/forum/download/file.php?id=4644",
+  "post": "https://www.classicshell.net/forum/viewtopic.php?f=8&t=5070",
+  "author": "AllNight",
+  "posted": "2017-05-23",
+  "description": "Fan recreation of XP Explorer toolbar icons; not certified original Microsoft extractions",
+  "archive_sha256": "54e03eb9d10f2cf82a59e828503c4a3c902b07c72a3c329bb793c3045380432c",
+  "conversion": "Pillow: largest ICO frame to RGBA PNG, no resizing",
+  "pillow_version": "12.2.0",
+  "files": {
+    "Back.ico": {
+      "sha256": "47542d65fd7e4449a6beb12c14ec8932d6af7e12950d7d8bbb9761cbf5afdd6f",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "ed7ea2089e1a83de3bf8385271a071087f43e3fe958f8f69795c925331b78e1c"
+    },
+    "Back_small.ico": {
+      "sha256": "c62a49da9602367c76ac8e048fc0331f4c9ddb6aeb9cd540750b7923d78228b0",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "0340e9b4bc2e9f17ff96b03c50a9f2950cdb2723fe87c53645aa98930073c055"
+    },
+    "Copy.ico": {
+      "sha256": "d33f85a79c6fa24cdd2d5676300a63615c363c0fef0140b09bf068b4ae7bf459",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "a4de5555a8e900266f0a5930b41f76cd2fdc35c81b0400aafdf6eb7135c7de49"
+    },
+    "Copy_To.ico": {
+      "sha256": "43200df1d871c5de29c2392077d81f4c1a38af442f7bb34a5eaf2ae219665a83",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "f8d5eee9e4736178685350a56d69043524b4b707d6b9dd83cee2e0b8297fcc49"
+    },
+    "Copy_To_small.ico": {
+      "sha256": "fc4a4ef567cf992587245f3ed39d37e1e835afa83fb91d9f6e9a7b6c1eb3fca9",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "192709d47e83d63df977cc7de00e45c590d81b5744911c79706cf462d05c52ac"
+    },
+    "Copy_small.ico": {
+      "sha256": "5ec0e5173f619b2bcd89c1da8aa1b59722da5c8acddc2b2cfd2cc85d69d282a7",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "877d54863b1c734fd17180acf7c28593ffe296bf760f6c93517ea902637b2ca5"
+    },
+    "Cut.ico": {
+      "sha256": "396443ecf6920f5e6a90512f5256485cebe3a7a202ede19c320f96534b7ed8a1",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "bb1a5da905acb9e409e2fa9d261363eb18becd578d1798f33ea72430a08bc9a3"
+    },
+    "Cut_small.ico": {
+      "sha256": "bd4fb4bae5457aa9de79419000b086ab376c66cc3683a80c36730181035717bc",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "bc1c6c38c58d7b816f283976e6e0c755247161c96f713e0f6c7dccb10dc9c92c"
+    },
+    "Delete.ico": {
+      "sha256": "5a173dcb560b6ca05e7353d5170eb178d25bafb19e6bd8be73f92ee83a98bdb0",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "fd562d81256b67be3cc731d157ed08dcfbc1e43453e0321889c4e7901597fc5f"
+    },
+    "Delete_small.ico": {
+      "sha256": "e9af8b3e802742c7687c0712afb3e3b7a5ed114d1449b3e864ba50c7e41a1c1c",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "5f0e50cc4616f8a1fc905629057e868e8bf82262a4221219d14c691a8ddecdee"
+    },
+    "Disconnect.ico": {
+      "sha256": "55cc25a47e9de824b3827a9d4c589ba74fe71927076dee982cb52b0bcc536d90",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "4a8933d090de5d0fb57962dd07a5f2d895a544b4ee5dcbe5218c3fe474381993"
+    },
+    "Disconnect_small.ico": {
+      "sha256": "e425aaf23d84e5e734313a32b0f821951e01958a0b1f4ed86cd976ab162bfa38",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "622976c321c44c5acab5f8b01ab602a5032bc35a0e9ca1a95de29fdcd153719e"
+    },
+    "Favorites.ico": {
+      "sha256": "b1b7135f5abf3c3e93498e8f869c88802abf8dbde85b55df5150706f56b7c5a9",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "64701a2f1447a11216f3f9fd51a1a712b23093a12c94e37cb68811e797449cb2"
+    },
+    "Favorites_small.ico": {
+      "sha256": "e96e5dd4959c72f362fb82a7412d7f8d70de8c09b8fea9a2a1d2ae3f59f6cd2b",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "939aa79a10b20331e0425ca8f7dcffdaff24086d4f2a35943f7da60d1b3f835f"
+    },
+    "Folder_Options.ico": {
+      "sha256": "9a58b675e5d7e3b9c139aed2285355a2ef3afef22cb3939e29bd31ed18b1e7f9",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "0ad88e788242808d1405cd0309a3c62373418cd664f99b054dce152700ba9b95"
+    },
+    "Folder_Options_small.ico": {
+      "sha256": "3ea13cbb961f24eab24a2d7e66cc8affe1f94d9f14f058a17a557b50902ee727",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "078e2e151c779820c32118b22861595d00284db8717790246e4cfb179bb4fe34"
+    },
+    "Folders.ico": {
+      "sha256": "4c3f5fa90511bec819d8efa2246edecbd4e24ea0b37bb11afb48f2115a42dacb",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "47ac5200ce41c929daef3eef151c4892b92050cb23218a7fa5ef4bab809af482"
+    },
+    "Folders_small.ico": {
+      "sha256": "63492a79b6818e01c0de0013b0f3a086591e86bb99f18cd95d254a03e95f3e41",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "3157b41aefbd4e15897aa1705fadb48d8ee6a2714ad6953da33a1f8ef0ac4ce5"
+    },
+    "Forward.ico": {
+      "sha256": "7f9c6966961edbd55dc0ae6a690c54ac53e7559505e1c95829cb07b01d6f3e66",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "4d13dd0da457b0019465d5c03a52897d5e97e33519b70340edc4e5c1c4311556"
+    },
+    "Forward_small.ico": {
+      "sha256": "e3ab3854814847e918359a183fe50f3a98385b86d310a182fbe41861606af5aa",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "ee0db2446d57e9d57fb1a68a34680edfe69e070f1203e436affd5103955eac66"
+    },
+    "Full_Screen.ico": {
+      "sha256": "dd90eb6d601a42454e4880a932306fffeb1c832c770cd6e4d1e98921549131f7",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "5041d0cf94681ae4cdf99c03e49fec38fdeb871df77e40a04083224f93b805e2"
+    },
+    "Full_Screen_small.ico": {
+      "sha256": "dcb829333edbb9f4f7ba9d1b7cf9dcd1af1de99e16b00eac11ad862e09498ce6",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "1ea5b8a26315273472945b2e2194675365b1faefaebd455b14abc8bc191ac562"
+    },
+    "History.ico": {
+      "sha256": "fd1e4c80ccd8a8300d2ddb29fad56a673b6d1517aae436900d88c4ea564f95b6",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "3e769d8aa6a4c89dfac27b86193174fa44d6f3d7ef8bcb222dd240df79b04f0a"
+    },
+    "History_small.ico": {
+      "sha256": "33cafbc2cd91cdb0169e885ff6c3465bf834da20c185feb6de088b561a4260d6",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "9e8f081dc6e089b7986760dd684f5c781b52f058e82191dc61d7a98088f4cd6d"
+    },
+    "Home.ico": {
+      "sha256": "240c0094691231bac582771a8ce7eae4132b1c982dc4c0f8cb766e68215e62c0",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "13c0652ed622cf86c3d179925228e0c748c4a50bc29ee78d74d5d9af80fa18ae"
+    },
+    "Home_small.ico": {
+      "sha256": "ab6c2540f0189406791f744dc8fe797ec6079201a1ef9b577c7cb6f37caf7aba",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "281fdca43aed3556d25bbc29e58d7d5abffa3f29d57f6574841ecab2808e8e06"
+    },
+    "Map_Network_Drive.ico": {
+      "sha256": "1866d5a0b6201ccb0c1f2816de321ff6d3e3a47aca347cbfcbd0c1c5bc2fa6b5",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "1b913b4c1963410816d18ee37280e41dce4435c84014c78312a7b31a3e2f5221"
+    },
+    "Map_Network_Drive_small.ico": {
+      "sha256": "5855b7594d3c3bbbd99e53de9679801e9f055c762398adade78bd135f2899f16",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "0e46ed6186869312a4989c41fa0f4b62fa7ed6d4072e68385b8de4d9216cbab1"
+    },
+    "Move_To.ico": {
+      "sha256": "8f95d8a9a3095cc57c6925567ed96c1d52d04bc1ed7223c11764816e4a0cfb5a",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "a321d8c06e6254aea8b20150d2b6b7b76160d1538e807682c5a729e8a243ddc9"
+    },
+    "Move_To_small.ico": {
+      "sha256": "7b7fbe00f55aca20db2b4727420fd8671c68cd6f366e7662f4adf0ecb984b9bd",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "91f637a86280dd186673000f0c9f227e383eb4d9c39d3a2b70e23f722df13f51"
+    },
+    "Paste.ico": {
+      "sha256": "e313d2c7661f6a60932394fe169940fb892b434d282c90488207230025b850b2",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "2d325891cff4150ad96860523795bdf3df1c8e0078c148684e1a55655c84dcef"
+    },
+    "Paste_small.ico": {
+      "sha256": "1a4391d67364a2ded471871f69d5f6f08794ecaea84a2d95a67585b7a331a093",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "1a8e6c729e00a90d1995aa1befda171c24118f434eadfedb8e03ffc9b0512b8e"
+    },
+    "Properties.ico": {
+      "sha256": "88d0a295d32d8b65b3471354901dd1f63049afde77c3c1de6c4c293ab0dfe496",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "0f9e6f3882135abb35398e93d8860ea1d555157bb48be8ae7373ec6163a311c0"
+    },
+    "Properties_small.ico": {
+      "sha256": "57c4c36317d8ebfdfb9eb4aa562bb1b9d51308ca2288225eef8e942b6c610f56",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "1182b656606b5ed95ce28995e1fd82d003b7e08352d3649520ce2899d5fa4a8f"
+    },
+    "Refresh.ico": {
+      "sha256": "c90c5af91fa4170aa87b0a0427ae83e26de2691ca0a642c25a60bf878e1e587d",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "a828e634abdbb7886f8ea52e75110e247543bfb30a0d7b5150af3c978b90196e"
+    },
+    "Refresh_small.ico": {
+      "sha256": "b552302ba348cc37d62cc84ca7c28a9dddd58fb71365e0bf506dd02fe495fcca",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "c236325ee3c539d6654da29c851621793d343ff68da5253b5821166d0d75b076"
+    },
+    "Search.ico": {
+      "sha256": "8d9a22fbebe275a509916fbde186992af076baebe165e649517b8dbd9c29ac75",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "28b34dc8c46392f78ad300241f97fd1a20bf90ff09b3e63b176860dfcd608799"
+    },
+    "Search_small.ico": {
+      "sha256": "be673ad57da42e5d45745bb3d6ce8dcf46f8489d6087aacc012f74918b501f9f",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "31208b70f27972153ecb91d738977203094be63679e83d1fd0d4c010d938b6f1"
+    },
+    "Stop.ico": {
+      "sha256": "24ad9c20c32c70c545efb81673adef47179b749da199de14299923605a2c7248",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "b9bd53389feffe96265b2637445de95f9d5c94209a59ccc0ec9a794654d74ade"
+    },
+    "Stop_small.ico": {
+      "sha256": "2320e0ad32db930d7b8842042095bc443a5d5d1e56b24773e80a71bec3af3e1b",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "7fc15e6f8f765df136d3c6d05d101ce7e1142472edac024173aaefbc23daeca4"
+    },
+    "Undo.ico": {
+      "sha256": "b96dfcad424cf868a11a41355094094023aae0d3342142112bc747597d3448dc",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "4bc2449188127b30617f325e111ff49a00e0d0cdae37f9fd92a8bd05079e2f59"
+    },
+    "Undo_small.ico": {
+      "sha256": "9617b4d615bb6bec3f9ac4b17832921031af419273182ebfb381f0b5962d23e0",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "dce1d326ab16521b5a28a9b77caef034f9f93a8172666c4383eba78e4368be0c"
+    },
+    "Up.ico": {
+      "sha256": "bfdb562f0621fa62e4471258b83fdea8ad37e89cd9e511375969780fac487679",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "2f6cea8925f2c170e4fd2e11d53e4ad48fb21b0c26b2c796b0b7850d8ea9cde0"
+    },
+    "Up_small.ico": {
+      "sha256": "b5d94b2465a8c18940130635cdb4a8e19a6aaf900db358d8c51a3c764c236a08",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "8257e490174d46bbde2380fbf7f73fa4f2d0318c3bfaaa3ed18047efc841bcb0"
+    },
+    "Views.ico": {
+      "sha256": "3a87cf32a526b0f88d69c98c8bb59d2b667b925ee518cc6d053376f998271b0b",
+      "size": [
+        25,
+        25
+      ],
+      "png_sha256": "2ef32ada129b941fa5477bd39e32a060d551a1011a87e42fded0b647011f8c49"
+    },
+    "Views_small.ico": {
+      "sha256": "a225ea838ad114913f7da1f888f58978dae18e7e17ce2d500c60aadfe414bf3c",
+      "size": [
+        16,
+        16
+      ],
+      "png_sha256": "f8593d0f375d79abf589708319ed81f94eeb22697afae6e8b1b69122f0dd0b20"
+    }
+  }
+}
