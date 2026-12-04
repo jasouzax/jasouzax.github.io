@@ -1,6 +1,6 @@
 import { test, expect } from "./desk_fixture.ts"
 
-for (const theme of ["default", "memory"]) {
+for (const theme of ["default", "memory", "fresh"]) {
     test(`${theme} responds to live contrast, transparency, motion and forced-color preferences`, async ({ page, context }) => {
         const errors: string[] = []; page.on("pageerror", error => errors.push(error.message))
         await page.addInitScript(theme => { localStorage.setItem("jazu_theme", theme); localStorage.setItem("jazu_mode", "auto") }, theme)
@@ -58,7 +58,9 @@ for (const theme of ["default", "memory"]) {
         })).toEqual({ color: true, width: "3px", style: "solid" })
         await page.screenshot({ path: `.cache/preferences-${theme}-forced.png` })
         await media({ "forced-colors": "none", "prefers-reduced-motion": "reduce" })
-        await expect(page.locator("#theme_background")).not.toHaveCSS("display", "none")
+        if (theme === "fresh") {
+            expect(await page.locator("body").evaluate(node => getComputedStyle(node, "::before").backgroundImage)).toContain("fresh-bg")
+        } else await expect(page.locator("#theme_background")).not.toHaveCSS("display", "none")
         expect(errors).toEqual([])
     })
 }

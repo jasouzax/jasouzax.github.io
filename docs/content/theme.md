@@ -97,7 +97,8 @@ The repository uses **`content/theme/` (singular)**. Suggested descriptive names
 |---|---|
 | `default` | Sci-fi, clean, vectorised, dithering, contour map, globe, glass. SCSS in `content/theme/default/`; background `contour.js` |
 | `memory` | Weirdcore/dreamcore, nostalgic OS look, ransom-note text. Supplies its own skin without importing Default |
-| *(planned)* | Frutiger Aero, Punk; later vaporwave, inkblot, art nouveau |
+| `fresh` | Frutiger Aero / Windows 7 inspired glass, smooth vector icons, system typography and an original SVG landscape. No pixel assets or background script |
+| *(planned)* | Punk; later vaporwave, inkblot, art nouveau |
 
 Role-label behaviour shared between themes lives in `content/theme/roles.scss`; slide skill colouring in `slide_skills.scss`.
 
@@ -110,3 +111,11 @@ Role-label behaviour shared between themes lives in `content/theme/roles.scss`; 
 Tokens retain their existing names. `engine/style/icons.ts` owns the canonical token map from the pinned Material Design subset in `engine/style/icons/material.json`; `config.json.icons` is the public projection. The subset records the upstream revision and SVG paths, with its license beside it. Both authored theme fonts contain the same glyph codepoints. A new glyph requires updating the subset, public projection and both fonts together; arbitrary sequential private-use assignments are rejected. Supplementary-plane icons must round-trip through JSON as complete surrogate pairs.
 
 The fixed shared canvas/empty-slot renderer is still absent. The current background adapters remain until that capability is implemented; their relocation does not constitute completion of the canvas contract.
+
+### Fresh: smooth Aero glass
+
+`content/theme/fresh/fresh.xml` supplies vector-only icon outlines from the project's Default icon vocabulary. Body text uses Segoe UI with system fallbacks; the icon font contains no bitmap lettering or Memory resources. `fresh-bg.svg` is original repository-authored artwork: a sky, water, green landscape, glass globe, bubbles and prism reflections. Edit the SVG directly to reproduce or change it; there is no downloaded or generated raster source.
+
+`fresh.scss` paints the fixed DOM with light/dark glass panels, glossy controls, a bottom taskbar, a smooth workspace orb and solid reading panes. The shared preference mixin handles reduced motion/transparency, contrast and Windows High Contrast. On phones tabs scroll within their own space beside the tray. Keep header blur on its pseudo-element: a backdrop-filter on the header itself would make fixed taskbar descendants anchor to the header.
+
+Verification: `tests/fresh_theme.spec.ts` checks phone/desktop geometry, document contrast, vector artwork loading, live theme changes, local file editing and forced colors. `tests/media_preferences.spec.ts` includes Fresh in the live preference/restoration matrix.
