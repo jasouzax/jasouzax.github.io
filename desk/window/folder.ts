@@ -141,6 +141,7 @@ export function folder_body(item: desk_window, signal: AbortSignal): HTMLElement
         const tile = document.createElement("button"); tile.type = "button"; tile.className = "desk_folder_tile"; tile.dataset.path = node.path; tile.dataset.kind = node.kind
         const frame = document.createElement("span"); frame.className = "desk_folder_preview"
         const icon = document.createElement("span"); icon.className = "desk_folder_glyph"; icon.setAttribute("aria-hidden", "true"); icon.textContent = icon_of(node)
+        frame.dataset.icon = icon.textContent
         if (node.kind === "dir") icon.dataset.icon = icon_of(node)
         const name = document.createElement("span"); name.className = "desk_folder_name"
         frame.append(icon); tile.append(frame, name); row.append(tile)

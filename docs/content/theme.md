@@ -66,6 +66,19 @@ Every icon registered in `config.json.icons` must exist in the default theme's i
 - **Changing an icon.** Regenerate that `<sym>` from the `.ico` (pick the frame, drop alpha < 128, merge same-colour horizontal runs and then identical vertical runs, paint the largest colour area first) and replace its line; keep the codepoint.
 - **Cursors.** `content/theme/memory/cursors.scss` (last `<style>` in `memory.xml`) maps each cursor role to a `--m-cur-*` property using `winxp/cursor/*.png` at 2x image density (half-size rendering, with hotspots scaled down to match) with the native keyword as fallback. Busy and progress cursors animate by switching the `cursor` image in `@keyframes` with the frames from `winxp/anicursor` (disabled under `prefers-reduced-motion`). Cursors that depend on the black-and-white inverted bitmaps (`beam_m`, `cross_m`) are blank, so the `_rl` variants are used instead.
 
+### Original XP toolbar artwork
+
+Memory's object icons are already extracted, but its Explorer toolbar bitmap strips are not in the repository. The current Back/Forward buttons use a Luna-style green face; Refresh and Download retain styled control glyphs. The move menu uses a toolbar grip and needs no extra image.
+
+To supply the original artwork from the XP VM:
+
+1. Copy `%SystemRoot%\System32\browseui.dll`, `shell32.dll`, and `shdocvw.dll` to a working folder. Open the copies with a resource viewer such as [Resource Hacker](https://www.angusj.com/resourcehacker/index.php), which supports viewing and exporting image resources. Do not modify the installed system DLLs.
+2. Browse **Bitmap** resources for the Explorer/Internet Explorer toolbar strips. Export the strips containing **Back**, **Forward**, and **Refresh**, including normal, hot, and disabled variants where available. Identify them by the image preview rather than assuming a resource ID across XP editions.
+3. For **Download**, export the original downward-arrow/download or Save-target artwork you want to use from the VM's browser resources. If it is a grouped icon, export the complete `.ico` with its native sizes.
+4. Put the exported `.bmp`/`.ico` files in `content/theme/memory/winxp/toolbar/`. Keep native pixels and transparency/color-key backgrounds; do not resize or JPEG-compress them. Whole strips are sufficient: they can be cut into correctly aligned states during integration.
+
+The repository uses **`content/theme/` (singular)**. Suggested descriptive names are `explorer-navigation-normal.bmp`, `explorer-navigation-hot.bmp`, `explorer-navigation-disabled.bmp`, `explorer-refresh.bmp`, and `download.ico`.
+
 ## Existing themes
 
 | Theme | Notes |

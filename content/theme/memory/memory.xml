@@ -3,6 +3,7 @@
     <style src="../desk_fields.scss"/>
     <style src="../map_workspace.scss"/>
     <style src="../ui_controls.scss"/>
+    <style src="explorer.scss" scope="global"/>
     <style src="cursors.scss"/>
     <style><![CDATA[
         /* Japanese: phrase-aware line breaks, and CJK families after the XP interface stack */
