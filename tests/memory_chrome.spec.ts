@@ -11,6 +11,26 @@ test("Memory toolbar icons retain glyph fallbacks in Windows High Contrast", asy
     await expect(mark).toBeVisible()
 })
 
+test("Memory phone chrome reserves both header rows and keeps taskbar captions inside their buttons", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("jazu_theme", "memory"))
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto("/privacy")
+    const geometry = await page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+        return { head: box(".desk_wbox_head").bottom, address: box(".desk_wbox_head_address").bottom, document: box(".desk_wbox_body_doc").top, caption: box("#head_tabs .head_tab_name").bottom, button: box("#head_tabs > a").bottom }
+    })
+    expect(geometry.address).toBeLessThanOrEqual(geometry.head + 1)
+    expect(geometry.document).toBeGreaterThanOrEqual(geometry.head - 1)
+    expect(geometry.caption).toBeLessThanOrEqual(geometry.button + 1)
+    await page.screenshot({ path: ".cache/memory-privacy-phone-polished.png" })
+    await page.goto("/#contact")
+    await expect(page.locator("#contact .landing_panel")).toHaveCSS("background-color", "rgb(236, 233, 216)")
+    await expect(page.locator("#contact .landing_name")).toHaveCSS("color", "rgb(255, 255, 255)")
+    await expect(page.locator(".expertise_head")).not.toBeVisible()
+    await expect(page.locator(".expertise_search_input")).not.toBeVisible()
+    await page.screenshot({ path: ".cache/memory-contact-phone-polished.png" })
+})
+
 for (const mode of ["light", "dark"] as const) test(`Memory Explorer keeps tree rows, file icons, paths and menus usable in ${mode} mode`, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("jazu_theme", "memory"))
     await page.emulateMedia({ colorScheme: mode })

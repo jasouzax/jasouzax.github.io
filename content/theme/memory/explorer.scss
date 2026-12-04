@@ -28,6 +28,55 @@
     #head_menu > .list_summ { width: var(--m-startw); }
     #head_tray > .list:not(#head_window) > .list_summ { width: 2.5rem; }
     #head_tray > .list:not(#head_window) > .list_summ > span { font-size: 24px; line-height: 1; }
+    #head_tabs > a {
+        display: inline-flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 28px;
+        line-height: 1.2;
+        padding: 0 10px;
+        box-sizing: border-box;
+    }
+    #head_tabs > a > .head_tab_name { display: block; grid-area: auto; line-height: 1.2; font-family: var(--xp-ui); font-size: 12px; }
+    #head_tabs > a > span:not(.head_tab_name) { margin: 0; flex: 0 0 auto; }
+
+    .desk_wbox_head { flex: 0 0 auto; }
+    .desk_wbox_body_doc { padding: 18px; background: var(--xe-content); color: var(--xe-ink); font: 15px/1.55 var(--xp-ui); }
+    .desk_wbox_body_doc > :is(p, ul, ol, blockquote) { max-width: 78ch; }
+    .desk_messages, .desk_save_dialog, .desk_map_node, .desk_map_tools, .desk_map_breadcrumbs { font-family: var(--xp-ui); }
+    .desk_map_icon { font-family: Jasouza, sans-serif; }
+    .desk_map_tools { border-radius: 2px; border-color: var(--xe-in); background: var(--xe-face); box-shadow: inset 1px 1px #ffffff80, 1px 2px 4px #0004; }
+    .desk_map_tool { border-radius: 2px; color: var(--xe-ink); }
+    .desk_map_node { border-radius: 2px; background: var(--xe-content); color: var(--xe-ink); border-color: var(--xe-in); box-shadow: 1px 1px 2px #0003; }
+    body:has(.desk)::before, body:has(.desk)::after { display: none; }
+    // The final hero can reach the document's scroll limit before the preceding sticky search row leaves view.
+    &:has(#contact:target) .expertise_head,
+    &:has(#contact:target) .expertise_head * { visibility: hidden !important; }
+
+    // Contact is a second hero in the current DOM, rather than the retired .contact markup.
+    #contact.landing .landing_panel { width: 100%; max-width: 36rem; padding: 0; gap: 0; overflow: hidden; border: 3px solid var(--xp-blue); border-radius: 8px 8px 0 0; background: var(--xe-face); color: var(--xe-ink); box-shadow: var(--xp-frame), 3px 5px 12px #0005; }
+    #contact .landing_panel::before, #contact .landing_panel::after { display: none; }
+    #contact .landing_name { width: 100%; box-sizing: border-box; margin: 0; padding: 8px 12px; font: bold 18px/1.4 var(--xp-ui); color: #fff; -webkit-text-fill-color: currentColor; background: var(--xp-title); text-transform: none; letter-spacing: 0; filter: none; text-shadow: 1px 1px #003d8c; }
+    #contact .landing_name::before, #contact .landing_name::after { display: none; }
+    #contact .landing_lead { margin: 16px 16px 0; padding: 0; font: 15px/1.5 var(--xp-ui); color: var(--xe-ink); background: transparent; box-shadow: none; border: 0; text-shadow: none; }
+    #contact .landing_contacts { display: block; box-sizing: border-box; width: calc(100% - 32px); max-width: none; margin: 16px; padding: 0; border: 1px solid var(--xe-in); background: var(--xe-content); list-style: none; }
+    #contact .landing_contact { display: grid; grid-template: auto auto / 32px minmax(0, 1fr); gap: 2px 12px; min-height: 54px; padding: 10px 12px; box-sizing: border-box; border: 0; border-top: 1px solid var(--xe-sbr); border-radius: 0; background: transparent; color: var(--xe-ink); box-shadow: none; font: 14px/1.3 var(--xp-ui); text-shadow: none; }
+    #contact li:first-child .landing_contact { border-top: 0; }
+    #contact .landing_contact:hover { background: var(--m-menu-bg); }
+    #contact .landing_contact_icon { grid-area: 1 / 1 / span 2; align-self: center; font: 28px/1 Jasouza, sans-serif; }
+    #contact .landing_contact_type { grid-area: 1 / 2; font: 11px/1.3 var(--xp-ui); color: var(--xe-label); letter-spacing: 0; }
+    #contact .landing_contact_value { grid-area: 2 / 2; font: bold 14px/1.4 var(--xp-ui); color: var(--xe-ink); white-space: normal; overflow-wrap: anywhere; }
+    #contact .landing_actions { box-sizing: border-box; width: calc(100% - 32px); margin: 0 16px 16px; justify-content: flex-end; }
+    #contact .landing_btn { font-family: var(--xp-ui); font-size: 14px; }
+
+    @media (orientation: portrait) {
+        .desk_wbox_head { height: auto; min-height: 60px; grid-template-rows: 24px 26px; gap: 2px 0; }
+        .desk_wbox_head_source > :is(.desk_wbox_head_mime, .desk_wbox_head_mode, .desk_wbox_head_address) { background: var(--xe-content); color: var(--xe-ink); text-shadow: none; border-color: var(--xe-in); }
+        .desk_wbox_head_address > .desk_wbox_head_path:focus { background: var(--xe-content); }
+        #contact.landing .landing_panel { max-width: 100%; }
+    }
 
     .desk_wbox_head_address > .desk_wbox_head_path {
         opacity: 0;

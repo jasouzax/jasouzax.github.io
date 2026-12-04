@@ -78,6 +78,8 @@ The additional `shdocvw.dll_*.png` files under `winxp/icons/` were supplied by t
 
 Memory's `explorer.scss` binds native 16px `Back_small`, `Forward_small`, `Refresh_small` and `Full_Screen_small` PNGs to the window controls, and `Copy_small`, `Cut_small`, `Paste_small` and `Delete_small` to the sidebar clipboard controls. Download uses the owner's 16px `shdocvw.dll_14_113.ico.png` export (downward arrow into a drive). The original accessible buttons and labels remain in place. Disabled navigation images are desaturated; paths are rewritten to content-hashed assets by the theme compiler. The IE11 collection is retained as reference and is not used for these XP controls.
 
+Memory uses Tahoma for functional surfaces, white document panes, Luna-style map controls and a framed Contact dialog targeting the current `#contact.landing` markup. Its phone header reserves both control rows, and taskbar captions stay on one horizontal row. Desktop/document surfaces suppress the decorative scanline overlay. `tests/memory_chrome.spec.ts` covers light/dark Explorer layouts, small-screen header/body separation, taskbar caption bounds, Contact paint, native toolbar asset loading and forced-color fallbacks.
+
 For original XP resource extractions instead of the recreation pack, use the VM procedure below. The move menu uses a toolbar grip and needs no extra image.
 
 To supply the original artwork from the XP VM:
