@@ -59,6 +59,13 @@ For example, write `<sym char="[home]" width="120" path="…"/>` instead of repe
 
 Every icon registered in `config.json.icons` must exist in the default theme's icon font; other themes fall back to it through font fallback. `check` verifies glyph coverage.
 
+### Memory theme: Windows XP icons and cursors
+
+- **Icon glyphs.** `memory.xml` defines every icon codepoint from the bitmaps in `content/theme/memory/winxp/icons`. Object icons are COLRv0 glyphs with one `<layer color="#rrggbb">` per colour, drawn as pixel rectangles on an 80x80 grid inside the 120-wide cell (16px frames where they exist, otherwise 32px; alpha below 50% is transparent; each rectangle overlaps its neighbour by one unit to hide sub-pixel seams). Control glyphs (close, chevrons, arrows, plus, minimize, fullscreen, menu, check, grip, pause, mute, move*, filter, refresh, download, upload, expand, collapse) are plain `path` outlines drawn as XP-style pixel art so the CSS colour still tints them. The codepoints are identical to the Default theme's.
+- **Token to icon mapping** (shell32 unless noted, number is the icon index): home 259, expertise 137, featured 173, contact HMMAPI 1, search 23, external 290, copy 133, clock 276, folder 4, folder_open 5, file 1, code 153, markdown 2, image 226, video moviemk 128, audio_file 225, file_video 224, view 281, edit 35, disk 9, save 303, lang 15, globe 14, web IEXPLORE 32542, google IEXPLORE 32548, file_web IEXPLORE 32529, account msmsgs 205, theme 270, star 44, bookmark 322, window 3, window_new 25, auto 274, sun hand-drawn, moon 26, audio 277, page 176, github 257, location 193, briefcase 210, desk 16, work 36, project 34, blog 223, delete 191, cut 145, paste 146, file_new 319, folder_new 258, rename 147, file_pdf 155, file_archive 21, file_table 182, file_binary 177, file_script 151, file_json 154, file_style 156, split 185, privacy 48, cloud 273, ai 282, iot 310, systems 10, electronics 13, embedded 307.
+- **Changing an icon.** Regenerate that `<sym>` from the `.ico` (pick the frame, drop alpha < 128, merge same-colour horizontal runs and then identical vertical runs, paint the largest colour area first) and replace its line; keep the codepoint.
+- **Cursors.** `content/theme/memory/cursors.scss` (last `<style>` in `memory.xml`) maps each cursor role to a `--m-cur-*` property using `winxp/cursor/*.png` (hotspots measured from the bitmaps) with the native keyword as fallback. Busy and progress cursors animate by switching the `cursor` image in `@keyframes` with the frames from `winxp/anicursor` (disabled under `prefers-reduced-motion`). Cursors that depend on the black-and-white inverted bitmaps (`beam_m`, `cross_m`) are blank, so the `_rl` variants are used instead.
+
 ## Existing themes
 
 | Theme | Notes |

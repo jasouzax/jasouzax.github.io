@@ -22,7 +22,7 @@
 @use "../preferences.scss";
 .list_drop_separator { border-top: 1px solid var(--line); margin: .25em .5em; }
 .list_drop_status { max-width: 24em; padding: .5em .75em; white-space: normal; font-size: .8em; }
-.list_drop button:disabled { opacity: .4; cursor: default; }
+.list_drop button:disabled { opacity: .4; cursor: var(--m-cur-no); }
 
 // Fragment ids contain "/", which must be escaped in selectors (#cloud\/gdsc). Same rules as default.scss.
 @function m_esc($s) {
@@ -159,7 +159,7 @@
     /* text drawn straight on the dream */
     --m-ink-dim: #e6eaff;
     background: linear-gradient(#3563e8, #8aa5fb 50%, #cfc8f8);
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='30' viewBox='0 0 22 30'%3E%3Cpath d='M2 1v22l5.5-5 4 9.5 3.5-1.6-4-9.2H19z' fill='%23fff' stroke='%23000' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 2 1, auto;
+    cursor: var(--m-cur-arrow);
 }
 
 /* Dark = charcoal Luna. Explicit mode and the OS preference share the mixin. */
@@ -256,14 +256,14 @@
         display: none;
     }
 
-    /* cursors: XP arrow, grab hand over the floaters */
+    /* cursors: the XP set lives in cursors.scss; this is the hand over the floaters */
     &.m-grab {
-        cursor: grab;
+        cursor: var(--m-cur-grab);
     }
 
     &.m-dragging,
     &.m-dragging * {
-        cursor: grabbing !important;
+        cursor: var(--m-cur-grab) !important;
         user-select: none;
     }
 
@@ -1288,7 +1288,7 @@
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         font-size: .9em;
         line-height: 1.35;
-        cursor: text;
+        cursor: var(--m-cur-text);
     }
 
     .desk_wbox_body_term_out {
@@ -1587,7 +1587,8 @@
         box-shadow: none;
     }
 
-    & :is(.btn, .landing_btn, .contact_work, .error_home, .contact_btn):focus-visible {
+    /* every button face above clears the outline, so each one needs its own keyboard focus ring */
+    & :is(.btn, .landing_btn, .contact_work, .error_home, .landing_chip, .contact_btn, .contact_time, .expertise .chip, .expertise_all):focus-visible {
         box-shadow: var(--xp-default);
         outline: 1px dotted #000;
         outline-offset: -4px;
@@ -1874,7 +1875,7 @@
         margin: 0 0 0 -26px;
         padding: 0;
         z-index: 1;
-        cursor: pointer;
+        cursor: var(--m-cur-hand);
         font-size: 11px;
         color: var(--xe-ink);
         text-shadow: none;
@@ -1954,7 +1955,7 @@
         color: transparent;
         border: 1px solid #1b5f1b;
         border-radius: 3px;
-        cursor: pointer;
+        cursor: var(--m-cur-hand);
         background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 21'%3E%3Cpath d='M4 8.5h7V5l6 5.5-6 5.5v-3.5H4z' fill='%23fff' stroke='%23155a15' stroke-width='.8' stroke-linejoin='round'/%3E%3C/svg%3E") center / 19px no-repeat,
             linear-gradient(#8fe08f, #3fb43f 45%, #2a9a2a 55%, #55c755);
     }
@@ -3220,6 +3221,15 @@
 .desk_message_body { border-radius: .25em .25em .25em 0; box-shadow: 1px 1px 0 color-mix(in srgb, currentColor 20%, transparent); }
 .desk_message_self .desk_message_body { border-radius: .25em .25em 0 .25em; }
 .desk_messages_composer textarea { border-radius: .2em; }
+
+/* touch: the 20px clear-search button is too small a target for a finger */
+@media (pointer: coarse) {
+    :root[data-theme="memory"] .expertise .expertise_search .expertise_search_tog~.expertise_search_btn.expertise_search_btn {
+        width: 32px;
+        height: 32px;
+        margin-left: -38px;
+    }
+}
 
 @include preferences.preferences;
 

@@ -147,8 +147,11 @@ function woff2(tables: Map<string, Buffer>, ttf_size: number): Buffer {
         directory.u8((transform << 6) | (index < 0 ? 63 : index)); if (index < 0) directory.text(tag)
         directory.bytes(base128(bytes.length))
     }
-    const data = brotliCompressSync(Buffer.concat([...tables.values()]))
-    return new writer().text("wOF2").u32(0x10000).u32(48 + directory.buffer.length + data.length).u16(tables.size).u16(0).u32(ttf_size).u32(data.length).u16(1).u16(0).zeros(20).bytes(directory.buffer).bytes(data).buffer
+    const compressed = brotliCompressSync(Buffer.concat([...tables.values()]))
+    // The whole file must end on a 4-byte boundary or browsers reject it; header length counts the padding, compressed size does not.
+    const length = Math.ceil((48 + directory.buffer.length + compressed.length) / 4) * 4
+    const header = new writer().text("wOF2").u32(0x10000).u32(length).u16(tables.size).u16(0).u32(ttf_size).u32(compressed.length).u16(1).u16(0).zeros(20)
+    return padded(Buffer.concat([header.buffer, directory.buffer, compressed]))
 }
 export function encode_font(job: font_job): Map<string, Buffer> {
     const output = new Map<string, Buffer>()
