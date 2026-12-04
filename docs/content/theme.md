@@ -76,6 +76,8 @@ To reproduce the import from the repository root, use Python with **Pillow 12.2.
 
 The additional `shdocvw.dll_*.png` files under `winxp/icons/` were supplied by the project owner as DLL exports; their original VM build and conversion command were not recorded. The separately supplied `iexplore.exe_I*.ico` and `hmmapi.dll_I*.ico` collection retains its accompanying `icons/readme.txt`, which identifies [Animelove_1105's Internet Explorer 11 set](https://www.rw-designer.com/icon-set/ie11). Those assets must not be represented as original XP toolbar artwork. Temporary DLL working copies under `memory/.tmp/` are not vendored.
 
+Memory's `explorer.scss` binds native 16px `Back_small`, `Forward_small`, `Refresh_small` and `Full_Screen_small` PNGs to the window controls, and `Copy_small`, `Cut_small`, `Paste_small` and `Delete_small` to the sidebar clipboard controls. Download uses the owner's 16px `shdocvw.dll_14_113.ico.png` export (downward arrow into a drive). The original accessible buttons and labels remain in place. Disabled navigation images are desaturated; paths are rewritten to content-hashed assets by the theme compiler. The IE11 collection is retained as reference and is not used for these XP controls.
+
 For original XP resource extractions instead of the recreation pack, use the VM procedure below. The move menu uses a toolbar grip and needs no extra image.
 
 To supply the original artwork from the XP VM:

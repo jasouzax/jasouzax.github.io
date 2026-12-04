@@ -1,6 +1,16 @@
 import { test, expect } from "./desk_fixture.ts"
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } })
 
+test("Memory toolbar icons retain glyph fallbacks in Windows High Contrast", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("jazu_theme", "memory"))
+    await page.emulateMedia({ forcedColors: "active" })
+    await page.goto("/desk")
+    const mark = page.locator(".desk_wbox_head_refresh > span").first()
+    await expect(mark).toHaveCSS("background-image", "none")
+    await expect(mark).toHaveCSS("font-size", "20px")
+    await expect(mark).toBeVisible()
+})
+
 for (const mode of ["light", "dark"] as const) test(`Memory Explorer keeps tree rows, file icons, paths and menus usable in ${mode} mode`, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("jazu_theme", "memory"))
     await page.emulateMedia({ colorScheme: mode })
@@ -53,6 +63,15 @@ for (const mode of ["light", "dark"] as const) test(`Memory Explorer keeps tree 
     await expect(first).toHaveCSS("position", "static")
     await expect(page.locator("#head_account > summary > span").first()).toHaveCSS("font-size", "24px")
     await expect(page.locator(".desk_side_mode")).toHaveCSS("border-radius", "3px")
+    for (const [action, image] of [["previous", "Back_small"], ["forward", "Forward_small"], ["refresh", "Refresh_small"], ["fullscreen", "Full_Screen_small"], ["download", "shdocvw.dll_14_113.ico"]]) {
+        const mark = page.locator(`.desk_wbox_head_${action} > span`).first()
+        const asset = await mark.evaluate(node => getComputedStyle(node).backgroundImage)
+        expect(asset).toContain(image)
+        const url = /url\("?([^"\)]+)/.exec(asset)![1]
+        const resource = await page.request.get(url)
+        expect(resource.ok()).toBe(true)
+        expect(resource.headers()["content-type"]).toContain("image/png")
+    }
     await page.screenshot({ path: `.cache/memory-explorer-${mode}.png` })
     await page.evaluate(() => { document.body.style.minHeight = "1800px" })
     await page.screenshot({ path: `.cache/memory-scrollbar-${mode}.png` })
