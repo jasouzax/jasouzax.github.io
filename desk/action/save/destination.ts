@@ -1,7 +1,8 @@
 /** Accessible virtual-filesystem destination picker. Selection never creates or overwrites a file.
  * The caller writes only after checking that the original document is still current.
  */
-import { text } from "../../index.ts"
+import { text, state } from "../../index.ts"
+import { dialog_close_button } from "../../site/dialog.ts"
 import { resolve } from "../../fs/vfs.ts"
 import { load_children, type fs_node, type dir_handle } from "../../fs/opfs.ts"
 import { can_browse, can_create, check_permissions } from "../../fs/permissions.ts"
@@ -23,6 +24,8 @@ export async function pick_destination(name: string, current: () => boolean): Pr
         title.id = "desk_save_title"; title.textContent = text("save_destination")
         dialog.setAttribute("aria-labelledby", title.id)
         const location = document.createElement("p")
+        const header = document.createElement("div"), navigation = document.createElement("div"), actions = document.createElement("div")
+        header.className = "desk_dialog_header"; navigation.className = "desk_save_location"; actions.className = "desk_dialog_actions"
         const up = document.createElement("button")
         up.type = "button"; up.textContent = text("folder_up")
         const folders = document.createElement("div")
@@ -33,6 +36,7 @@ export async function pick_destination(name: string, current: () => boolean): Pr
         input.name = "filename"; input.required = true; input.value = save_name_valid(name) ? name : "untitled.txt"
         label.append(input)
         const status = document.createElement("p")
+        status.id = "desk_save_status"; input.setAttribute("aria-describedby", status.id)
         status.setAttribute("role", "status")
         const overwrite = document.createElement("label"), confirm = document.createElement("input")
         confirm.type = "checkbox"; confirm.name = "overwrite"
@@ -40,7 +44,8 @@ export async function pick_destination(name: string, current: () => boolean): Pr
         const save = document.createElement("button"), cancel = document.createElement("button")
         save.type = "submit"; save.textContent = text("save")
         cancel.type = "button"; cancel.textContent = text("files_cancel")
-        form.append(title, location, up, folders, label, overwrite, status, save, cancel)
+        header.append(title, dialog_close_button(text("dialog_close"), () => done(null))); navigation.append(up, location); actions.append(cancel, save)
+        form.append(header, navigation, folders, label, overwrite, status, actions)
         dialog.append(form); document.body.append(dialog)
         let directory = home, generation = 0, ended = false, busy = false
         function done(value: Save_Destination | null): void {
@@ -53,7 +58,7 @@ export async function pick_destination(name: string, current: () => boolean): Pr
         document.addEventListener("jazu:page", cancel_pick)
         cancel.addEventListener("click", cancel_pick)
         dialog.addEventListener("cancel", event => { event.preventDefault(); done(null) })
-        input.addEventListener("input", () => { overwrite.hidden = true; confirm.checked = false; status.textContent = "" })
+        input.addEventListener("input", () => { overwrite.hidden = true; confirm.checked = false; status.textContent = ""; input.removeAttribute("aria-invalid") })
         up.addEventListener("click", () => { if (directory.parent) void browse(directory.parent) })
         async function browse(next: fs_node): Promise<void> {
             const ticket = ++generation
@@ -63,16 +68,19 @@ export async function pick_destination(name: string, current: () => boolean): Pr
                 await check_permissions([next])
                 if (ended || ticket !== generation) return
                 directory = next
-                location.textContent = next.path
+                location.textContent = location.title = next.path
                 up.disabled = !next.parent
                 folders.replaceChildren()
                 for (const child of next.children ?? []) {
                     if (child.kind !== "dir" || !can_browse(child)) continue
                     const button = document.createElement("button")
-                    button.type = "button"; button.textContent = child.name
+                    button.type = "button"
+                    const icon = document.createElement("span"); icon.setAttribute("aria-hidden", "true"); icon.textContent = state.data?.folder_icon || ""
+                    button.append(icon, document.createTextNode(child.name))
                     button.addEventListener("click", () => void browse(child))
                     folders.append(button)
                 }
+                if (!folders.childElementCount) { const empty = document.createElement("p"); empty.textContent = text("save_no_folders"); folders.append(empty) }
                 status.textContent = can_create(next) ? "" : text("files_cannot_edit")
                 overwrite.hidden = true; confirm.checked = false
                 save.disabled = !can_create(next)
@@ -84,7 +92,7 @@ export async function pick_destination(name: string, current: () => boolean): Pr
             if (busy || ended) return
             void (async () => {
                 if (!current()) return done(null)
-                if (!save_name_valid(input.value)) { status.textContent = text("files_bad_name"); input.focus(); return }
+                if (!save_name_valid(input.value)) { status.textContent = text("files_bad_name"); input.setAttribute("aria-invalid", "true"); input.focus(); return }
                 busy = true; save.disabled = true
                 try {
                     await check_permissions([directory])

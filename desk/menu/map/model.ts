@@ -1,5 +1,5 @@
 /** Pure map contracts and deterministic layouts. Coordinates are in CSS pixels, independent of zoom. */
-export type Map_Node = { id: string, name: string, info?: string, icon?: string, link?: string, parent?: string, x?: number, y?: number, active?: boolean, hidden?: boolean }
+export type Map_Node = { id: string, name: string, info?: string, icon?: string, link?: string, parent?: string, x?: number, y?: number, active?: boolean, hidden?: boolean, kind?: string, image?: string, width?: number, height?: number }
 export type Map_Edge = { from: string, to: string, text?: string }
 export type Map_Graph = { nodes: Map_Node[], edges: Map_Edge[] }
 export type Placed_Node = Map_Node & { x: number, y: number }

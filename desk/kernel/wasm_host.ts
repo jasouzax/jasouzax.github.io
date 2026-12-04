@@ -83,6 +83,7 @@ export async function run_wasm(p: proc_api, initial: wasm_image, factory: worker
     const owned = new Map<number, number>()
     const children = new Map<number, { done: Promise<number>, code?: number }>()
     const controller = new AbortController()
+    const output_decoders = new Map<number, TextDecoder>()
     let interrupt_read: (() => void) | null = null
     let interrupt_sleep: (() => void) | null = null
     const tty: terminal = { cols: 80, rows: 24, pending: new Uint8Array(), line: "", decoder: new TextDecoder(), termios: { c_iflag: 0x500, c_oflag: 5, c_cflag: 0xbf, c_lflag: 0x8a3b, c_cc: [3,28,127,21,4,0,1,0,17,19,26] } }
@@ -293,6 +294,14 @@ export async function run_wasm(p: proc_api, initial: wasm_image, factory: worker
                         h.offset = offset + bytes.length
                     })
                 } else if (h.kind !== "null" && h.kind !== "zero" && h.kind !== "random") throw new Error("EBADF")
+                // Inherited descriptors still point at their original terminal/pipe owner. Attribute the
+                // bytes to this child as well, while leaving the shared descriptor and offsets unchanged.
+                const output = descriptors!.find(d => (d.fd === 1 || d.fd === 2) && d.handle === a.handle)
+                if (output && h.proc?.pid !== p.pid && p.observe_output) {
+                    let decoder = output_decoders.get(output.fd)
+                    if (!decoder) { decoder = new TextDecoder(); output_decoders.set(output.fd, decoder) }
+                    p.observe_output(decoder.decode(bytes, { stream: true }), output.fd === 2)
+                }
                 return bytes.length
             }
             case "seek": {

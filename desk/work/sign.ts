@@ -2,6 +2,7 @@
  * Server-backed Google identity. Provider tokens never enter browser persistent storage.
  * Short-lived Drive access lives in memory; guest keys remain local until Google sign-in saves them to Drive or encrypted client recovery storage.
  */
+import { dialog_close_button } from "../site/dialog.ts"
 export type Auth_State = { user: { email: string, name: string, picture?: string, role: "owner" | "client", step_up?: boolean } | null, csrf: string, google_enabled: boolean, host_login?: boolean, owner_claim?: boolean }
 let current: Auth_State | null = null
 let pending: Promise<Auth_State> | null = null
@@ -116,16 +117,16 @@ function open_host_login(): void {
         field.required = true; field.maxLength = type === "password" ? 1024 : 256; label.append(field); form.append(label)
         return field
     }
-    form.append(title)
+    const header = document.createElement("div"); header.className = "desk_dialog_header"
+    const close = dialog_close_button(text.host_close, () => dialog.close()); header.append(title, close); form.append(header)
     const username = input("host_username", "text", "username"), password = input("host_password", "password", "current-password")
     const remember_label = document.createElement("label"), remember = document.createElement("input")
     remember.type = "checkbox"; remember_label.append(remember, document.createTextNode(text.host_remember))
-    const submit = document.createElement("button"), close = document.createElement("button")
-    submit.type = "submit"; submit.textContent = text.host_submit; close.type = "button"; close.textContent = text.host_close
-    close.addEventListener("click", () => dialog.close())
+    const submit = document.createElement("button"), actions = document.createElement("div")
+    submit.type = "submit"; submit.textContent = text.host_submit; actions.className = "desk_dialog_actions"; actions.append(submit)
     dialog.addEventListener("close", () => { password.value = ""; dialog.remove() }, { once: true })
     dialog.addEventListener("click", event => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close() } })
-    form.append(remember_label, status, submit, close); dialog.append(form); document.body.append(dialog)
+    form.append(remember_label, status, actions); dialog.append(form); document.body.append(dialog)
     form.addEventListener("submit", event => {
         event.preventDefault(); if (submit.disabled) return
         submit.disabled = true; status.textContent = ""

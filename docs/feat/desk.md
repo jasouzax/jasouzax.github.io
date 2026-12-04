@@ -14,6 +14,7 @@
 - [?] Fixed desk layouts reuse existing windows and preserve navigation history.
 - [/] Windows menu supports split hierarchy, hiding, comparison drops and persistent browser-local document groups; live-resource desktop snapshots remain open.
 - [?] Map node placement persists per page/menu, with pointer and Shift+arrow movement.
+- [?] Menu-specific grid workspaces: directory desktops with previews/resize, compute ports and compact configuration, real window/process flow ports, persisted decorations and elbow routing; Versions/People remain read-only. Shared overviews require a writable project/server filesystem.
 - [?] Per-window volume supports mute, right-click/touch range, muted-playing badges and remote audio gain.
 - [?] Fullscreen video overlays the window head and hides idle controls, preserving keyboard access.
 

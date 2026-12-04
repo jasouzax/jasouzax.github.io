@@ -92,12 +92,30 @@ export function text_layout_body(item: desk_window, hex_mode = !(item.mime.start
         bytes_input.setAttribute("aria-invalid", String(!!message))
         sync_save(item)
     }
+    const reveal_caret = (): void => {
+        requestAnimationFrame(() => {
+            if (signal.aborted || !box.isConnected || document.activeElement !== area || !ready) return
+            const position = area.selectionDirection === "backward" ? area.selectionStart : area.selectionEnd, walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT)
+            let remaining = position, node: Node | null = walker.nextNode()
+            while (node && remaining > (node.textContent?.length || 0)) { remaining -= node.textContent?.length || 0; node = walker.nextNode() }
+            if (!node) return
+            const range = document.createRange(); range.setStart(node, Math.min(remaining, node.textContent?.length || 0)); range.collapse(true)
+            const caret = range.getBoundingClientRect(), bounds = box.getBoundingClientRect()
+            if (!caret.height) return
+            if (caret.right > bounds.right - 12) box.scrollLeft += caret.right - bounds.right + 12
+            else if (caret.left < bounds.left + line.clientWidth + 8) box.scrollLeft -= bounds.left + line.clientWidth + 8 - caret.left
+            if (caret.bottom > bounds.bottom - 8) box.scrollTop += caret.bottom - bounds.bottom + 8
+            else if (caret.top < bounds.top + 8) box.scrollTop -= bounds.top + 8 - caret.top
+        })
+    }
+    area.addEventListener("keyup", reveal_caret, { signal }); area.addEventListener("click", reveal_caret, { signal })
     area.addEventListener("input", () => {
         bytes = new TextEncoder().encode(area.value)
         bytes_input.value = hex_lines(bytes)
         valid("")
         draw()
         announce_edit(item, bytes)
+        reveal_caret()
     })
     bytes_input.addEventListener("input", () => {
         const parsed = parse_hex(bytes_input.value)

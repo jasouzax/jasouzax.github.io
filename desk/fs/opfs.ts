@@ -121,12 +121,15 @@ export async function select_filesystem(root: fs_node, virtual = false): Promise
     redraw()
     document.dispatchEvent(new CustomEvent("jazu:fs:changed", { detail: { path: "/", compute: true } }))
 }
+const provider_writes = new WeakMap<object, boolean>()
 export function filesystem_node(handle: dir_handle, writable = true): fs_node {
+    provider_writes.set(handle, writable)
     return { name: "/", path: "/", kind: "dir", info: "", parent: null, children: null, handle, writable }
 }
 
 export function replace_directory(node: fs_node, handle: dir_handle, writable: boolean): void {
     node.handle = named_directory(node.name, handle); node.writable = writable; node.children = null
+    provider_writes.set(node.handle as object, writable)
     const parent = node.parent?.handle as memory_handle | null
     parent?.mount?.(node.name, node.handle as dir_handle)
 }
@@ -378,10 +381,14 @@ export type dir_handle = {
     native_handle?: dir_handle
 }
 
+function child_writable(parent: fs_node, handle: file_handle | dir_handle): boolean {
+    const native = (handle as dir_handle).native_handle
+    return provider_writes.get(handle) ?? (native ? provider_writes.get(native) : undefined) ?? parent.writable
+}
 function child_of(parent: fs_node, handle: file_handle | dir_handle): fs_node {
     return {
         name: handle.name, path: `${parent.path === "/" ? "" : parent.path}/${handle.name}`, kind: handle.kind === "directory" ? "dir" : "file", info: "", parent,
-        children: handle.kind === "directory" ? null : [], handle, writable: parent.writable,
+        children: handle.kind === "directory" ? null : [], handle, writable: child_writable(parent, handle),
         owner_uid: parent.owner_uid, owner_gid: parent.owner_gid,
     }
 }
@@ -400,7 +407,7 @@ export async function load_children(node: fs_node): Promise<void> {
     try {
         for await (const entry of handle.values()) if (!(node === home_node && entry.name === ".jazu_tmp")) {
             const old = previous.get(entry.name)
-            if (old && (old.kind === "dir") === (entry.kind === "directory")) { old.handle = entry; old.writable = node.writable; list.push(old) }
+            if (old && (old.kind === "dir") === (entry.kind === "directory")) { old.handle = entry; old.writable = child_writable(node, entry); list.push(old) }
             else list.push(child_of(node, entry))
         }
         node.readable = true
@@ -1390,6 +1397,7 @@ async function mount_account_home(root: fs_node): Promise<void> {
         const { identity, handle, writable } = mount
         if (home.children?.some(child => child.name === identity.name)) throw new Error("Account home conflicts with an existing folder")
         account_node = { name: identity.name, path: identity.home, kind: "dir", info: identity.email, parent: home, children: null, handle, writable }
+        provider_writes.set(handle, writable)
         ;(home.handle as memory_handle).mount(identity.name, handle)
         ;(home.children ??= []).push(account_node)
     }

@@ -162,6 +162,8 @@ export function init_computes_menu(desk: HTMLElement): () => void {
             if (bin) handle.mount("bin", bin)
             const saved: Saved_Compute = { id, name, kind: "wasm", order: computes.size }
             await save_compute(saved); computes.set(id, { id, name, kind: "wasm", root: filesystem_node(handle), removable: true, saved })
+            const parent_router = virtual_network.routers.find(router => `router:${router.id}` === picked)
+            if (parent_router) { virtual_network.connect(id, parent_router.id); save_network() }
             renaming = id; network(); await select_compute(id)
         })().catch(report)
     })
@@ -286,10 +288,10 @@ export function init_computes_menu(desk: HTMLElement): () => void {
         else if (compute.kind === "filesystem") { const info = document.createElement("p"); info.textContent = "Connected filesystem"; item.body.append(info) }
         else {
             const client = virtual_network.clients[compute.id], info = document.createElement("p"); info.className = "desk_side_item_info"; info.textContent = client?.ip || "Disconnected"; item.body.append(info)
-            const form = document.createElement("form"), router = document.createElement("select"), ip = document.createElement("input"), apply = document.createElement("button")
-            router.setAttribute("aria-label", "Connected router"); virtual_network.routers.forEach(entry => router.append(new Option(entry.name, entry.id))); router.value = client?.router || ""; ip.setAttribute("aria-label", "IP address"); ip.value = client?.ip || ""; router.addEventListener("change", () => { ip.value = "" })
-            apply.type = "submit"; apply.textContent = "Connect"; form.append(outlined_field("Router", router), outlined_field("IP address", ip), apply); item.body.append(form)
-            form.addEventListener("submit", event => { event.preventDefault(); try { virtual_network.connect(compute.id, router.value, ip.value || undefined); save_network(); network(); draw() } catch (error) { report(error) } }, { signal: drawing.signal })
+            const form = document.createElement("form"), ip = document.createElement("input")
+            ip.setAttribute("aria-label", "IP address"); ip.value = client?.ip || ""; form.append(outlined_field("IP address", ip)); item.body.append(form)
+            form.addEventListener("submit", event => { event.preventDefault(); ip.blur() }, { signal: drawing.signal })
+            ip.addEventListener("change", () => { try { virtual_network.connect(compute.id, client?.router || virtual_network.routers[0].id, ip.value || undefined); save_network(); network(); draw() } catch (error) { ip.setAttribute("aria-invalid", "true"); report(error) } }, { signal: drawing.signal })
             for (const fs of computes.values()) if (!seen.has(fs.id) && fs.saved?.grouping !== "computers" && fs.saved?.computers?.includes(compute.id)) { const li = document.createElement("li"); li.append(compute_entry(fs, new Set([...seen, compute.id]))); item.children.append(li); item.article.querySelector("details")!.open = true }
         }
         return item.article
@@ -304,15 +306,18 @@ export function init_computes_menu(desk: HTMLElement): () => void {
         const nodes = virtual_network.routers.map(router => {
             const id = `router:${router.id}`, item = settings_item(router.name, "compute", true), head = item.article.querySelector<HTMLElement>("summary")!
             item.article.dataset.routerId = router.id; head.toggleAttribute("data-selected", picked === id)
+            head.addEventListener("dragover", event => { if (event.dataTransfer?.types.includes("application/x-jazu-compute")) event.preventDefault() }, { signal: drawing.signal })
+            head.addEventListener("drop", event => { const compute = computes.get(event.dataTransfer?.getData("application/x-jazu-compute") || ""); if (!compute || compute.kind === "filesystem") return; event.preventDefault(); event.stopPropagation(); try { virtual_network.connect(compute.id, router.id); save_network(); network(); draw() } catch (error) { report(error) } }, { signal: drawing.signal })
             rename_input(head, id, router.name, async name => { router.name = name; save_network() })
             head.addEventListener("click", event => { if ((event.target as Element).closest("input")) return; event.preventDefault(); picked = picked === id ? selected : id; draw() }, { signal: drawing.signal })
             const info = document.createElement("p"); info.className = "desk_side_item_info"; info.textContent = `Internet: ${router.internet ? "enabled" : "disabled"} · Gateway: ${router.gateway} · Subnet mask: ${router.mask}`
             item.body.append(info)
             if (picked === id) {
                 const form = document.createElement("form"), values = new Map<string, HTMLInputElement>()
-                for (const [key, caption] of [["name", "Router name"], ["internet", "Internet"], ["gateway", "Gateway"], ["mask", "Subnet mask"]]) { const label = document.createElement("label"), input = document.createElement("input"); label.textContent = caption; input.setAttribute("aria-label", caption); input.type = key === "internet" ? "checkbox" : "text"; if (key === "internet") input.checked = router.internet; else input.value = String(router[key as keyof Router]); label.append(input); label.className = "compute_toggle"; form.append(key === "internet" ? label : outlined_field(caption, input)); values.set(key, input) }
-                const apply = document.createElement("button"); apply.type = "submit"; apply.textContent = "Apply router"; form.append(apply); item.body.append(form)
-                form.addEventListener("submit", event => { event.preventDefault(); const previous = { ...router }, clients = structuredClone(virtual_network.clients); try { const update: Router = { id: router.id, name: values.get("name")!.value.trim() || router.name, internet: values.get("internet")!.checked, gateway: values.get("gateway")!.value, mask: values.get("mask")!.value }; validate_router(update); Object.assign(router, update); for (const [id, client] of Object.entries(clients)) if (client.router === router.id) virtual_network.connect(id, router.id); save_network(); network(); draw() } catch (error) { Object.assign(router, previous); virtual_network.clients = clients; report(error) } }, { signal: drawing.signal })
+                for (const [key, caption] of [["internet", "Internet"], ["gateway", "Gateway"], ["mask", "Subnet mask"]]) { const label = document.createElement("label"), input = document.createElement("input"); label.textContent = caption; input.setAttribute("aria-label", caption); input.type = key === "internet" ? "checkbox" : "text"; if (key === "internet") input.checked = router.internet; else input.value = String(router[key as keyof Router]); label.append(input); label.className = "compute_toggle"; form.append(key === "internet" ? label : outlined_field(caption, input)); values.set(key, input) }
+                item.body.append(form)
+                form.addEventListener("submit", event => { event.preventDefault(); (document.activeElement as HTMLElement)?.blur() }, { signal: drawing.signal })
+                form.addEventListener("change", () => { const previous = { ...router }, clients = structuredClone(virtual_network.clients); try { const update: Router = { ...router, internet: values.get("internet")!.checked, gateway: values.get("gateway")!.value, mask: values.get("mask")!.value }; validate_router(update); Object.assign(router, update); for (const [id, client] of Object.entries(clients)) if (client.router === router.id) virtual_network.connect(id, router.id); save_network(); network(); draw() } catch (error) { Object.assign(router, previous); virtual_network.clients = clients; report(error) } }, { signal: drawing.signal })
             }
             for (const compute of computes.values()) if (compute.kind !== "filesystem" && !grouped.has(compute.id) && virtual_network.clients[compute.id]?.router === router.id) { const li = document.createElement("li"); li.append(compute_entry(compute)); item.children.append(li) }
             return item.article
@@ -326,6 +331,15 @@ export function init_computes_menu(desk: HTMLElement): () => void {
         entries.replaceChildren(...nodes)
     }
     changed = draw; create.disabled = filesystem.disabled = true
+    panel.addEventListener("jazu:map-connect", event => {
+        const { from, to } = (event as CustomEvent<{ from: string, to: string }>).detail
+        const router = virtual_network.routers.find(router => from === `entry:${router.id}`)
+        const source = computes.get(from.replace(/^entry:/, "")), target = computes.get(to.replace(/^entry:/, ""))
+        if (router && target && target.kind !== "filesystem") { try { virtual_network.connect(target.id, router.id); save_network(); network(); draw() } catch (error) { report(error) }; return }
+        if (source?.kind === "filesystem" && target?.kind === "wasm") void attach(source, target, "filesystem").catch(report)
+        else if (source?.kind === "wasm" && target?.kind === "filesystem") void attach(target, source, "computers").catch(report)
+        else report(new Error("Connect a router to a computer, or a filesystem to a computer"))
+    }, { signal })
     initialized = filesystem_initialized().then(async () => {
         if (signal.aborted) return
         if (!computes.has("vfs")) { const root = fs_root(); let name = text("shared_computer"); try { const stored = localStorage.getItem("jazu:computer-name"); if (stored && stored !== "Computer 1") name = stored } catch {}; if (root) computes.set("vfs", { id: "vfs", name, kind: "wasm", root, removable: false }) }

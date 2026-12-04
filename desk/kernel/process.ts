@@ -197,6 +197,15 @@ export function start_process(argv: string[], options: Partial<spawn_options> & 
         }
         item.stdout = make_sink(text => emit(text, false))
         item.stderr = make_sink(text => emit(text, true))
+    } else {
+        // Every process has observable output ports, including children that forward into a terminal or pipe.
+        const observe = (stream: text_stream, err: boolean): text_stream => ({
+            get ended() { return stream.ended }, set ended(value) { stream.ended = value },
+            write(data) { if (stream.ended || !data) return; for (const listener of [...item.listeners]) listener(data, err); stream.write(data) },
+            end: () => stream.end(), eof: () => stream.eof(), read: () => stream.read(),
+            ...(stream.available ? { available: () => stream.available!() } : {}),
+        })
+        item.stdout = observe(item.stdout, false); item.stderr = observe(item.stderr, true)
     }
     kernel.table.set(pid, item)
     changed()
@@ -206,6 +215,7 @@ export function start_process(argv: string[], options: Partial<spawn_options> & 
     const api: proc_api = {
         pid, ppid: item.ppid, uid: item.uid, gid: item.gid, argv, cwd: item.cwd, env: item.env, stdin: item.stdin, stdout: item.stdout, stderr: item.stderr, fs: item.filesystem, interactive: item.interactive,
         wasm: options.wasm,
+        observe_output: (data, err) => { if (data) for (const listener of [...item.listeners]) listener(data, err) },
         signal: item.abort.signal,
         on_interrupt: handler => { item.interrupt.push(handler) },
         spawn: (child_argv, child_options) => {

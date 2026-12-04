@@ -65,6 +65,7 @@ async function owner(page: Page, stale_plugins = false, multiple_nodes = false) 
                     result.stat = { kind: message.path in files ? "file" : "dir", size: files[message.path]?.length ?? 0, mtime: 0, mode: 0o755, writable: true }
                 }
                 if (message.op === "read") { const data = files[message.path] ?? ""; result = { op: "read", data: Buffer.from(data).toString("base64"), size: data.length, eof: true } }
+                if (message.op === "write") files[message.path] = Buffer.from(message.data, "base64").toString()
                 send({ t: "fs_ok", id: message.id, result })
             }
             if (message.t === "site_open") {
@@ -111,6 +112,29 @@ async function sessions(page: Page) {
     await page.locator('.desk_side_tabs_drop[data-path="server:sessions"] > summary').click()
     return page.locator('.desk_side_page[data-path="server:sessions"]')
 }
+
+test("Sessions creation uses validated dialogs and remains available with a focused window", async ({ page }) => {
+    const api = await owner(page); await page.setViewportSize({ width: 320, height: 640 }); await sessions(page)
+    const options = page.locator('[data-options-for="server:sessions"]'), create_script = options.getByRole("button", { name: "Script", exact: true })
+    await expect(create_script).toBeEnabled(); await create_script.click()
+    const script = page.getByRole("dialog", { name: "New script", exact: true }), input = script.getByRole("textbox", { name: "Script path", exact: true })
+    const box = (await script.boundingBox())!; expect(box.x).toBeGreaterThanOrEqual(15); expect(box.x + box.width).toBeLessThanOrEqual(305)
+    await page.screenshot({ path: ".cache/ui-review/dialog-server-script-portrait.png" })
+    await expect(input).toBeFocused(); await input.fill("relative.js"); await script.getByRole("button", { name: "Create script", exact: true }).click(); await expect(input).toHaveAttribute("aria-invalid", "true")
+    expect(api.messages.some(message => message.t === "fs" && message.op === "write")).toBe(false)
+    await input.fill("/review.auto.js"); await script.getByRole("button", { name: "Create script", exact: true }).click(); await expect(script).toHaveCount(0)
+    await expect.poll(() => api.messages.some(message => message.t === "auto_start" && message.path === "/review.auto.js")).toBe(true)
+    await expect(page.locator(".desk_wbox_head_path").first()).toHaveValue("file:///review.auto.js")
+    if (!await page.locator("#head_menu").evaluate(node => node.hasAttribute("open"))) await page.locator("#head_menu > summary").click()
+    await options.getByRole("button", { name: "Site", exact: true }).click()
+    const site = page.getByRole("dialog", { name: "New site", exact: true }), url = site.getByRole("textbox", { name: "Site URL", exact: true })
+    await page.screenshot({ path: ".cache/ui-review/dialog-server-site-portrait.png" })
+    await url.fill("javascript:alert(1)"); await site.getByRole("button", { name: "Open site", exact: true }).click(); await expect(url).toHaveAttribute("aria-invalid", "true")
+    const count = api.messages.filter(message => message.t === "site_open").length
+    await site.getByRole("button", { name: "Cancel", exact: true }).click(); expect(api.messages.filter(message => message.t === "site_open").length).toBe(count)
+    await options.getByRole("button", { name: "Site", exact: true }).click(); await page.getByRole("dialog").getByRole("textbox", { name: "Site URL", exact: true }).fill("https://example.com/review")
+    await page.getByRole("dialog").getByRole("button", { name: "Open site", exact: true }).click(); await expect.poll(() => api.messages.some(message => message.t === "site_open" && message.url === "https://example.com/review")).toBe(true)
+})
 
 test("Computes exposes independent server roots and keeps them pinned while Sessions changes nodes", async ({ page }) => {
     const api = await owner(page, false, true)
@@ -286,10 +310,10 @@ test("site headers follow page navigation and Edit shows DevTools in the same pa
     await expect.poll(() => api.messages.filter(message => message.t === 'feed_watch' && message.id === 1).at(-1)?.audio).toBe(false)
 })
 
-test("every window groups volume and save, with fullscreen between split and move", async ({ page }) => {
+test("every window groups volume, save and download, with fullscreen between split and move", async ({ page }) => {
     await page.goto('/desk')
     const pane = page.locator('.desk_wbox').first(), head = pane.locator('.desk_wbox_head')
-    expect(await head.locator('.desk_wbox_head_actions > button').evaluateAll(buttons => buttons.map(button => button.className.split(' ').at(-1)))).toEqual(['desk_wbox_head_audio', 'desk_wbox_head_save'])
+    expect(await head.locator('.desk_wbox_head_actions > button').evaluateAll(buttons => buttons.map(button => button.className.split(' ').at(-1)))).toEqual(['desk_wbox_head_audio', 'desk_wbox_head_save', 'desk_wbox_head_download'])
     expect(await head.locator(':scope > .desk_wbox_head_split, :scope > .desk_wbox_head_fullscreen, :scope > .desk_wbox_head_drop').evaluateAll(buttons => buttons.map(button => button.className.split(' ').at(-1)))).toEqual(['desk_wbox_head_split', 'desk_wbox_head_fullscreen', 'desk_wbox_head_drop'])
     await expect(pane.locator('.desk_wbox_head_audio')).toBeDisabled()
     await pane.locator('[data-mode="edit"]').click()
@@ -300,7 +324,7 @@ test("every window groups volume and save, with fullscreen between split and mov
     await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true)
     for (const width of [320, 390, 768]) {
         await page.setViewportSize({ width, height: 1000 })
-        for (const name of ['fullscreen', 'audio', 'save']) await expect(pane.locator(`.desk_wbox_head_${name}`)).toBeVisible()
+        for (const name of ['fullscreen', 'audio', 'save', 'download']) await expect(pane.locator(`.desk_wbox_head_${name}`)).toBeVisible()
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     }
     await page.screenshot({ path: '.cache/desk-browser-results/server-header-portrait.png' })
