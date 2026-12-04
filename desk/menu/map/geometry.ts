@@ -8,6 +8,13 @@ export function orthogonal(points: Point[]): Point[] {
         const previous = result.at(-1)
         if (previous && previous.x !== point.x && previous.y !== point.y) result.push({ x: point.x, y: previous.y })
         if (!previous || previous.x !== point.x || previous.y !== point.y) result.push({ ...point })
+        // Collapse both straight runs and doubled-back elbows after snapped segments meet.
+        while (result.length >= 3) {
+            const [a, b, c] = result.slice(-3)
+            if (a.x === b.x && b.x === c.x || a.y === b.y && b.y === c.y) result.splice(result.length - 2, 1)
+            else break
+        }
+        if (result.length > 1 && result.at(-1)!.x === result.at(-2)!.x && result.at(-1)!.y === result.at(-2)!.y) result.pop()
     }
     return result
 }

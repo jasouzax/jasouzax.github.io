@@ -139,6 +139,81 @@ async function select_menu(page: Page, name: string): Promise<void> {
 }
 async function map_on(page: Page): Promise<void> { if (await page.locator("#desk").getAttribute("data-display-mode") !== "map") await page.locator(".desk_side_mode").click() }
 
+async function draw_rectangle(page: Page): Promise<void> {
+    await page.locator('[data-map-action="rectangle"]').click()
+    const rect = (await page.locator(".desk_map_surface").boundingBox())!
+    await page.mouse.move(rect.x + 100, rect.y + rect.height - 220); await page.mouse.down(); await page.mouse.move(rect.x + 300, rect.y + rect.height - 140, { steps: 5 }); await page.mouse.up()
+}
+
+test("Files root groups are editable and mouse rectangles use dragged bounds and persistent paint", async ({ page }) => {
+    await page.goto("/desk"); await select_menu(page, "file:///"); await map_on(page)
+    await page.locator(".desk_map_breadcrumbs").getByRole("button", { name: "/", exact: true }).click()
+    await expect(page.locator(".desk_map_group_title")).toHaveText(["User Data", "Packages", "Configurations", "System", "Storage"])
+    await expect(page.locator('[data-map-id="file:/net"]')).toHaveCount(0)
+    await expect(page.locator('[data-map-id="file:/home"] > .desk_map_icon')).not.toHaveText("")
+    await page.locator('[data-map-action="rectangle"]').click(); await expect(page.locator(".desk_map_decoration_rectangle")).toHaveCount(5)
+    await page.keyboard.press("Escape"); await draw_rectangle(page)
+    const box = page.locator(".desk_map_decoration_rectangle[data-selected]")
+    await expect(box).toHaveCSS("width", "200px"); await expect(box).toHaveCSS("height", "80px")
+    await expect(box).toHaveCSS("border-top-color", "rgb(11, 42, 66)")
+    await page.getByLabel("Decoration color", { exact: true }).fill("#aa2244"); await page.getByLabel("Decoration color", { exact: true }).dispatchEvent("input")
+    await expect(box).toHaveCSS("background-color", "rgb(170, 34, 68)")
+    await page.getByRole("combobox", { name: "Rectangle border", exact: true }).selectOption("none"); await expect(box).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)")
+    await page.getByRole("combobox", { name: "Rectangle border", exact: true }).selectOption("custom")
+    await page.getByLabel("Border color", { exact: true }).fill("#2244aa"); await page.getByLabel("Border color", { exact: true }).dispatchEvent("input"); await expect(box).toHaveCSS("border-top-color", "rgb(34, 68, 170)")
+    await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("jazu:map:v2:")).some(key => JSON.parse(localStorage.getItem(key)!).decorations.some((item: any) => item.border === "#2244aa" && item.fill)))).toBe(true)
+    const id = await box.getAttribute("data-map-decoration")
+    await page.screenshot({ path: ".cache/map-root-groups.png" })
+    await page.reload(); await select_menu(page, "file:///"); await map_on(page); await page.locator(".desk_map_breadcrumbs").getByRole("button", { name: "/", exact: true }).click()
+    await expect(page.locator(".desk_map_group_title")).toHaveCount(5); await expect(page.locator(`[data-map-decoration="${id}"]`)).toHaveCSS("background-color", "rgb(170, 34, 68)"); await expect(page.locator(`[data-map-decoration="${id}"]`)).toHaveCSS("border-top-color", "rgb(34, 68, 170)")
+})
+
+test("touch and keyboard rectangle activation insert a default box with a theme border", async ({ page }) => {
+    await page.goto("/desk/network"); await expect(page.locator(".desk_map_node").first()).toBeVisible()
+    const button = page.locator('[data-map-action="rectangle"]')
+    await button.dispatchEvent("pointerup", { pointerType: "touch" }); await button.dispatchEvent("click", { detail: 1 })
+    await expect(page.locator(".desk_map_decoration_rectangle")).toHaveCount(1); await expect(button).toHaveAttribute("aria-pressed", "false")
+    await button.focus(); await button.press("Enter"); await expect(page.locator(".desk_map_decoration_rectangle")).toHaveCount(2)
+    await expect(page.locator(".desk_map_decoration_rectangle").last()).toHaveCSS("width", "240px")
+    await page.emulateMedia({ colorScheme: "dark" }); await expect(page.locator(".desk_map_decoration_rectangle").last()).toHaveCSS("border-top-color", "rgb(230, 250, 255)")
+})
+
+test("Files previews are opt-in and embedded directories open around their clicked position", async ({ page }) => {
+    await page.goto("/desk")
+    await page.evaluate(async () => { const root = await navigator.storage.getDirectory(), folder = await root.getDirectoryHandle("Preview folder", { create: true }), child = await folder.getDirectoryHandle("Child", { create: true }); for (const [dir, name, data] of [[folder, "code.js", "const preview = true;"], [child, "note.txt", "Nested desktop"]] as const) { const writer = await (await dir.getFileHandle(name, { create: true })).createWritable(); await writer.write(data); await writer.close() }; const writer = await (await folder.getFileHandle(".jazu-desktop.json", { create: true })).createWritable(); await writer.write(JSON.stringify({ version: 1, positions: {}, routes: {}, decorations: [{ id: "photo", x: 280, y: 80, width: 80, height: 80, kind: "image", text: "Reference", color: "#123456", image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9v8AAAAASUVORK5CYII=" }] })); await writer.close() })
+    await select_menu(page, "file:///"); await map_on(page)
+    const folder = page.locator('[data-map-id="file:/home/user/Preview folder"]')
+    await expect(folder.locator(".desk_map_subdesk")).toHaveCount(0)
+    const handle = (await folder.locator(".desk_map_resize").boundingBox())!; await page.mouse.move(handle.x + 8, handle.y + 8); await page.mouse.down(); await page.mouse.move(handle.x + 208, handle.y + 208); await page.mouse.up()
+    await folder.locator(".desk_map_preview_toggle").click(); await expect(folder.locator(".desk_map_subdesk_node")).toHaveCount(2); await expect(folder.locator(".desk_map_decoration_image img")).toBeVisible()
+    const child = folder.locator('[data-map-open-path="/home/user/Preview folder/Child"]'), origin = (await child.boundingBox())!, surface = (await page.locator(".desk_map_surface").boundingBox())!
+    await child.click(); await expect(page.locator('[data-map-id="file:/home/user/Preview folder/Child/note.txt"]')).toBeVisible()
+    expect(Number(await page.locator(".desk_map_view").getAttribute("data-map-transition-x"))).toBeCloseTo(origin.x + origin.width / 2 - surface.x, 0)
+    await expect(page.locator(".desk_map_breadcrumbs")).toHaveText("/home/user/Preview folder/Child/")
+    await page.locator(".desk_map_breadcrumbs").getByRole("button", { name: "Preview folder/", exact: true }).click()
+    const code = page.locator('[data-map-id="file:/home/user/Preview folder/code.js"]'); await code.locator(".desk_map_preview_toggle").click(); await expect(code.locator("pre.desk_map_preview")).toHaveText("const preview = true;")
+    await page.locator(".desk_map_breadcrumbs").getByRole("button", { name: "user/", exact: true }).click(); await expect(folder.locator(".desk_map_preview_toggle")).toHaveAttribute("aria-pressed", "true")
+    await expect(folder.locator('[data-map-open-path="/home/user/Preview folder/code.js"] pre')).toHaveText("const preview = true;")
+    await page.screenshot({ path: ".cache/map-folder-preview.png" })
+})
+
+test("compute field focus follows its outline and the final menu tab has no trailing border", async ({ page }) => {
+    await page.goto("/desk"); await select_menu(page, "desk:computes")
+    await page.locator('[data-compute-id="vfs"] > details > summary').click()
+    const input = page.locator('[data-compute-id="vfs"]').getByLabel("IP address", { exact: true }), field = input.locator("xpath=../..")
+    await input.focus(); await expect(input).toHaveCSS("outline-style", "none"); await expect(field).toHaveCSS("outline-style", "solid")
+    const label = (await field.locator("label").boundingBox())!, value = (await input.boundingBox())!
+    expect(value.y).toBeGreaterThanOrEqual(label.y + label.height - 2); expect((await field.boundingBox())!.height).toBeLessThanOrEqual(42)
+    await page.locator(".desk_side_tabs_ul > li").last().evaluate(node => node.remove())
+    const last = page.locator(".desk_side_tabs_ul > li").last(); await expect(last).toContainText("Windows"); await expect(last).toHaveCSS("border-right-width", "0px"); await expect(last.locator("summary")).toHaveCSS("border-right-width", "0px")
+    await page.screenshot({ path: ".cache/map-compute-fields.png" })
+    await page.setViewportSize({ width: 390, height: 844 }); await input.focus()
+    await page.screenshot({ path: ".cache/map-compute-fields-portrait.png" })
+    await expect.poll(async () => { const rect = (await field.boundingBox())!; return rect.x + rect.width }).toBeLessThanOrEqual(390)
+    const compact = (await field.boundingBox())!
+    expect(compact.x).toBeGreaterThanOrEqual(0); expect(compact.x + compact.width).toBeLessThanOrEqual(390); expect(compact.height).toBeLessThanOrEqual(42)
+})
+
 test("compute controls stay compact and automatically update their parent router", async ({ page }) => {
     await page.goto("/desk/network"); await select_menu(page, "desk:computes")
     const router = page.locator('[data-router-id="router-1"]'); await router.locator(":scope > details > summary").click()
@@ -160,6 +235,8 @@ test("Files is a resizable directory desktop with previews, breadcrumbs and per-
     const note = page.locator('[data-map-id="file:/home/user/note #1.txt"]'), folder = page.locator('[data-map-id="file:/home/user/Map folder"]')
     await expect(note).toBeVisible(); await expect(note).toHaveCSS("width", "120px"); await expect(note).toHaveCSS("height", "40px")
     await expect(page.locator('[data-map-id="file:/home/user/Map folder/nested.txt"]')).toHaveCount(0)
+    await expect(page.locator('[data-map-id="file:/home/user/pixel.png"] .desk_map_preview')).toHaveCount(0)
+    await page.locator('[data-map-id="file:/home/user/pixel.png"] .desk_map_preview_toggle').click()
     await expect(page.locator('[data-map-id="file:/home/user/pixel.png"] .desk_map_preview')).toBeVisible()
     await expect(page.locator(".desk_map_port")).toHaveCount(0)
     const before = (await note.boundingBox())!; await page.mouse.move(before.x + 80, before.y + 15); await page.mouse.down(); await page.mouse.move(before.x + 165, before.y + 97); await page.mouse.up()
@@ -168,7 +245,7 @@ test("Files is a resizable directory desktop with previews, breadcrumbs and per-
     const handle = (await note.locator(".desk_map_resize").boundingBox())!; await page.mouse.move(handle.x + 8, handle.y + 8); await page.mouse.down(); await page.mouse.move(handle.x - 72, handle.y + 8); await page.mouse.up(); await expect(note).toHaveCSS("width", "40px")
     await expect.poll(() => page.evaluate(async () => JSON.parse(await (await (await navigator.storage.getDirectory()).getFileHandle(".jazu-desktop.json")).getFile().then(file => file.text())).positions["file:/home/user/note #1.txt"]?.width)).toBe(40)
     await folder.locator("a").click(); await expect(page.locator('[data-map-id="file:/home/user/Map folder/nested.txt"]')).toBeVisible(); await expect(note).toHaveCount(0)
-    await page.locator(".desk_map_breadcrumbs").getByRole("button", { name: "user", exact: true }).click(); await expect(note).toHaveCSS("left", left); await expect(note).toHaveCSS("top", top); await expect(note).toHaveCSS("width", "40px")
+    await page.locator(".desk_map_breadcrumbs").getByRole("button", { name: "user/", exact: true }).click(); await expect(note).toHaveCSS("left", left); await expect(note).toHaveCSS("top", top); await expect(note).toHaveCSS("width", "40px")
     await note.focus(); await page.keyboard.press("Enter"); await expect(page.locator(".desk_wbox_body_text_input")).toHaveValue("Home note"); await map_on(page)
     await page.locator(".desk_map_breadcrumbs").getByRole("button", { name: "/", exact: true }).click(); await expect(page.locator('[data-map-id="file:/srv"]')).toBeVisible()
 })
@@ -195,7 +272,7 @@ test("grid ports reconnect computers and connector segments retain user-defined 
 
 test("map decorations persist image, rectangle and editable text independently of resources", async ({ page }) => {
     await page.goto("/desk/network"); await expect(page.locator(".desk_map_node").first()).toBeVisible()
-    await page.locator('[data-map-action="rectangle"]').click(); await page.locator('[data-map-action="text"]').click()
+    await draw_rectangle(page); await page.locator('[data-map-action="text"]').click()
     await page.getByRole("textbox", { name: "Map annotation", exact: true }).fill("Office network")
     await page.getByRole("textbox", { name: "Map annotation", exact: true }).press("Tab")
     await page.locator('.desk_map_tools input[type="file"]').setInputFiles({ name: "pixel.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9v8AAAAASUVORK5CYII=", "base64") })
@@ -237,8 +314,8 @@ test("shared board documents use their writable filesystem instead of a private 
         await route.fulfill({ response, body: document.toString() })
     })
     await page.goto("/desk"); await select_menu(page, "file:///"); await map_on(page); await expect(page.locator('[data-map-id="objective"]')).toBeVisible()
-    await page.locator('[data-map-action="rectangle"]').click()
-    await expect.poll(() => page.evaluate(async () => JSON.parse(await (await (await navigator.storage.getDirectory()).getFileHandle("shared-board.json")).getFile().then(file => file.text())).decorations.length)).toBe(1)
+    await draw_rectangle(page)
+    await expect.poll(() => page.evaluate(async () => { try { return JSON.parse(await (await (await navigator.storage.getDirectory()).getFileHandle("shared-board.json")).getFile().then(file => file.text())).decorations.length } catch (error) { if (error instanceof SyntaxError || (error as DOMException).name === "NotFoundError") return 0; throw error } })).toBe(1)
     expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("jazu:map:v2:")).length)).toBe(0)
     await page.reload(); await select_menu(page, "file:///"); await map_on(page); await expect(page.locator(".desk_map_decoration")).toHaveCount(1)
 })

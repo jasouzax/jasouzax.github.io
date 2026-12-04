@@ -6,7 +6,7 @@ import { outlined_field } from "./outlined.ts"
 import { kernel, kill } from "../kernel/process.ts"
 import { drive_directory } from "../fs/drive.ts"
 import { google_sign_in } from "../work/sign.ts"
-/** Computers share a peer filesystem network; selection only changes the Files view. */
+/** Computers share router topology and explicitly mounted filesystems; selection only changes the Files view. */
 import { state, text } from "../index.ts"
 import { filesystem_initialized, fs_root, select_filesystem, filesystem_node, load_children, redraw, dragged_entries, perform_folder_action, type fs_node, type dir_handle } from "../fs/opfs.ts"
 import { memory_directory, type memory_handle } from "../fs/memory.ts"
@@ -50,29 +50,10 @@ export function register_compute(id: string, name: string, handle: dir_handle, k
         changed()
     }
 }
-function peer_directory(handle: dir_handle): dir_handle {
-    // A peer's network is not re-exported, so recursive copies cannot loop through peers.
-    return { kind: "directory", name: handle.name, native_handle: handle.native_handle || handle,
-        async *values() { for await (const entry of handle.values()) if (entry.name !== "net") yield entry },
-        getFileHandle: (name, options) => handle.getFileHandle(name, options),
-        removeEntry: (name, options) => handle.removeEntry(name, options),
-        getDirectoryHandle: (name, options) => { if (name === "net") return Promise.reject(new DOMException("Peer networks are not re-exported", "NotAllowedError")); return handle.getDirectoryHandle(name, options) },
-    }
-}
 function network(): void {
     load_network()
     for (const compute of computes.values()) if (compute.kind !== "filesystem" && !virtual_network.clients[compute.id]) {
         try { virtual_network.connect(compute.id, virtual_network.routers[0].id) } catch { /* Full subnet: keep the computer available for manual connection. */ }
-    }
-    for (const compute of computes.values()) {
-        const handle = compute.root.handle as memory_handle | null
-        if (!handle?.mount || compute.kind !== "wasm") continue
-        const net = memory_directory("net")
-        for (const peer of computes.values()) if (peer !== compute && peer.root.handle && virtual_network.reachable(compute.id, peer.id)) net.mount(peer.id, peer_directory(peer.root.handle as dir_handle))
-        handle.mount("net", net)
-        const node = compute.root.children?.find(node => node.name === "net")
-        if (node) { node.handle = net; node.children = null; node.writable = true }
-        else compute.root.children?.push({ name: "net", path: "/net", kind: "dir", info: "Compute network", parent: compute.root, children: null, handle: net, writable: true })
     }
 }
 export async function select_compute(id: string): Promise<void> {

@@ -24,7 +24,8 @@ test("network mounts pin requests to nodes, merge declared project roots and kee
     try {
         await network.update([{ id: "alpha", roles: ["repo"], online: true, mounts_revision: "a" }, { id: "beta", roles: ["repo"], online: true, mounts_revision: "b" }])
         const [first, same] = await Promise.all([network.connect("alpha"), network.connect("alpha")]); assert.equal(first, same)
-        const root = network.root(memory_directory("/")), net = await root.getDirectoryHandle("net"), alpha = await net.getDirectoryHandle("alpha")
+        const root = network.root(memory_directory("/")), net = network.net, alpha = await net.getDirectoryHandle("alpha")
+        await assert.rejects(root.getDirectoryHandle("net"), { name: "NotFoundError" })
         assert.equal(await (await (await alpha.getFileHandle("source")).getFile()).text(), "alpha")
         const projects = await (await root.getDirectoryHandle("srv")).getDirectoryHandle("projects")
         const names: string[] = []; for await (const entry of projects.values()) names.push(entry.name)
