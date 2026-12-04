@@ -1,4 +1,4 @@
-/* The real authored desk presents only local identity, clears passwords and opens again on logout. */
+/* Optional host identity stays in the account menu; a required root desk is a locked login shell. */
 import { test, expect } from "./desk_fixture.ts"
 import { build } from "esbuild"
 
@@ -18,6 +18,9 @@ test("host identity dialog supports retry, remember, cancellation and logout wit
     await page.route("**/api/_/auth/logout", route => { signed_in = false; return route.fulfill({ json: { signed_out: true } }) })
     await page.goto("/desk")
     const dialog = page.getByRole("dialog", { name: "Login with username" })
+    await expect(dialog).toHaveCount(0)
+    await page.locator("#head_account > summary").click()
+    await page.locator('[data-sign="host"]').click()
     await expect(dialog).toBeVisible()
     await expect(dialog.getByLabel("Username")).toBeFocused()
     await dialog.getByLabel("Username").fill("local@localhost")
@@ -35,10 +38,50 @@ test("host identity dialog supports retry, remember, cancellation and logout wit
     await expect(page.locator('[data-sign="drive"]')).not.toBeVisible()
     await expect(page.locator('[data-sign="delete"]')).not.toBeVisible()
     await page.locator('[data-sign="out"]').click()
+    await expect(dialog).toHaveCount(0)
+    await page.locator('[data-sign="host"]').click()
     await expect(dialog).toBeVisible()
     await dialog.getByRole("button", { name: "Close", exact: true }).click()
     await expect(dialog).toHaveCount(0)
     expect(provider_requests).toBe(0)
+})
+
+test("required root login shows only the background and an undismissable login shell", async ({ page }) => {
+    let signed_in = false
+    await page.route("**/api/_/session*", route => route.fulfill({ json: { user: signed_in ? { email: "root@localhost", name: "root", role: "owner" } : null, csrf: "synthetic-csrf", google_enabled: false, host_login: true, host_login_required: true } }))
+    await page.route("**/api/_/auth/host", route => { signed_in = true; return route.fulfill({ json: { signed_in: true } }) })
+    await page.route("**/api/_/auth/logout", route => { signed_in = false; return route.fulfill({ json: { signed_out: true } }) })
+    await page.route(/\/desk$/, async route => {
+        const response = await route.fetch()
+        const html = await response.text()
+        await route.fulfill({ response, body: signed_in ? html : html.replace("<html", '<html data-host-login-gate=""').replace(/(<main\b[^>]*>)[\s\S]*?<\/main>/, "$1</main>") })
+    })
+    await page.goto("/desk")
+    const dialog = page.getByRole("dialog", { name: "Login with username" })
+    await expect(dialog).toBeVisible()
+    await expect(page.locator(".desk")).toHaveCount(0)
+    await expect(page.locator("#head")).not.toBeVisible()
+    expect(await dialog.evaluate(node => getComputedStyle(node, "::backdrop").backdropFilter)).toBe("none")
+    await expect(dialog.getByRole("button", { name: "Close", exact: true })).not.toBeVisible()
+    await page.keyboard.press("Escape"); await expect(dialog).toBeVisible()
+    await page.mouse.click(1, 1); await expect(dialog).toBeVisible()
+    await page.screenshot({ path: ".cache/root-host-login-gate.png" })
+    await dialog.getByLabel("Username").fill("root")
+    await dialog.getByLabel("Password").fill("synthetic-password")
+    await dialog.getByRole("button", { name: "Login", exact: true }).click()
+    await expect(page.locator(".desk")).toBeVisible()
+    await expect(dialog).toHaveCount(0)
+    await page.locator("#head_account > summary").click(); await page.locator('[data-sign="out"]').click()
+    await expect(dialog).toBeVisible(); await expect(page.locator(".desk")).toHaveCount(0)
+})
+
+test("root host login stays optional on the public root page", async ({ page }) => {
+    await page.route("**/api/_/session*", route => route.fulfill({ json: { user: null, csrf: "", google_enabled: false, host_login: true, host_login_required: true } }))
+    await page.goto("/")
+    await page.locator("#head_account > summary").click()
+    await expect(page.locator('[data-sign="host"]')).toBeVisible()
+    await expect(page.locator("dialog[data-host-login]")).toHaveCount(0)
+    await expect(page.locator("#main-content")).toBeVisible()
 })
 
 test("offline Work keys are immutable across tabs, survive reload and never need Google Drive", async ({ page }) => {

@@ -25,6 +25,7 @@ export type Work_Env = {
     ACCESS_CLIENT_ID?: string
     ACCESS_CLIENT_SECRET?: string
     HOST_IDENTITY?: string
+    HOST_LOGIN_REQUIRED?: string
     HOST_AUTH?: { fetch(request: Request): Promise<Response> }
     SERVER_HUB?: { idFromName(name: string): unknown, get(id: unknown): { fetch(request: Request): Promise<Response> } }
     DB?: { prepare(sql: string): Work_Statement, batch?(statements: Work_Statement[]): Promise<unknown> }

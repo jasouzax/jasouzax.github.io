@@ -11,6 +11,7 @@ import { render_server_page, server_page_path } from "../render/page.ts"
 import { local_request } from "./local.ts"
 import { api_origins } from "../gateway/origin.ts"
 import { custom_api_route, versioned_target } from "../gateway.ts"
+import { host_login_page } from "../render/host_login.ts"
 export { Realtime_Hub } from "../room/room.ts"
 export { Server_Hub } from "../hub/hub.ts"
 export { Api_Live } from "../gateway/relay.ts"
@@ -83,11 +84,11 @@ export async function route(request: Request, env: worker_env, upstream: fetcher
     const headers = new Headers()
     const dynamic_page = server_page_path(path)
     for (const name of ["accept", "accept-encoding", "range", "if-none-match", "if-modified-since"]) {
-        if (dynamic_page && ["range", "if-none-match", "if-modified-since"].includes(name)) continue
+        if ((dynamic_page || env.HOST_LOGIN_REQUIRED === "1") && ["range", "if-none-match", "if-modified-since"].includes(name)) continue
         if (request.headers.has(name)) headers.set(name, request.headers.get(name)!)
     }
     const response = await upstream(new Request(target, { method: dynamic_page && request.method === "HEAD" ? "GET" : request.method, headers, redirect: "manual" }))
-    return dynamic_page ? render_server_page(request, response, env.SERVER_HUB) : response
+    return host_login_page(request, dynamic_page ? await render_server_page(request, response, env.SERVER_HUB) : response, env)
 }
 
 export default {

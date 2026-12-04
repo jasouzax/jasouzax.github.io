@@ -53,13 +53,23 @@ test("local host login requires HTTPS and same-origin intent, persists identity 
     const f = fixture(), config = resolve_config({ base_url: "https://example.com" })
     const identity = { subject: "host:1001", username: "local-owner", email: "local-owner@localhost", name: "Local owner" }
     let calls = 0
-    const server = await cloud_serve(f.root, f.out, config, "127.0.0.1", 0, { identity, verify_password: async (username, password) => { calls++; return username === identity.username && password === "synthetic-password" } })
+    mkdirSync(join(f.out, "desk"))
+    const html = '<!doctype html><html><body><header id="head">Account</header><main id="main-content"><article class="desk">PRIVATE DESKTOP</article></main><footer class="site_foot">Footer</footer></body></html>'
+    writeFileSync(join(f.out, "desk/index.html"), html)
+    writeFileSync(join(f.out, "desk/index.json"), '{"desk":"PRIVATE DESKTOP"}')
+    const server = await cloud_serve(f.root, f.out, config, "127.0.0.1", 0, { identity, login_required: true, verify_password: async (username, password) => { calls++; return username === identity.username && password === "synthetic-password" } })
     const dispatch = (path: string, init?: RequestInit) => server.miniflare.dispatchFetch(`https://localhost${path}`, init as any)
     const headers = { origin: "https://localhost", "content-type": "application/json", "x-jazu-work": "1" }
     const body = JSON.stringify({ username: identity.username, password: "synthetic-password", remember: false })
     try {
         const discovery = await (await dispatch("/api/_/session")).json() as any
         assert.equal(discovery.host_login, true); assert.equal(discovery.google_enabled, false); assert.equal(discovery.user, null)
+        assert.equal(discovery.host_login_required, true)
+        const locked = await dispatch("/desk")
+        const locked_html = await locked.text()
+        assert.match(locked_html, /data-host-login-gate/); assert(!locked_html.includes("PRIVATE DESKTOP")); assert(!locked_html.includes("<footer"))
+        assert.equal(locked.headers.get("cache-control"), "no-store")
+        assert.equal((await dispatch("/desk/index.json")).status, 401)
         assert.equal((await dispatch("/api/_/auth/google/start")).status, 404)
         assert.equal((await dispatch("/api/_/auth/host", { method: "POST", headers: { ...headers, origin: "https://attacker.example" }, body })).status, 403)
         assert.equal((await server.miniflare.dispatchFetch("http://localhost/api/_/auth/host", { method: "POST", headers, body })).status, 403)
@@ -69,6 +79,8 @@ test("local host login requires HTTPS and same-origin intent, persists identity 
         const raw_cookie = login.headers.get("set-cookie")!
         assert.match(raw_cookie, /HttpOnly; Secure; SameSite=Lax/); assert(!raw_cookie.includes("Max-Age"))
         const cookie = raw_cookie.split(";")[0]
+        assert.equal(await (await dispatch("/desk", { headers: { cookie } })).text(), html)
+        assert.equal((await dispatch("/desk/index.json", { headers: { cookie } })).status, 200)
         const session_response = await dispatch("/api/_/session", { headers: { cookie } })
         const session = await session_response.json() as any
         assert.deepEqual(session.user, { email: identity.email, name: identity.name, role: "owner" })
@@ -77,6 +89,7 @@ test("local host login requires HTTPS and same-origin intent, persists identity 
         const logout = await dispatch("/api/_/auth/logout", { method: "POST", headers: { ...headers, cookie, "x-jazu-csrf": session.csrf } })
         assert.equal(logout.status, 200)
         assert.equal((await (await dispatch("/api/_/session", { headers: { cookie } })).json() as any).user, null)
+        assert(!(await (await dispatch("/desk", { headers: { cookie } })).text()).includes("PRIVATE DESKTOP"))
         const remembered = await dispatch("/api/_/auth/host", { method: "POST", headers, body: JSON.stringify({ username: identity.username, password: "synthetic-password", remember: true }) })
         assert.match(remembered.headers.get("set-cookie")!, /Max-Age=2592000/)
         assert.equal(calls, 2)
