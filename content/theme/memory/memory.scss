@@ -449,10 +449,11 @@
     }
 
     & #head_tabs>a>span:not(.head_tab_name) {
-        display: inline;
-        font-size: inherit;
-        line-height: inherit;
-        margin-right: .35em;
+        display: inline-block;
+        font-size: 20px;
+        line-height: 1;
+        vertical-align: middle;
+        margin-right: .25em;
     }
 
     /* a long window name is cut with an ellipsis, as on a taskbar button */
@@ -1506,18 +1507,18 @@
     }
 
     /* unfocused window: XP inactive title bar + lighter frame */
-    & .desk_wbox:not(:focus-within) {
+    & .desk_wbox:not(:focus-within):not(.is_focus) {
         box-shadow: inset -1px -1px #6a7fd0, inset 1px 1px #7d96e0, inset -2px -2px #7b8fd6, inset 2px 2px #9fb4ee, inset -3px -3px #7f93d9, inset 3px 3px #8ea6e8, 2px 4px 8px rgba(0, 0, 0, .25);
     }
 
-    & .desk_wbox:not(:focus-within)>.desk_wbox_head {
+    & .desk_wbox:not(:focus-within):not(.is_focus)>.desk_wbox_head {
         border-top-color: #7d96e0;
         background: linear-gradient(180deg, #7697e7, #7e9ee3 3%, #94afe8 6%, #97b4e9 8%, #82a5e4 14%, #7c9fe2 17%, #7996de 25%, #7b99e1 56%, #82a9e9 81%, #80a5e7 89%, #7b96e1 94%, #7a93df 97%, #abb9e8 100%);
         color: #e8eefc;
         text-shadow: 1px 1px #5a6fb8;
     }
 
-    & .desk_wbox:not(:focus-within)>.desk_wbox_head :is(button, summary, .list_summ) {
+    & .desk_wbox:not(:focus-within):not(.is_focus)>.desk_wbox_head :is(button, summary, .list_summ) {
         opacity: .85;
     }
 
@@ -2928,11 +2929,11 @@
         text-shadow: 1px 1px #000;
     }
 
-    & .desk_wbox:not(:focus-within) {
+    & .desk_wbox:not(:focus-within):not(.is_focus) {
         box-shadow: inset -1px -1px #1a1a1a, inset 1px 1px #666, inset -2px -2px #333, inset 2px 2px #555, inset -3px -3px #3a3a3a, inset 3px 3px #484848, 2px 4px 8px rgba(0, 0, 0, .4);
     }
 
-    & .desk_wbox:not(:focus-within)>.desk_wbox_head {
+    & .desk_wbox:not(:focus-within):not(.is_focus)>.desk_wbox_head {
         border-top-color: #666;
         background: linear-gradient(180deg, #6a6a6a, #5c5c5c 6%, #4f4f4f 17%, #484848 56%, #434343 89%, #3a3a3a 100%);
         color: #cfcfcf;
@@ -3229,6 +3230,69 @@
         height: 32px;
         margin-left: -38px;
     }
+}
+
+// The shared layout supplies geometry; Memory owns the upload mask and chrome paint.
+:root[data-theme="memory"] {
+    .desk_wbox_body_empty_input { opacity: 0; }
+
+    .desk_wbox_head {
+        padding: 4px;
+        gap: 3px;
+        height: auto;
+        min-height: 30px;
+        box-sizing: border-box;
+        background: var(--xp-title);
+        --edge: #7f9db9;
+    }
+
+    .desk_wbox_head :is(.desk_wbox_head_tool, .desk_wbox_head_drop > summary) {
+        color: #fff;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 3px;
+        box-shadow: none;
+        text-shadow: none;
+    }
+
+    .desk_wbox_head :is(.desk_wbox_head_tool, .desk_wbox_head_drop > summary):is(:hover, :focus-visible):not(:disabled) {
+        border-color: #fff9;
+        background: #ffffff30;
+    }
+
+    .desk_wbox_head :is(.desk_wbox_head_tool, .desk_wbox_head_drop > summary) > span {
+        font-size: 20px;
+        line-height: 1;
+    }
+
+    .desk_wbox_head .desk_wbox_head_source {
+        background: var(--panel);
+        color: var(--text);
+        text-shadow: none;
+        border-radius: 3px;
+    }
+
+    .desk_wbox_head_source :is(.desk_wbox_head_tool, .desk_wbox_head_mime > summary, .desk_wbox_head_path, .desk_wbox_head_breadcrumbs > button) {
+        color: var(--text);
+        background: transparent;
+        text-shadow: none;
+        box-shadow: none;
+    }
+
+    .desk_wbox_head_source .desk_wbox_head_path:focus { background: var(--panel); }
+    .desk_wbox_head_source .desk_wbox_head_path::placeholder { color: var(--text); opacity: .6; }
+    .desk_wbox_head_source .desk_wbox_head_mode > button[aria-checked="true"] {
+        color: var(--text);
+        background: var(--tint-1);
+        box-shadow: inset 0 -2px var(--accent);
+    }
+    .desk_wbox_head_source .desk_wbox_head_tool:is(:hover, :focus-visible):not(:disabled) {
+        border-color: var(--edge);
+        background: var(--tint-1);
+    }
+    .desk_wbox_head_actions { border-color: #ffffff60; }
+    .desk_wbox_head_actions > button + button { border-left-color: #ffffff60; }
+    .desk_wbox_head_tool:disabled { opacity: .45; }
 }
 
 @include preferences.preferences;

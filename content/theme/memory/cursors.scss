@@ -4,56 +4,56 @@
  *   Responsibility: replace every browser cursor keyword used in the Memory desk with the XP bitmap from winxp/cursor and winxp/anicursor.
  *   Limits: loaded last in memory.xml so it wins ties against the shared sheets; the shared layout layer is unlayered-weaker and needs no override.
  *   Each value ends in the native keyword so a failed image load still shows the right cursor.
- *   Hotspots are measured from the bitmaps (arrow tip, hand fingertip, centre of symmetric cursors).
+ *   Images render at half their bitmap dimensions via 2x density; hotspots use the same half scale.
  */
 
 :root[data-theme="memory"] {
-    --m-cur-arrow: url("winxp/cursor/arrow_l.png") 0 1, default;
-    --m-cur-hand: url("winxp/cursor/harrow.png") 12 1, pointer;
-    --m-cur-grab: url("winxp/cursor/hmove.png") 16 18, grab;
-    --m-cur-text: url("winxp/cursor/beam_rl.png") 15 16, text;
-    --m-cur-cross: url("winxp/cursor/cross_rl.png") 16 16, crosshair;
-    --m-cur-move: url("winxp/cursor/move_l.png") 16 16, move;
-    --m-cur-help: url("winxp/cursor/help_l.png") 0 1, help;
-    --m-cur-no: url("winxp/cursor/no_l.png") 16 16, not-allowed;
-    --m-cur-ns: url("winxp/cursor/size4_l.png") 15 16, ns-resize;
-    --m-cur-ew: url("winxp/cursor/size3_l.png") 16 16, ew-resize;
-    --m-cur-nwse: url("winxp/cursor/size2_l.png") 16 16, nwse-resize;
-    --m-cur-nesw: url("winxp/cursor/size1_l.png") 16 16, nesw-resize;
-    --m-cur-busy: url("winxp/anicursor/hourglas-00.png") 16 16, wait;
-    --m-cur-progress: url("winxp/anicursor/appstart-00.png") 0 0, progress;
+    --m-cur-arrow: image-set(url("winxp/cursor/arrow_l.png") 2x) 0 0, default;
+    --m-cur-hand: image-set(url("winxp/cursor/harrow.png") 2x) 6 0, pointer;
+    --m-cur-grab: image-set(url("winxp/cursor/hmove.png") 2x) 8 9, grab;
+    --m-cur-text: image-set(url("winxp/cursor/beam_rl.png") 2x) 7 8, text;
+    --m-cur-cross: image-set(url("winxp/cursor/cross_rl.png") 2x) 8 8, crosshair;
+    --m-cur-move: image-set(url("winxp/cursor/move_l.png") 2x) 8 8, move;
+    --m-cur-help: image-set(url("winxp/cursor/help_l.png") 2x) 0 0, help;
+    --m-cur-no: image-set(url("winxp/cursor/no_l.png") 2x) 8 8, not-allowed;
+    --m-cur-ns: image-set(url("winxp/cursor/size4_l.png") 2x) 7 8, ns-resize;
+    --m-cur-ew: image-set(url("winxp/cursor/size3_l.png") 2x) 8 8, ew-resize;
+    --m-cur-nwse: image-set(url("winxp/cursor/size2_l.png") 2x) 8 8, nwse-resize;
+    --m-cur-nesw: image-set(url("winxp/cursor/size1_l.png") 2x) 8 8, nesw-resize;
+    --m-cur-busy: image-set(url("winxp/anicursor/hourglas-00.png") 2x) 8 8, wait;
+    --m-cur-progress: image-set(url("winxp/anicursor/appstart-00.png") 2x) 0 0, progress;
 }
 
 /* Hourglass and arrow+hourglass animate by swapping the cursor image; browsers without cursor animation keep the first frame. */
 @keyframes m_busy {
-    0% { cursor: url("winxp/anicursor/hourglas-00.png") 16 16, wait; }
-    6.667% { cursor: url("winxp/anicursor/hourglas-01.png") 16 16, wait; }
-    13.333% { cursor: url("winxp/anicursor/hourglas-02.png") 16 16, wait; }
-    20% { cursor: url("winxp/anicursor/hourglas-03.png") 16 16, wait; }
-    26.667% { cursor: url("winxp/anicursor/hourglas-04.png") 16 16, wait; }
-    33.333% { cursor: url("winxp/anicursor/hourglas-05.png") 16 16, wait; }
-    40% { cursor: url("winxp/anicursor/hourglas-06.png") 16 16, wait; }
-    46.667% { cursor: url("winxp/anicursor/hourglas-07.png") 16 16, wait; }
-    53.333% { cursor: url("winxp/anicursor/hourglas-08.png") 16 16, wait; }
-    60% { cursor: url("winxp/anicursor/hourglas-09.png") 16 16, wait; }
-    66.667% { cursor: url("winxp/anicursor/hourglas-10.png") 16 16, wait; }
-    73.333% { cursor: url("winxp/anicursor/hourglas-11.png") 16 16, wait; }
-    80% { cursor: url("winxp/anicursor/hourglas-12.png") 16 16, wait; }
-    86.667% { cursor: url("winxp/anicursor/hourglas-13.png") 16 16, wait; }
-    93.333% { cursor: url("winxp/anicursor/hourglas-14.png") 16 16, wait; }
+    0% { cursor: image-set(url("winxp/anicursor/hourglas-00.png") 2x) 8 8, wait; }
+    6.667% { cursor: image-set(url("winxp/anicursor/hourglas-01.png") 2x) 8 8, wait; }
+    13.333% { cursor: image-set(url("winxp/anicursor/hourglas-02.png") 2x) 8 8, wait; }
+    20% { cursor: image-set(url("winxp/anicursor/hourglas-03.png") 2x) 8 8, wait; }
+    26.667% { cursor: image-set(url("winxp/anicursor/hourglas-04.png") 2x) 8 8, wait; }
+    33.333% { cursor: image-set(url("winxp/anicursor/hourglas-05.png") 2x) 8 8, wait; }
+    40% { cursor: image-set(url("winxp/anicursor/hourglas-06.png") 2x) 8 8, wait; }
+    46.667% { cursor: image-set(url("winxp/anicursor/hourglas-07.png") 2x) 8 8, wait; }
+    53.333% { cursor: image-set(url("winxp/anicursor/hourglas-08.png") 2x) 8 8, wait; }
+    60% { cursor: image-set(url("winxp/anicursor/hourglas-09.png") 2x) 8 8, wait; }
+    66.667% { cursor: image-set(url("winxp/anicursor/hourglas-10.png") 2x) 8 8, wait; }
+    73.333% { cursor: image-set(url("winxp/anicursor/hourglas-11.png") 2x) 8 8, wait; }
+    80% { cursor: image-set(url("winxp/anicursor/hourglas-12.png") 2x) 8 8, wait; }
+    86.667% { cursor: image-set(url("winxp/anicursor/hourglas-13.png") 2x) 8 8, wait; }
+    93.333% { cursor: image-set(url("winxp/anicursor/hourglas-14.png") 2x) 8 8, wait; }
 }
 
 @keyframes m_progress {
-    0% { cursor: url("winxp/anicursor/appstart-00.png") 0 0, progress; }
-    10% { cursor: url("winxp/anicursor/appstart-01.png") 0 0, progress; }
-    20% { cursor: url("winxp/anicursor/appstart-02.png") 0 0, progress; }
-    30% { cursor: url("winxp/anicursor/appstart-03.png") 0 0, progress; }
-    40% { cursor: url("winxp/anicursor/appstart-04.png") 0 0, progress; }
-    50% { cursor: url("winxp/anicursor/appstart-05.png") 0 0, progress; }
-    60% { cursor: url("winxp/anicursor/appstart-06.png") 0 0, progress; }
-    70% { cursor: url("winxp/anicursor/appstart-07.png") 0 0, progress; }
-    80% { cursor: url("winxp/anicursor/appstart-08.png") 0 0, progress; }
-    90% { cursor: url("winxp/anicursor/appstart-09.png") 0 0, progress; }
+    0% { cursor: image-set(url("winxp/anicursor/appstart-00.png") 2x) 0 0, progress; }
+    10% { cursor: image-set(url("winxp/anicursor/appstart-01.png") 2x) 0 0, progress; }
+    20% { cursor: image-set(url("winxp/anicursor/appstart-02.png") 2x) 0 0, progress; }
+    30% { cursor: image-set(url("winxp/anicursor/appstart-03.png") 2x) 0 0, progress; }
+    40% { cursor: image-set(url("winxp/anicursor/appstart-04.png") 2x) 0 0, progress; }
+    50% { cursor: image-set(url("winxp/anicursor/appstart-05.png") 2x) 0 0, progress; }
+    60% { cursor: image-set(url("winxp/anicursor/appstart-06.png") 2x) 0 0, progress; }
+    70% { cursor: image-set(url("winxp/anicursor/appstart-07.png") 2x) 0 0, progress; }
+    80% { cursor: image-set(url("winxp/anicursor/appstart-08.png") 2x) 0 0, progress; }
+    90% { cursor: image-set(url("winxp/anicursor/appstart-09.png") 2x) 0 0, progress; }
 }
 
 :root[data-theme="memory"] {
