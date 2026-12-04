@@ -52,8 +52,8 @@
     .desk_map_node { border-radius: 2px; background: var(--xe-content); color: var(--xe-ink); border-color: var(--xe-in); box-shadow: 1px 1px 2px #0003; }
     body:has(.desk)::before, body:has(.desk)::after { display: none; }
     // The final hero can reach the document's scroll limit before the preceding sticky search row leaves view.
-    &:has(#contact:target) .expertise_head,
-    &:has(#contact:target) .expertise_head * { visibility: hidden !important; }
+    &:has(#contact:target) .expertise,
+    &:has(#contact:target) .expertise * { visibility: hidden !important; }
 
     // Contact is a second hero in the current DOM, rather than the retired .contact markup.
     #contact.landing .landing_panel { width: 100%; max-width: 36rem; padding: 0; gap: 0; overflow: hidden; border: 3px solid var(--xp-blue); border-radius: 8px 8px 0 0; background: var(--xe-face); color: var(--xe-ink); box-shadow: var(--xp-frame), 3px 5px 12px #0005; }

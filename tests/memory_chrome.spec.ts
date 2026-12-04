@@ -28,6 +28,7 @@ test("Memory phone chrome reserves both header rows and keeps taskbar captions i
     await expect(page.locator("#contact .landing_name")).toHaveCSS("color", "rgb(255, 255, 255)")
     await expect(page.locator(".expertise_head")).not.toBeVisible()
     await expect(page.locator(".expertise_search_input")).not.toBeVisible()
+    await expect(page.locator(".expertise_dots")).not.toBeVisible()
     await page.screenshot({ path: ".cache/memory-contact-phone-polished.png" })
 })
 
