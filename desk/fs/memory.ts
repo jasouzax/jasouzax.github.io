@@ -6,7 +6,7 @@ export type memory_handle = dir_handle & { mount(name: string, handle: dir_handl
 
 export function named_directory(name: string, handle: dir_handle): dir_handle {
     return {
-        kind: "directory", name,
+        kind: "directory", name, volatile: handle.volatile,
         native_handle: handle.native_handle ?? handle,
         values: () => handle.values(),
         getFileHandle: (name, options) => handle.getFileHandle(name, options),
@@ -21,7 +21,7 @@ export function memory_directory(name: string): memory_handle {
     const children = new Map<string, dir_handle | file_handle>()
     const valid = (name: string) => { if (!name || /[/\\\0]/.test(name) || [".", ".."].includes(name)) throw new DOMException("Invalid name", "TypeError") }
     const directory: memory_handle = {
-        kind: "directory", name,
+        kind: "directory", name, volatile: true,
         mount(name, handle) { valid(name); children.set(name, handle.kind === "directory" && handle.name !== name ? named_directory(name, handle) : handle) },
         async *values() { yield* children.values() },
         async getFileHandle(name, options) {

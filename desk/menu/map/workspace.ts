@@ -1,7 +1,9 @@
+import { unsaved_maps } from "./unsaved.ts"
+import { paint_corners } from "./corners.ts"
 /** Menu-specific map workspace. World coordinates and persisted documents never depend on viewport size. */
 import { state, text, arrange, focus_window, new_window } from "../../index.ts"
 import { open_source } from "../../window/index.ts"
-import { filesystem_initialized } from "../../fs/opfs.ts"
+import { filesystem_initialized, fs_root, is_shared_filesystem } from "../../fs/opfs.ts"
 import { account_identity } from "../../fs/account.ts"
 import { subscribe_processes } from "../../kernel/process.ts"
 import { map_image_icon } from "../../../shared/content/tags/map.ts"
@@ -9,8 +11,8 @@ import { place_nodes, zoom_at, type Map_Graph, type Map_Node } from "./model.ts"
 import { cell, snap, connector_cell, snap_connector, connector, path_data, move_segment, move_endpoint, elbow_bounds, orthogonal, resize_rectangle, type Point } from "./geometry.ts"
 import { empty_document, decoration_color, next_endpoint_style, type Map_Document, type Decoration } from "./document.ts"
 import { map_storage, type Map_Storage } from "./storage.ts"
-import { read_positions } from "./positions.ts"
 import { directory_graph, preview_file, root_layout } from "./directory.ts"
+import { marquee_bounds, intersects_selection, selection_delta, type Selection_Item } from "./selection.ts"
 import { place_directory } from "./placement.ts"
 import { directory_preview, read_directory_preview, type Directory_Preview } from "./previews.ts"
 import { elbow_drawing, elbow_path } from "./elbow.ts"
@@ -33,7 +35,12 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     let map: HTMLElement | null = null, page: HTMLElement | null = null, kind = "generic", readonly = false, loaded = false, serial = 0, graph_key = "", storage: Map_Storage | null = null, document_state = empty_document()
     let view = { x: 0, y: 0, scale: 1 }, file_path = "", desktop_scope = "", desktop_name = "", config = "", selected = "", suppress_click = false
     let files_graph: Map_Graph = { nodes: [], edges: [] }, nodes: Sized[] = [], current_graph: Map_Graph = { nodes: [], edges: [] }, directory_handle: import("../../fs/opfs.ts").dir_handle | undefined
-    let saving: Promise<void> = Promise.resolve(), save_timer = 0, fit_pending = false
+    let clean_state = "", pending_state = ""
+    const failed_saves = new Map<string, { owner: string, target: Map_Storage, snapshot: Map_Document, signature: string, json: string }>(), save_ids = new WeakMap<Map_Storage, string>()
+    const signature = () => JSON.stringify({ ...document_state, view: { ...view } })
+    let saving: Promise<void> = Promise.resolve(), save_timer = 0, fit_pending = false, root_fit_pending = false
+    const selection = new Set<string>()
+    let selection_status = ""
     const previews = new Map<string, { url: string, mime: string, text?: string }>(), pending_previews = new Set<string>(), directory_previews = new Map<string, Promise<Directory_Preview>>()
     let drawing: false | "rectangle" | "elbow" | "text" = false
     const directory_key = (path: string) => `${location.pathname}:${page?.dataset.path || page?.dataset.menuName}:${desk.dataset.compute || "vfs"}:${path}`
@@ -52,10 +59,30 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     const zoom = (factor: number, x = surface.clientWidth / 2, y = surface.clientHeight / 2) => { view = zoom_at(view, factor, x, y); transform(); save_later() }
     function save_now(): void {
         clearTimeout(save_timer)
-        if (!loaded || readonly || !storage) return
+        if (!loaded || readonly || !storage || drag) return
+        const next = signature()
+        if (next === pending_state || !pending_state && next === clean_state) return
+        pending_state = next
         document_state.view = { ...view }
         const target = storage, snapshot = structuredClone(document_state)
-        saving = saving.catch(() => {}).then(() => target.write(snapshot)).catch(report)
+        const owner = target.account, label = kind === "files" ? file_path : page?.dataset.menuName || kind
+        let id = save_ids.get(target); if (!id) { id = crypto.randomUUID(); save_ids.set(target, id) }
+        const token = id
+        let json: string
+        try { json = target.serialize(snapshot) } catch { json = JSON.stringify(snapshot) }
+        unsaved_maps(owner).put({ id: token, label, json }); recovery_controls()
+        saving = saving.catch(() => {}).then(async () => {
+            try {
+                await target.write(snapshot)
+                failed_saves.delete(token); unsaved_maps(owner).remove(token, json)
+                if (storage === target) { clean_state = next; if (pending_state === next) pending_state = "" }
+            } catch (error) {
+                failed_saves.set(token, { owner, target, snapshot, signature: next, json })
+                if (storage === target && pending_state === next) pending_state = ""
+                report(error)
+            }
+            recovery_controls()
+        })
     }
     function save_later(): void { clearTimeout(save_timer); save_timer = window.setTimeout(save_now, 180) }
     function fit_nodes(): void {
@@ -64,20 +91,50 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         const scale = Math.max(.2, Math.min(1, (surface.clientWidth - 80) / Math.max(cell, right - left), (surface.clientHeight - 100) / Math.max(cell, bottom - top)))
         view = { x: 40 - left * scale, y: 40 - top * scale, scale }; transform()
     }
-    function center(): void { if (["windows", "computes"].includes(kind)) fit_nodes(); else { view = { x: 0, y: 0, scale: 1 }; transform() }; save_later() }
+    function fit_root(): void {
+        const boxes = [...nodes, ...document_state.decorations], left = Math.min(0, ...boxes.map(box => box.x)), top = Math.min(0, ...boxes.map(box => box.y)), right = Math.max(1040, ...boxes.map(box => box.x + (box.width || cell))), bottom = Math.max(440, ...boxes.map(box => box.y + (box.height || cell)))
+        const scale = Math.max(.2, Math.min(1, (surface.clientWidth - 80) / (right - left), (surface.clientHeight - 80) / (bottom - top)))
+        view = { x: 40 - left * scale, y: 40 - top * scale, scale }; transform()
+    }
+    function center(): void { if (kind === "files" && file_path === "/") fit_root(); else if (["windows", "computes"].includes(kind)) fit_nodes(); else { view = { x: 0, y: 0, scale: 1 }; transform() }; save_later() }
     tool("out", "map_zoom_out", () => zoom(1 / 1.2)); tool("in", "map_zoom_in", () => zoom(1.2)); tool("reset", "map_reset", center)
+    const retry_save = tool("retry_save", "map_retry_save", () => {
+        const owner = account_identity().email
+        saving = saving.catch(() => {}).then(async () => {
+            for (const [id, entry] of failed_saves) if (entry.owner === owner) {
+                try { await entry.target.write(entry.snapshot); failed_saves.delete(id); unsaved_maps(owner).remove(id, entry.json)
+                    if (storage === entry.target && !pending_state) { clean_state = entry.signature; pending_state = "" }
+                }
+                catch (error) { report(error) }
+            }
+            recovery_controls()
+        })
+    })
+    const download_unsaved = tool("download_unsaved", "map_download_unsaved", () => {
+        for (const item of unsaved_maps(account_identity().email).read()) {
+            const url = URL.createObjectURL(new Blob([item.json], { type: "application/json" })), link = el("a")
+            link.href = url; link.download = `${item.label.replace(/[^a-z0-9_-]+/gi, "_") || "desktop"}-${item.id}.json`; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+        }
+    })
+    function recovery_controls(): void {
+        const owner = account_identity().email, recoverable = unsaved_maps(owner).read().length > 0, failed = [...failed_saves.values()].some(entry => entry.owner === owner)
+        retry_save.hidden = !failed; download_unsaved.hidden = !recoverable
+        if (recoverable) status.textContent = text("map_unsaved_warning")
+        else if (status.textContent === text("map_unsaved_warning")) status.textContent = selection_status
+    }
+    window.addEventListener("beforeunload", event => { if (unsaved_maps(account_identity().email).read().length || pending_state) { event.preventDefault(); event.returnValue = "" } }, { signal })
     const center_point = () => ({ x: snap((surface.clientWidth / 2 - view.x) / view.scale), y: snap((surface.clientHeight / 2 - view.y) / view.scale) })
     function add_decoration(type: Decoration["kind"], image?: string, bounds?: { x: number, y: number, width: number, height: number, reverse_x?: boolean, reverse_y?: boolean }): void {
         if (readonly || !loaded) return
         if (type === "image") stop_drawing()
         if (document_state.decorations.length >= 100) return report(new Error(text("map_decoration_limit")))
         const point = center_point(), decoration: Decoration = { id: crypto.randomUUID(), kind: type, ...point, width: type === "text" ? 160 : 240, height: type === "text" ? 80 : 160, text: type === "text" ? text("map_new_text") : "", color: type === "text" || type === "elbow" ? "primary" : "#56b7c7", border: "primary", fill: false, ...(image ? { image } : {}), ...bounds }
-        document_state.decorations.push(decoration); selected = decoration.id; force(); save_now()
+        clear_selection(); document_state.decorations.push(decoration); selected = decoration.id; force(); save_now()
         if (type === "text") canvas.querySelector<HTMLTextAreaElement>(`[data-map-decoration="${decoration.id}"] textarea`)?.focus()
     }
     const drawing_tools = new Map<string, HTMLButtonElement>()
     for (const type of ["rectangle", "elbow", "text"] as const) {
-        const button = tool(type, `map_add_${type}`, () => { const on = drawing !== type; stop_drawing(); drawing = on ? type : false; update_drawing() })
+        const button = tool(type, `map_add_${type}`, () => { const on = drawing !== type; stop_drawing(); drawing = on ? type : false; if (on) clear_selection(); update_drawing() })
         button.setAttribute("aria-pressed", "false"); drawing_tools.set(type, button); decorative_controls.push(button)
     }
     function update_drawing(): void { viewport.toggleAttribute("data-map-drawing", !!drawing); for (const [type, button] of drawing_tools) button.setAttribute("aria-pressed", String(drawing === type)) }
@@ -87,7 +144,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     decorative_controls.push(tool("image", "map_add_image", () => image_input.click()))
     image_input.addEventListener("change", () => { const file = image_input.files?.[0]; image_input.value = ""; if (!file) return; if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type) || file.size > 5e6) return report(new Error(text("map_image_limit"))); const reader = new FileReader(); reader.onload = () => { if (!signal.aborted) add_decoration("image", String(reader.result)) }; reader.readAsDataURL(file) }, { signal })
     const color = el("input", "desk_map_color"); color.type = "color"; color.value = "#56b7c7"; color.ariaLabel = text("map_color"); tools.append(color); decorative_controls.push(color)
-    color.addEventListener("input", () => { const item = document_state.decorations.find(item => item.id === selected); if (item) { item.color = color.value; item.custom_color = true; if (item.kind === "rectangle") { item.fill = true; fill.setAttribute("aria-pressed", "true") }; force(); save_later() } }, { signal })
+    color.addEventListener("input", () => { const item = document_state.decorations.find(item => item.id === selected); if (item) { item.color = color.value; if (item.kind === "rectangle") { item.fill = true; fill.setAttribute("aria-pressed", "true") }; force(); save_later() } }, { signal })
     const fill = el("button", "desk_map_fill"); fill.type = "button"; fill.textContent = text("map_fill"); fill.ariaLabel = text("map_fill"); fill.setAttribute("aria-pressed", "false"); tools.append(fill); decorative_controls.push(fill)
     fill.addEventListener("click", () => { const item = document_state.decorations.find(item => item.id === selected); if (item) { item.fill = !item.fill; fill.setAttribute("aria-pressed", String(item.fill)); force(); save_later() } }, { signal })
     const border = el("select", "desk_map_border"); border.ariaLabel = text("map_border"); for (const value of ["primary", "none", "custom"]) border.append(new Option(text(`map_border_${value}`), value)); tools.append(border); decorative_controls.push(border)
@@ -129,26 +186,30 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     }
 
     async function context(): Promise<void> {
+        if (drag) end_drag(new PointerEvent("pointercancel", { pointerId: drag.pointer }), true)
+        clear_selection()
+        clearTimeout(save_timer)
         const revision = ++serial
         readonly = !!map?.hasAttribute("data-map-readonly") || ["versions", "people"].includes(kind); controls()
         for (const preview of previews.values()) URL.revokeObjectURL(preview.url); previews.clear(); pending_previews.clear(); directory_previews.clear()
         stop_drawing(); loaded = false; storage = null; status.textContent = ""; document_state = empty_document(); view = { x: 0, y: 0, scale: 1 }; graph_key = ""; transform(); breadcrumbs()
         try {
             await filesystem_initialized(); if (revision !== serial || signal.aborted) return
+            const root = fs_root(), root_handle = root?.handle
+            let shared_root = false, directory_readonly = false
             directory_handle = undefined
-            if (kind === "files") { if (!file_path) file_path = account_identity().home; const result = await directory_graph(file_path); if (revision !== serial || signal.aborted) return; files_graph = result.graph; directory_handle = result.directory }
+            if (kind === "files") { if (!file_path) file_path = is_shared_filesystem() ? account_identity().home : "/"; const result = await directory_graph(file_path); if (revision !== serial || signal.aborted) return; files_graph = result.graph; directory_handle = result.directory; shared_root = result.shared_root; directory_readonly = result.readonly }
             const menu_index = [...side.querySelectorAll<HTMLElement>(":scope > .desk_side_page")].indexOf(page!), menu_key = page?.dataset.path || page?.dataset.menuName || String(menu_index)
             const key = `${location.pathname}:${menu_key}:${desk.dataset.compute || "vfs"}:${kind === "files" ? file_path : desktop_scope}`
-            const target = await map_storage(key, directory_handle, map?.dataset.mapStorage)
+            const target = await map_storage(key, directory_handle, map?.dataset.mapStorage, kind === "files" ? file_path : undefined, directory_readonly)
             await saving
             const stored = ["versions", "people"].includes(kind) ? empty_document() : await target.read()
-            if (!readonly && !account_identity().email && !Object.keys(stored.positions).length && kind !== "files") for (const [id, point] of Object.entries(read_positions(`jazu:map:${location.pathname}:${page?.dataset.path || menu_index}`))) stored.positions[id] = { x: snap(point.x), y: snap(point.y) }
-            if (revision !== serial || signal.aborted) return
+            if (revision !== serial || signal.aborted || root !== fs_root() || root_handle !== fs_root()?.handle) return
             if (target.readonly) { readonly = true; controls() }
-            if (kind === "files" && file_path === "/" && !readonly) root_layout(stored, files_graph)
-            const placed = kind === "files" && place_directory(files_graph, stored)
-            storage = target; document_state = stored; view = stored.view || view; fit_pending = !stored.view && ["windows", "computes"].includes(kind); loaded = true; transform(); breadcrumbs(); force(); if (placed) save_now()
-        } catch (error) { if (revision === serial && !signal.aborted) { loaded = true; report(error); force() } }
+            const root_seeded = kind === "files" && shared_root && !target.exists && root_layout(stored, files_graph)
+            if (kind === "files") place_directory(files_graph, stored)
+            storage = target; document_state = stored; view = stored.view || view; fit_pending = !stored.view && ["windows", "computes"].includes(kind); root_fit_pending = !!root_seeded && !stored.view; loaded = true; transform(); breadcrumbs(); force(); clean_state = signature(); pending_state = ""; recovery_controls()
+        } catch (error) { if (revision === serial && !signal.aborted) { loaded = true; readonly = true; controls(); report(error); force() } }
     }
     function graph(): Map_Graph {
         if (kind === "files") return files_graph
@@ -179,7 +240,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         graph_key = key
         const focused = (document.activeElement as HTMLElement)?.closest<HTMLElement>("[data-map-id]")?.dataset.mapId
         nodes = place_nodes(graph_value, map.dataset.mapLayout || (kind === "people" ? "tree" : "graph")).map(node => {
-            const width = kind === "computes" ? cell * 4 : kind === "versions" ? cell * 6 : kind === "overview" || kind === "windows" && node.kind !== "desktop" ? cell * 5 : cell * 3
+            const width = kind === "computes" ? cell * 4 : kind === "versions" ? cell * 6 : kind === "overview" || kind === "windows" && node.kind !== "desktop" ? cell * 5 : cell * 4
             const height = kind === "computes" || kind === "overview" ? cell * 3 : kind === "versions" || kind === "windows" && node.kind !== "desktop" || kind === "generic" && node.info ? cell * 2 : cell
             const at = document_state.positions[node.id]
             return Object.assign({ ...node, x: snap(node.x), y: snap(node.y), width, height }, at)
@@ -208,10 +269,13 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
             if (!readonly && kind !== "computes") head.append(resizer())
             canvas.append(card); if (node.id === focused) card.focus({ preventScroll: true })
         }
+        paint_corners(canvas)
+        paint_selection()
+        if (root_fit_pending) { root_fit_pending = false; fit_root() }
         if (fit_pending) { fit_pending = false; fit_nodes() }
     }
     function resizer(): HTMLElement { const handle = el("button", "desk_map_resize"); handle.type = "button"; handle.ariaLabel = text("map_resize"); handle.append(svg("svg", { viewBox: "0 0 24 24", width: "16", height: "16", "aria-hidden": "true" })); handle.firstElementChild!.append(svg("path", { d: paths.resize, stroke: "currentColor", fill: "none" })); return handle }
-    type Subview = { offset: Point, update: (offset: Point) => void, persist: () => void }
+    type Subview = { offset: Point, restore(): void, update: (offset: Point) => void, persist: () => void }
     const subviews = new WeakMap<HTMLElement, Subview>()
     function folder_preview(card: HTMLElement, node: Sized, depth = 0, owner = document_state, persist = save_now): void {
         if (depth >= 3) return
@@ -220,19 +284,17 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         if (!pending) { pending = read_directory_preview(path, directory_key(path)); directory_previews.set(path, pending) }
         void pending.then(value => {
             if (signal.aborted || revision !== serial || !card.isConnected) return
-            if (value.needs_save && !readonly && !value.storage.readonly) {
-                value.needs_save = false; const snapshot = structuredClone(value.document)
-                saving = saving.catch(() => {}).then(() => value.storage.write(snapshot)).catch(report)
-            }
             const at = owner.positions[node.id] || { x: node.x, y: node.y, width: node.width, height: node.height }, offset = at.viewport || { x: 0, y: 0 }
             const content = directory_preview(value, map?.dataset.mapLayout || "graph", offset); card.prepend(content)
-            const subview: Subview = { offset, update(next) { at.viewport = next; owner.positions[node.id] = at; subview.offset = next; (content.firstElementChild as HTMLElement).style.transform = `translate(${next.x}px, ${next.y}px)` }, persist }
+            const initial_viewport = at.viewport && { ...at.viewport }
+            const restore = () => { if (initial_viewport) at.viewport = { ...initial_viewport }; else delete at.viewport }
+            const subview: Subview = { offset, restore, update(next) { if (next.x === offset.x && next.y === offset.y) restore(); else at.viewport = next; owner.positions[node.id] = at; subview.offset = next; (content.firstElementChild as HTMLElement).style.transform = `translate(${next.x}px, ${next.y}px)` }, persist }
             subviews.set(content, subview)
             for (const child of value.graph.nodes) {
                 const at = value.document.positions[child.id], tile = [...content.querySelectorAll<HTMLElement>("[data-map-open-path]")].find(tile => tile.dataset.mapOpenPath === child.id.slice(5))
                 if (!tile || !at?.preview) continue
                 tile.classList.add("desk_map_has_preview")
-                if (child.kind === "folder") folder_preview(tile, { ...child, x: at.x, y: at.y, width: at.width || 120, height: at.height || 40 }, depth + 1, value.document, () => {
+                if (child.kind === "folder") folder_preview(tile, { ...child, x: at.x, y: at.y, width: at.width || 160, height: at.height || 40 }, depth + 1, value.document, () => {
                     if (!readonly && !value.storage.readonly) { const snapshot = structuredClone(value.document); saving = saving.catch(() => {}).then(() => value.storage.write(snapshot)).catch(report) }
                 })
                 else file_preview(tile, child)
@@ -300,30 +362,83 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         if (preview) { const from = by_id.get(preview.from); if (from) edges.append(svg("path", { d: path_data(connector({ x: from.x + from.width, y: from.y + snap_connector(from.height / 2) }, preview.point)), class: "desk_map_pending_edge" })) }
         canvas.prepend(edges)
     }
-    type Drag = { pointer: number, start: Point, world: Point, pan: Point, node?: string, decoration?: string, resize?: boolean, edge?: string, subview?: Subview & { open?: HTMLElement }, elbow?: { endpoint?: number, segment?: number }, original?: { x: number, y: number, width: number, height: number }, from?: string, route?: string, segment?: number, points?: Point[], moved: boolean, activate?: boolean, draw?: "rectangle" | "elbow" | "text" }
+    function selection_items(): Selection_Item[] {
+        return [...nodes.map(node => ({ key: `node:${node.id}`, id: node.id, kind: "node" as const, x: node.x, y: node.y, width: node.width, height: node.height })), ...document_state.decorations.map(item => ({ key: `decoration:${item.id}`, id: item.id, kind: "decoration" as const, x: item.x, y: item.y, width: item.width!, height: item.height!, ...(item.kind === "elbow" ? { path: elbow_path(item).map(p => ({ x: item.x + p.x, y: item.y + p.y })) } : {}) }))]
+    }
+    function paint_selection(): void {
+        const valid = new Set(selection_items().map(item => item.key)); for (const key of selection) if (!valid.has(key)) selection.delete(key)
+        for (const card of canvas.querySelectorAll<HTMLElement>(":scope > [data-map-id], :scope > [data-map-decoration]")) card.toggleAttribute("data-map-selected", selection.has(card.dataset.mapId !== undefined ? `node:${card.dataset.mapId}` : `decoration:${card.dataset.mapDecoration}`))
+        if (status.textContent === selection_status) { selection_status = selection.size ? text("map_selection_count").replace("{count}", String(selection.size)) : ""; status.textContent = selection_status }
+    }
+    function set_selection(keys: Iterable<string>): void {
+        selection.clear(); for (const key of keys) selection.add(key)
+        const only = selection.size === 1 ? [...selection][0] : ""; selected = only.startsWith("decoration:") ? only.slice(11) : ""
+        selection_status = selection.size ? text("map_selection_count").replace("{count}", String(selection.size)) : ""; status.textContent = selection_status; recovery_controls(); paint_selection()
+    }
+    function clear_selection(): void { if (selection.size) set_selection([]) }
+    type Group = { items: Selection_Item[], routes: Record<string, Point[]>, scale: number }
+    function group_snapshot(): Group {
+        const items = selection_items().filter(item => selection.has(item.key)), selected_nodes = new Set(items.filter(item => item.kind === "node").map(item => item.id)), paths: Record<string, Point[]> = Object.create(null)
+        for (const edge of current_graph.edges) if (selected_nodes.has(edge.from) && selected_nodes.has(edge.to)) { const id = `${edge.from}\u2192${edge.to}`; if (document_state.routes[id]) paths[id] = document_state.routes[id].map(p => ({ ...p })) }
+        return { items, routes: paths, scale: view.scale }
+    }
+    function move_group(group: Group, delta: Point): void {
+        const movement = selection_delta(delta, group.items)
+        for (const item of group.items) {
+            const at = { x: item.x + movement.x, y: item.y + movement.y }
+            if (item.kind === "node") document_state.positions[item.id] = { ...document_state.positions[item.id], ...at }
+            else { const decoration = document_state.decorations.find(value => value.id === item.id); if (decoration) Object.assign(decoration, at) }
+        }
+        for (const [id, points] of Object.entries(group.routes)) document_state.routes[id] = points.map(p => ({ x: p.x + movement.x, y: p.y + movement.y }))
+    }
+    function draw_marquee(point: Point): void {
+        if (!drag?.marquee) return
+        const box = marquee_bounds(drag.world, point)
+        let outline = canvas.querySelector<HTMLElement>(".desk_map_marquee"); if (!outline) { outline = el("div", "desk_map_marquee"); outline.setAttribute("aria-hidden", "true"); canvas.append(outline) }
+        Object.assign(outline.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.width}px`, height: `${box.height}px` })
+        set_selection(selection_items().filter(item => intersects_selection(box, item)).map(item => item.key))
+    }
+    // A cancelled captured gesture may still produce mouseup/click later. Keep it suppressed until fresh input.
+    surface.addEventListener("pointerdown", () => { suppress_click = false }, { signal, capture: true })
+    surface.addEventListener("keydown", () => { suppress_click = false }, { signal, capture: true })
+    type Drag = { pointer: number, start: Point, world: Point, pan: Point, before?: Map_Document, marquee?: { previous: string[] }, group?: Group, node?: string, decoration?: string, resize?: boolean, edge?: string, subview?: Subview & { open?: HTMLElement }, elbow?: { endpoint?: number, segment?: number }, original?: { x: number, y: number, width: number, height: number }, from?: string, route?: string, segment?: number, points?: Point[], moved: boolean, activate?: boolean, draw?: "rectangle" | "elbow" | "text" }
     let drag: Drag | null = null
     function drawing_bounds(start: Point, end: Point, unit = cell) {
         return { x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), width: Math.min(4000, Math.max(unit, Math.abs(end.x - start.x))), height: Math.min(4000, Math.max(unit, Math.abs(end.y - start.y))), reverse_x: end.x < start.x, reverse_y: end.y < start.y }
     }
     const world = (event: { clientX: number, clientY: number }, fine = false): Point => { const rect = surface.getBoundingClientRect(); const round = fine ? snap_connector : snap; return { x: round((event.clientX - rect.left - view.x) / view.scale), y: round((event.clientY - rect.top - view.y) / view.scale) } }
+    const exact_world = (event: { clientX: number, clientY: number }): Point => { const rect = surface.getBoundingClientRect(); return { x: (event.clientX - rect.left - view.x) / view.scale, y: (event.clientY - rect.top - view.y) / view.scale } }
     surface.addEventListener("pointerdown", event => {
-        if (event.button !== 0 || !loaded) return
+        if (!event.shiftKey || event.button !== 0 || !loaded || drag || (event.target as Element).closest(".desk_map_configuration")) return
+        event.preventDefault(); event.stopPropagation(); stop_drawing(); surface.focus({ preventScroll: true })
+        drag = { pointer: event.pointerId, start: { x: event.clientX, y: event.clientY }, world: exact_world(event), pan: view, moved: false, marquee: { previous: [...selection] } }
+        surface.setPointerCapture(event.pointerId); draw_marquee(drag.world)
+    }, { signal, capture: true })
+    surface.addEventListener("pointerdown", event => {
+        if (event.button !== 0 || !loaded || event.shiftKey || drag) return
         const target = event.target as Element
         if (target.closest("input, textarea, select, audio, video, .desk_map_configuration")) return
+        clearTimeout(save_timer)
+        const before = structuredClone(document_state)
         if (drawing && !readonly) {
-            surface.focus({ preventScroll: true }); event.preventDefault(); drag = { pointer: event.pointerId, start: { x: event.clientX, y: event.clientY }, world: world(event, drawing === "elbow"), pan: view, moved: false, draw: drawing }; surface.setPointerCapture(event.pointerId); return
+            surface.focus({ preventScroll: true }); event.preventDefault(); drag = { pointer: event.pointerId, start: { x: event.clientX, y: event.clientY }, world: world(event, drawing === "elbow"), pan: { ...view }, before, moved: false, draw: drawing }; surface.setPointerCapture(event.pointerId); return
         }
         const pane = target.closest<HTMLElement>(".desk_map_subdesk"), subview = pane && subviews.get(pane)
         if (subview) {
-            event.preventDefault(); drag = { pointer: event.pointerId, start: { x: event.clientX, y: event.clientY }, world: world(event), pan: view, moved: false, subview: { ...subview, offset: { ...subview.offset }, open: (() => { const child = target.closest<HTMLElement>("[data-map-open-path]"); return child && pane!.contains(child) ? child : undefined })() } }; surface.setPointerCapture(event.pointerId); return
+            event.preventDefault(); drag = { pointer: event.pointerId, start: { x: event.clientX, y: event.clientY }, world: world(event), pan: { ...view }, before, moved: false, subview: { ...subview, offset: { ...subview.offset }, open: (() => { const child = target.closest<HTMLElement>("[data-map-open-path]"); return child && pane!.contains(child) ? child : undefined })() } }; surface.setPointerCapture(event.pointerId); return
         }
         const port = target.closest<HTMLElement>("[data-map-port]"), handle = target.closest<SVGElement>("[data-map-route]"), card = target.closest<HTMLElement>("[data-map-id]"), decoration = target.closest<HTMLElement>("[data-map-decoration]"), resize = !!target.closest(".desk_map_resize, [data-map-resize]")
         if (target.closest("input, textarea, select, audio, video, .desk_map_configuration, [data-map-open-path]") || target.closest("button") && !port && !resize || readonly && (card || decoration || handle)) return
         if (port && port.dataset.mapPort !== "out") return
+        const key = card ? `node:${card.dataset.mapId}` : decoration ? `decoration:${decoration.dataset.mapDecoration}` : ""
+        if (!readonly && selection.size > 1 && selection.has(key) && !port && !resize && !target.closest("[data-map-elbow-endpoint]")) {
+            event.preventDefault(); clearTimeout(save_timer); surface.focus({ preventScroll: true }); drag = { pointer: event.pointerId, start: { x: event.clientX, y: event.clientY }, world: world(event), pan: { ...view }, before, moved: false, group: group_snapshot() }; surface.setPointerCapture(event.pointerId); return
+        }
+        if (selection.size && !selection.has(key)) clear_selection()
         if (decoration) { selected = decoration.dataset.mapDecoration!; const item = document_state.decorations.find(item => item.id === selected); if (item) { color.value = color_value(item.color); fill.setAttribute("aria-pressed", String(!!item.fill)); border.value = item.border === "none" ? "none" : !item.border || item.border === "primary" ? "primary" : "custom"; if (border.value === "custom") border_color.value = item.border! } }
         const node = nodes.find(node => node.id === card?.dataset.mapId), item = document_state.decorations.find(item => item.id === decoration?.dataset.mapDecoration)
         if (item?.kind === "rectangle" && !resize) { event.preventDefault(); force(); return }
-        drag = { pointer: event.pointerId, start: { x: event.clientX, y: event.clientY }, world: world(event), edge: target.closest<HTMLElement>("[data-map-resize]")?.dataset.mapResize, pan: { x: view.x, y: view.y }, moved: false, node: card?.dataset.mapId, decoration: decoration?.dataset.mapDecoration, resize, original: node || item ? { x: (node || item)!.x, y: (node || item)!.y, width: (node || item)!.width!, height: (node || item)!.height! } : undefined, from: port ? card?.dataset.mapId : undefined, route: handle?.dataset.mapRoute, segment: Number(handle?.dataset.mapSegment), points: handle ? routes.get(handle.dataset.mapRoute!) : undefined }
+        drag = { pointer: event.pointerId, start: { x: event.clientX, y: event.clientY }, world: world(event), edge: target.closest<HTMLElement>("[data-map-resize]")?.dataset.mapResize, pan: { x: view.x, y: view.y }, before, moved: false, node: card?.dataset.mapId, decoration: decoration?.dataset.mapDecoration, resize, original: node || item ? { x: (node || item)!.x, y: (node || item)!.y, width: (node || item)!.width!, height: (node || item)!.height! } : undefined, from: port ? card?.dataset.mapId : undefined, route: handle?.dataset.mapRoute, segment: Number(handle?.dataset.mapSegment), points: handle ? routes.get(handle.dataset.mapRoute!) : undefined }
         const elbow_handle = target.closest<SVGElement>("[data-map-elbow-segment], [data-map-elbow-endpoint]")
         if (item?.kind === "elbow" && elbow_handle) {
             drag.elbow = elbow_handle.hasAttribute("data-map-elbow-endpoint") ? { endpoint: elbow_handle.dataset.mapElbowEndpoint === "start" ? 0 : elbow_path(item).length - 1 } : { segment: Number(elbow_handle.dataset.mapElbowSegment) }
@@ -339,7 +454,9 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         if (Math.abs(dx) + Math.abs(dy) < 4 && !drag.moved) return
         drag.moved = true
         const delta = { x: dx / view.scale, y: dy / view.scale }
-        if (drag.subview) { drag.subview.update({ x: Math.max(-999960, Math.min(999960, snap(drag.subview.offset.x + delta.x))), y: Math.max(-999960, Math.min(999960, snap(drag.subview.offset.y + delta.y))) }) }
+        if (drag.marquee) draw_marquee(exact_world(event))
+        else if (drag.group) { move_group(drag.group, { x: dx / drag.group.scale, y: dy / drag.group.scale }); force() }
+        else if (drag.subview) { drag.subview.update({ x: Math.max(-999960, Math.min(999960, snap(drag.subview.offset.x + delta.x))), y: Math.max(-999960, Math.min(999960, snap(drag.subview.offset.y + delta.y))) }) }
         else if (drag.draw) {
             canvas.querySelector(".desk_map_draft")?.remove()
             const point = world(event, drag.draw === "elbow"), draft: Decoration = { id: "draft", kind: drag.draw, ...drawing_bounds(drag.world, point, drag.draw === "elbow" ? connector_cell : cell), text: "", color: drag.draw === "text" || drag.draw === "elbow" ? "primary" : color.value }
@@ -375,8 +492,16 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     }
     function end_drag(event: PointerEvent, cancelled = false): void {
         if (!drag || drag.pointer !== event.pointerId) return
-        const finished = drag; drag = null; suppress_click = finished.moved; window.setTimeout(() => { suppress_click = false }, 0)
+        const finished = drag; drag = null; suppress_click = finished.moved || cancelled
         if (surface.hasPointerCapture(event.pointerId)) surface.releasePointerCapture(event.pointerId)
+        if (finished.marquee) { canvas.querySelector(".desk_map_marquee")?.remove(); suppress_click = true; if (cancelled) set_selection(finished.marquee.previous); force(); return }
+        if (cancelled) {
+            if (finished.before) document_state = finished.before
+            if (!finished.before && finished.group) move_group(finished.group, { x: 0, y: 0 })
+            if (finished.subview) { finished.subview.update(finished.subview.offset); finished.subview.restore() }
+            view = { ...view, ...finished.pan }; transform(); canvas.querySelector(".desk_map_draft")?.remove(); force(); return
+        }
+        if (finished.group) { save_now(); suppress_click = true; force(); return }
         if (finished.draw) {
             canvas.querySelector(".desk_map_draft")?.remove(); suppress_click = true
             if (!cancelled) add_decoration(finished.draw, undefined, finished.moved ? drawing_bounds(finished.world, world(event, finished.draw === "elbow"), finished.draw === "elbow" ? connector_cell : cell) : { ...finished.world, width: finished.draw === "text" ? 160 : 240, height: finished.draw === "text" ? 80 : 160 })
@@ -410,9 +535,14 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         else if (/^(?:file:\/\/|pid:|im:)/.test(uri)) { event.preventDefault(); mode(false); const existing = state.windows.find(item => `pid:${item.pid}` === uri); if (existing) { focus_window(existing); return }; const item = state.focused || new_window(); if (item) { focus_window(item); void open_source(item, uri) } }
     }, { signal })
     surface.addEventListener("dragstart", event => event.preventDefault(), { signal })
-    viewport.addEventListener("keydown", event => { if (event.key === "Escape" && drawing) { stop_drawing() } }, { signal })
+    viewport.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return
+        if (drag) { event.preventDefault(); end_drag(new PointerEvent("pointercancel", { pointerId: drag.pointer }), true); return }
+        if (drawing) stop_drawing()
+        if (selection.size) { event.preventDefault(); clear_selection(); force() }
+    }, { signal })
     surface.addEventListener("dblclick", event => { if ((event.target as Element).closest("a, button, input, textarea")) return; (event.target as Element).closest<HTMLElement>("[data-map-id]")?.querySelector<HTMLAnchorElement>("a")?.click() }, { signal })
-    surface.addEventListener("wheel", event => { const target = event.target as Element, info = target.closest<HTMLElement>(".desk_map_node_info"); if (target.closest("input, textarea, .desk_map_configuration") || info && info.scrollHeight > info.clientHeight) return; event.preventDefault(); const rect = surface.getBoundingClientRect(); zoom(Math.exp(-Math.max(-100, Math.min(100, event.deltaY)) * .002), event.clientX - rect.left, event.clientY - rect.top) }, { signal, passive: false })
+    surface.addEventListener("wheel", event => { if (drag) { event.preventDefault(); return }; const target = event.target as Element, info = target.closest<HTMLElement>(".desk_map_node_info"); if (target.closest("input, textarea, .desk_map_configuration") || info && info.scrollHeight > info.clientHeight) return; event.preventDefault(); const rect = surface.getBoundingClientRect(); zoom(Math.exp(-Math.max(-100, Math.min(100, event.deltaY)) * .002), event.clientX - rect.left, event.clientY - rect.top) }, { signal, passive: false })
     surface.addEventListener("keydown", event => {
         if ((event.target as Element).closest("input, textarea, select")) return
         const rectangle_edge = (event.target as Element).closest<HTMLElement>("[data-map-resize]")
@@ -445,18 +575,23 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         if (edge && !readonly && event.key.startsWith("Arrow")) { event.preventDefault(); const id = edge.dataset.mapRoute!, points = routes.get(id); if (points) { document_state.routes[id] = move_segment(points, Number(edge.dataset.mapSegment), { x: event.key === "ArrowLeft" ? -connector_cell : event.key === "ArrowRight" ? connector_cell : 0, y: event.key === "ArrowUp" ? -connector_cell : event.key === "ArrowDown" ? connector_cell : 0 }); draw_edges(); canvas.querySelector<SVGElement>("[data-map-route]")?.focus(); save_now() }; return }
         if (event.key === "Escape" && drawing) { stop_drawing(); return }
         if (event.key === "Delete" && selected && !readonly) { event.preventDefault(); document_state.decorations = document_state.decorations.filter(item => item.id !== selected); selected = ""; force(); save_now(); return }
+        if (!readonly && selection.size > 1 && event.shiftKey && event.key.startsWith("Arrow")) {
+            event.preventDefault(); const group = group_snapshot(), step = group.items.every(item => item.path) ? connector_cell : cell
+            move_group(group, { x: event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0, y: event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0 }); force(); save_now(); return
+        }
         const card = (event.target as Element).closest<HTMLElement>("[data-map-id]"), node = nodes.find(node => node.id === card?.dataset.mapId)
         if (node && event.shiftKey && event.key.startsWith("Arrow")) { event.preventDefault(); if (readonly) return; const dx = event.key === "ArrowLeft" ? -cell : event.key === "ArrowRight" ? cell : 0, dy = event.key === "ArrowUp" ? -cell : event.key === "ArrowDown" ? cell : 0; document_state.positions[node.id] = { ...document_state.positions[node.id], x: snap(node.x + dx), y: snap(node.y + dy) }; force(); save_now() }
         else if (event.key === "Enter" && node && event.target === card) { event.preventDefault(); card?.querySelector<HTMLAnchorElement>("a")?.click() }
         else if (["+", "=", "-", "0"].includes(event.key)) { event.preventDefault(); event.key === "0" ? center() : zoom(event.key === "-" ? 1 / 1.2 : 1.2) }
         else if (event.target === surface && event.key.startsWith("Arrow")) { event.preventDefault(); view.x += event.key === "ArrowLeft" ? cell : event.key === "ArrowRight" ? -cell : 0; view.y += event.key === "ArrowUp" ? cell : event.key === "ArrowDown" ? -cell : 0; transform(); save_later() }
     }, { signal })
-    function mode(on: boolean): void { const was_hidden = viewport.hidden, visible = on && !!map && kind !== "options"; desk.dataset.displayMode = visible ? "map" : "window"; viewport.hidden = !visible; toggle!.setAttribute("aria-pressed", String(visible)); toggle!.title = toggle!.ariaLabel = text(visible ? "desk_windows" : "desk_map"); arrange(); if (visible && was_hidden && kind === "files") { save_now(); void context() }; render() }
+    function mode(on: boolean): void { if (!on && drag) end_drag(new PointerEvent("pointercancel", { pointerId: drag.pointer }), true); const was_hidden = viewport.hidden, visible = on && !!map && kind !== "options"; desk.dataset.displayMode = visible ? "map" : "window"; viewport.hidden = !visible; toggle!.setAttribute("aria-pressed", String(visible)); toggle!.title = toggle!.ariaLabel = text(visible ? "desk_windows" : "desk_map"); arrange(); if (visible && was_hidden && kind === "files") { save_now(); void context() }; render() }
     function sync(): void {
         const tabs = [...side.querySelectorAll<HTMLDetailsElement>(".desk_side_tabs_drop")], index = tabs.findIndex(tab => tab.open), pages = [...side.querySelectorAll<HTMLElement>(":scope > .desk_side_page")]
         pages.forEach((item, i) => { item.hidden = i !== index; item.style.display = i === index ? "block" : "none" })
         const next_page = pages[index] || null, next_map = next_page?.querySelector<HTMLElement>(".desk_map") || null
         if (next_map !== map || next_page !== page) {
+            if (drag) end_drag(new PointerEvent("pointercancel", { pointerId: drag.pointer }), true)
             save_now(); map = next_map; page = next_page; config = ""; selected = ""; desktop_scope = ""; file_path = ""
             kind = map?.dataset.mapKind || (page?.dataset.path === "desk:computes" ? "computes" : page?.dataset.path === "desk:windows" ? "windows" : page?.dataset.versionUrl ? "versions" : page?.dataset.path?.startsWith("file:") && map?.hasAttribute("data-map-auto") ? "files" : /people/i.test(page?.dataset.menuName || "") ? "people" : page?.dataset.path === "desk:options" ? "options" : "generic")
             readonly = !!map?.hasAttribute("data-map-readonly") || ["versions", "people"].includes(kind)
@@ -468,11 +603,11 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     toggle.addEventListener("click", () => { mode(desk.dataset.displayMode !== "map"); if (matchMedia("(orientation: portrait)").matches) document.getElementById("head_menu")?.removeAttribute("open") }, { signal })
     document.addEventListener("jazu:map-desktop-opened", event => { const detail = (event as CustomEvent<{ id: string, name: string }>).detail; desktop_scope = detail.id; desktop_name = detail.name; void context().then(() => mode(true)) }, { signal })
     document.addEventListener("jazu:desk:change", () => { if (!drag) render() }, { signal })
-    document.addEventListener("jazu:fs:changed", event => { if ((kind === "files" && !viewport.hidden || map?.dataset.mapStorage && (event as CustomEvent<{ compute?: boolean }>).detail?.compute) && !drag) { save_now(); void context() } }, { signal })
-    document.addEventListener("jazu:account-home", () => { save_now(); file_path = ""; void context() }, { signal })
+    document.addEventListener("jazu:fs:changed", event => { if ((event as CustomEvent<{ compute?: boolean }>).detail?.compute && drag) end_drag(new PointerEvent("pointercancel", { pointerId: drag.pointer }), true); if ((kind === "files" && !viewport.hidden || map?.dataset.mapStorage && (event as CustomEvent<{ compute?: boolean }>).detail?.compute) && !drag) { save_now(); if ((event as CustomEvent<{ compute?: boolean }>).detail?.compute) file_path = ""; void context() } }, { signal })
+    document.addEventListener("jazu:account-home", () => { if (drag) end_drag(new PointerEvent("pointercancel", { pointerId: drag.pointer }), true); save_now(); file_path = ""; void context() }, { signal })
     const observer = new MutationObserver(sync); observer.observe(side, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["open"] })
     const unsubscribe = subscribe_processes(render)
     desk.setAttribute("data-map-ready", ""); sync(); if (desk.hasAttribute("data-map-initial")) mode(true)
-    return { mode, refresh: render, dispose() { save_now(); serial++; clearTimeout(save_timer); abort.abort(); observer.disconnect(); unsubscribe(); disconnect_processes(); for (const preview of previews.values()) URL.revokeObjectURL(preview.url); viewport.remove(); desk.removeAttribute("data-map-ready") } }
+    return { mode, refresh: render, dispose() { if (drag) end_drag(new PointerEvent("pointercancel", { pointerId: drag.pointer }), true); save_now(); serial++; clearTimeout(save_timer); abort.abort(); observer.disconnect(); unsubscribe(); disconnect_processes(); for (const preview of previews.values()) URL.revokeObjectURL(preview.url); viewport.remove(); desk.removeAttribute("data-map-ready") } }
 }
 function safe_link(link: string): string { try { return ["http:", "https:", "file:", "window:", "pid:", "im:", "desktop:"].includes(new URL(link, location.href).protocol) || link.startsWith("#") ? link : "#" } catch { return "#" } }

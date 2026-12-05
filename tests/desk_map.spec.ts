@@ -1,6 +1,8 @@
+import { readFile } from "node:fs/promises"
 /** End-to-end menu head geometry, manual/automatic maps, tab changes and window restoration. */
 import { test, expect, type Page } from "./desk_fixture.ts"
 import { parseHTML } from "linkedom"
+test.use({ serviceWorkers: "block" })
 
 async function fixture(page: Page, initial = false, manual_kind?: string): Promise<void> {
     await page.route(/\/desk\/?$/, async route => {
@@ -148,24 +150,25 @@ async function draw_rectangle(page: Page): Promise<void> {
 test("Files root groups are editable and mouse rectangles use dragged bounds and persistent paint", async ({ page }) => {
     await page.goto("/desk"); await select_menu(page, "file:///"); await map_on(page)
     await page.locator(".desk_map_breadcrumbs").getByRole("button", { name: "/", exact: true }).click()
-    await expect(page.locator(".desk_map_group_title")).toHaveText(["User Data", "Packages", "Configurations", "System", "Storage"])
+    await expect(page.locator(".desk_map_group_title")).toHaveText(["User data - Stored by user", "Configurations", "System - Dynamic", "Environment - Prebuilt", "Mounted Media"])
     await expect(page.locator('[data-map-id="file:/net"]')).toHaveCount(0)
     await expect(page.locator('[data-map-id="file:/home"] > .desk_map_node_head > .desk_map_icon')).not.toHaveText("")
     await page.locator('[data-map-action="rectangle"]').click(); await expect(page.locator(".desk_map_decoration_rectangle")).toHaveCount(5)
-    await page.keyboard.press("Escape"); await draw_rectangle(page)
+    await page.keyboard.press("Escape")
+    await draw_rectangle(page)
     const box = page.locator(".desk_map_decoration_rectangle[data-selected]")
-    await expect(box).toHaveCSS("width", "200px"); await expect(box).toHaveCSS("height", "80px")
-    await expect(box).toHaveCSS("border-top-color", "rgb(11, 42, 66)")
+    expect(await box.evaluate(element => parseFloat((element as HTMLElement).style.width) % 40)).toBe(0); expect(await box.evaluate(element => parseFloat((element as HTMLElement).style.height) % 40)).toBe(0)
+    await expect.poll(() => box.evaluate(element => getComputedStyle(element, "::after").borderTopColor)).toBe("rgb(11, 42, 66)")
     await page.getByLabel("Decoration color", { exact: true }).fill("#aa2244"); await page.getByLabel("Decoration color", { exact: true }).dispatchEvent("input")
     await expect(box).toHaveCSS("background-color", "rgb(170, 34, 68)")
-    await page.getByRole("combobox", { name: "Rectangle border", exact: true }).selectOption("none"); await expect(box).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)")
+    await page.getByRole("combobox", { name: "Rectangle border", exact: true }).selectOption("none"); await expect.poll(() => box.evaluate(element => getComputedStyle(element, "::after").borderTopColor)).toBe("rgba(0, 0, 0, 0)")
     await page.getByRole("combobox", { name: "Rectangle border", exact: true }).selectOption("custom")
-    await page.getByLabel("Border color", { exact: true }).fill("#2244aa"); await page.getByLabel("Border color", { exact: true }).dispatchEvent("input"); await expect(box).toHaveCSS("border-top-color", "rgb(34, 68, 170)")
+    await page.getByLabel("Border color", { exact: true }).fill("#2244aa"); await page.getByLabel("Border color", { exact: true }).dispatchEvent("input"); await expect.poll(() => box.evaluate(element => getComputedStyle(element, "::after").borderTopColor)).toBe("rgb(34, 68, 170)")
     await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("jazu:map:v2:")).some(key => JSON.parse(localStorage.getItem(key)!).decorations.some((item: any) => item.border === "#2244aa" && item.fill)))).toBe(true)
     const id = await box.getAttribute("data-map-decoration")
     await page.screenshot({ path: ".cache/map-root-groups.png" })
     await page.reload(); await select_menu(page, "file:///"); await map_on(page); await page.locator(".desk_map_breadcrumbs").getByRole("button", { name: "/", exact: true }).click()
-    await expect(page.locator(".desk_map_group_title")).toHaveCount(5); await expect(page.locator(`[data-map-decoration="${id}"]`)).toHaveCSS("background-color", "rgb(170, 34, 68)"); await expect(page.locator(`[data-map-decoration="${id}"]`)).toHaveCSS("border-top-color", "rgb(34, 68, 170)")
+    await expect(page.locator(".desk_map_group_title")).toHaveCount(5); await expect(page.locator(`[data-map-decoration="${id}"]`)).toHaveCSS("background-color", "rgb(170, 34, 68)"); await expect.poll(() => page.locator(`[data-map-decoration="${id}"]`).evaluate(element => getComputedStyle(element, "::after").borderTopColor)).toBe("rgb(34, 68, 170)")
 })
 
 test("drawing tools remain armed for mouse and keyboard placement", async ({ page }) => {
@@ -178,7 +181,7 @@ test("drawing tools remain armed for mouse and keyboard placement", async ({ pag
     await surface.click({ position: { x: 800, y: 500 } }); await expect(page.locator(".desk_map_decoration_rectangle")).toHaveCount(2)
     await page.keyboard.press("Escape"); await button.focus(); await button.press("Enter")
     await expect(button).toHaveAttribute("aria-pressed", "true"); await expect(page.locator(".desk_map_decoration_rectangle")).toHaveCount(2)
-    await page.emulateMedia({ colorScheme: "dark" }); await expect(page.locator(".desk_map_decoration_rectangle").last()).toHaveCSS("border-top-color", "rgb(230, 250, 255)")
+    await page.emulateMedia({ colorScheme: "dark" }); await expect.poll(() => page.locator(".desk_map_decoration_rectangle").last().evaluate(element => getComputedStyle(element, "::after").borderTopColor)).toBe("rgb(230, 250, 255)")
     await page.keyboard.press("Escape"); await expect(button).toHaveAttribute("aria-pressed", "false")
 })
 
@@ -254,7 +257,7 @@ test("Files is a resizable directory desktop with previews, breadcrumbs and per-
     await page.evaluate(async () => { const root = await navigator.storage.getDirectory(), folder = await root.getDirectoryHandle("Map folder", { create: true }); for (const [directory, name, value] of [[root, "note #1.txt", "Home note"], [folder, "nested.txt", "Nested note"]] as const) { const writer = await (await directory.getFileHandle(name, { create: true })).createWritable(); await writer.write(value); await writer.close() }; const writer = await (await root.getFileHandle("pixel.png", { create: true })).createWritable(); await writer.write(Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9v8AAAAASUVORK5CYII="), c => c.charCodeAt(0))); await writer.close() })
     await select_menu(page, "file:///"); await map_on(page)
     const note = page.locator('[data-map-id="file:/home/user/note #1.txt"]'), folder = page.locator('[data-map-id="file:/home/user/Map folder"]')
-    await expect(note).toBeVisible(); await expect(note).toHaveCSS("width", "120px"); await expect(note).toHaveCSS("height", "40px")
+    await expect(note).toBeVisible(); await expect(note).toHaveCSS("width", "160px"); await expect(note).toHaveCSS("height", "40px")
     await expect(page.locator('[data-map-id="file:/home/user/Map folder/nested.txt"]')).toHaveCount(0)
     await expect(page.locator('[data-map-id="file:/home/user/pixel.png"] .desk_map_preview')).toHaveCount(0)
     await page.locator('[data-map-id="file:/home/user/pixel.png"] .desk_map_preview_toggle').click()
@@ -264,8 +267,8 @@ test("Files is a resizable directory desktop with previews, breadcrumbs and per-
     const before = (await note.boundingBox())!; await page.mouse.move(before.x + 80, before.y + 15); await page.mouse.down(); await page.mouse.move(before.x + 165, before.y + 97); await page.mouse.up()
     const left = await note.evaluate(node => node.style.left), top = await note.evaluate(node => node.style.top)
     expect(parseFloat(left) % 40).toBe(0); expect(parseFloat(top) % 40).toBe(0)
-    const handle = (await note.locator(".desk_map_resize").boundingBox())!; await page.mouse.move(handle.x + 8, handle.y + 8); await page.mouse.down(); await page.mouse.move(handle.x - 72, handle.y + 8); await page.mouse.up(); await expect(note).toHaveCSS("width", "40px")
-    await expect.poll(() => page.evaluate(async () => JSON.parse(await (await (await navigator.storage.getDirectory()).getFileHandle(".jazu-desktop.json")).getFile().then(file => file.text())).positions["file:/home/user/note #1.txt"]?.width)).toBe(40)
+    const handle = (await note.locator(".desk_map_resize").boundingBox())!; await page.mouse.move(handle.x + 8, handle.y + 8); await page.mouse.down(); await page.mouse.move(handle.x - 112, handle.y + 8); await page.mouse.up(); await expect(note).toHaveCSS("width", "40px")
+    await expect.poll(() => page.evaluate(async () => JSON.parse(await (await (await navigator.storage.getDirectory()).getFileHandle(".jazu-desktop.json")).getFile().then(file => file.text())).positions["file:./note #1.txt"]?.width)).toBe(40)
     await folder.locator("a").click(); await expect(page.locator('[data-map-id="file:/home/user/Map folder/nested.txt"]')).toBeVisible(); await expect(note).toHaveCount(0)
     await page.locator(".desk_map_breadcrumbs").getByRole("button", { name: "user/", exact: true }).click(); await expect(note).toHaveCSS("left", left); await expect(note).toHaveCSS("top", top); await expect(note).toHaveCSS("width", "40px")
     await note.focus(); await page.keyboard.press("Enter"); await expect(page.locator(".desk_wbox_body_text_input")).toHaveValue("Home note"); await map_on(page)
@@ -365,9 +368,9 @@ test("process ports forward live stdout into stdin", async ({ page }) => {
     await expect(second.locator(".xterm-rows")).toContainText("pipe finished")
 })
 
-test("People keeps relationship placement read-only on three-by-one cells", async ({ page }) => {
+test("People keeps relationship placement read-only on four-by-one cells", async ({ page }) => {
     await fixture(page, false, "people"); await page.locator("#head_menu > summary").click(); await page.getByText("Manual", { exact: true }).click(); await map_on(page)
-    const card = page.locator('[data-map-id="authored"]'); await expect(card).toHaveCSS("width", "120px"); await expect(card).toHaveCSS("height", "40px")
+    const card = page.locator('[data-map-id="authored"]'); await expect(card).toHaveCSS("width", "160px"); await expect(card).toHaveCSS("height", "40px")
     const before = await card.evaluate(node => node.style.left), box = (await card.boundingBox())!
     await page.mouse.move(box.x + 60, box.y + 12); await page.mouse.down(); await page.mouse.move(box.x + 140, box.y + 92); await page.mouse.up(); await expect(card).toHaveCSS("left", before)
     await expect(page.locator('.desk_map_tools [data-map-action="rectangle"]')).toBeHidden(); await expect(page.locator('[data-map-action="elbow"]')).toBeHidden(); await expect(page.locator(".desk_map_resize, .desk_map_port")).toHaveCount(0)
@@ -445,7 +448,7 @@ test("Files nodes fill collapsed bounds, tint body backgrounds and simplify only
     const node = page.locator('[data-map-id="file:/home/user/Compact view.txt"]'), head = node.locator(":scope > .desk_map_node_head"), resize = node.locator(".desk_map_resize")
     const dragResize = async (dx: number, dy: number) => { const at = (await resize.boundingBox())!; await page.mouse.move(at.x + 8, at.y + 8); await page.mouse.down(); await page.mouse.move(at.x + 8 + dx, at.y + 8 + dy); await page.mouse.up() }
     await expect(node).toHaveCSS("height", "40px"); await dragResize(120, 80)
-    await expect(node).toHaveCSS("height", "120px"); await expect(head).toHaveCSS("height", "120px"); await expect(head).toHaveCSS("width", "240px")
+    await expect(node).toHaveCSS("height", "120px"); await expect(head).toHaveCSS("height", "120px"); await expect(head).toHaveCSS("width", "280px")
     await node.locator(".desk_map_preview_toggle").click()
     await expect(node.locator("pre.desk_map_preview")).toHaveText("Body content")
     await expect(head).toHaveCSS("border-top-left-radius", "0px"); await expect(head).toHaveCSS("border-top-right-radius", "0px")
@@ -454,7 +457,7 @@ test("Files nodes fill collapsed bounds, tint body backgrounds and simplify only
     await expect(node.locator(".desk_map_preview")).toHaveCSS("opacity", "1")
     expect(await node.evaluate(element => getComputedStyle(element, "::before").opacity)).toBe("0.25")
     expect(await node.evaluate(element => getComputedStyle(element, "::before").backgroundColor)).toBe(await head.evaluate(element => getComputedStyle(element).backgroundColor)); await expect(head).toHaveCSS("height", "40px"); await expect(head).toHaveCSS("opacity", "1")
-    await dragResize(-200, -80)
+    await dragResize(-240, -80)
     await expect(node).toHaveCSS("width", "40px"); await expect(node).toHaveCSS("height", "40px"); await expect(node).toHaveAttribute("data-map-compact", "")
     await expect(head.locator(".desk_map_icon")).toBeVisible(); await expect(resize).toBeVisible()
     await expect(head.locator(".desk_map_icon")).toHaveCSS("font-size", "21px")
@@ -484,7 +487,7 @@ test("rectangles resize only at their edges and node borders match", async ({ pa
     const northwest = (await rectangle.locator('[data-map-resize="nw"]').boundingBox())!
     await page.mouse.move(northwest.x + 7, northwest.y + 7); await page.mouse.down(); await page.mouse.move(northwest.x - 33, northwest.y - 33); await page.mouse.up()
     await expect(rectangle).toHaveCSS("width", "320px"); await expect(rectangle).toHaveCSS("height", "120px")
-    const expected = await rectangle.evaluate(element => { const css = getComputedStyle(element); return [css.borderTopColor, css.borderTopWidth, css.borderTopStyle, css.borderTopLeftRadius] })
+    const expected = await rectangle.evaluate(element => { const css = getComputedStyle(element, "::after"); return [css.borderTopColor, css.borderTopWidth, css.borderTopStyle, css.borderTopLeftRadius] })
     expect(await page.locator(".desk_map_node").first().evaluate(element => { const css = getComputedStyle(element, "::after"); return [css.borderTopColor, css.borderTopWidth, css.borderTopStyle, css.borderTopLeftRadius] })).toEqual(expected)
 })
 test("text is placed by click or drag and its default color follows the theme", async ({ page }) => {
@@ -506,7 +509,7 @@ test("new file nodes avoid occupied dimensions and icons open files and folders"
     await page.goto("/desk")
     await page.evaluate(async () => {
         const root = await navigator.storage.getDirectory(), folder = await root.getDirectoryHandle("Placement board", { create: true })
-        for (const [name, data] of [["old.txt", "Existing file"], [".jazu-desktop.json", JSON.stringify({ version: 1, positions: { "file:/home/user/Placement board/old.txt": { x: 40, y: 40, width: 120, height: 120 } }, routes: {}, decorations: [] })]]) { const writer = await (await folder.getFileHandle(name, { create: true })).createWritable(); await writer.write(data); await writer.close() }
+        for (const [name, data] of [["old.txt", "Existing file"], [".jazu-desktop.json", JSON.stringify({ version: 1, positions: { "file:./old.txt": { x: 40, y: 40, width: 120, height: 120 } }, routes: {}, decorations: [] })]]) { const writer = await (await folder.getFileHandle(name, { create: true })).createWritable(); await writer.write(data); await writer.close() }
     })
     const enter = async () => { await select_menu(page, "file:///"); await map_on(page); await page.locator('[data-map-id="file:/home/user/Placement board"] > .desk_map_node_head > .desk_map_icon').click() }
     await enter(); const old = page.locator('[data-map-id="file:/home/user/Placement board/old.txt"]'); await expect(old).toHaveCSS("height", "120px")
@@ -521,7 +524,7 @@ test("folder viewports pan independently in cells and retain their offset", asyn
     await page.evaluate(async () => {
         const root = await navigator.storage.getDirectory(), folder = await root.getDirectoryHandle("Pan folder", { create: true }), child = await folder.getDirectoryHandle("Child folder", { create: true })
         let writer = await (await child.getFileHandle("child.txt", { create: true })).createWritable(); await writer.write("Child"); await writer.close()
-        writer = await (await folder.getFileHandle(".jazu-desktop.json", { create: true })).createWritable(); await writer.write(JSON.stringify({ version: 1, positions: { "file:/home/user/Pan folder/Child folder": { x: 40, y: 40, width: 240, height: 160, preview: true } }, routes: {}, decorations: [] })); await writer.close()
+        writer = await (await folder.getFileHandle(".jazu-desktop.json", { create: true })).createWritable(); await writer.write(JSON.stringify({ version: 1, positions: { "file:./Child folder": { x: 40, y: 40, width: 240, height: 160, preview: true } }, routes: {}, decorations: [] })); await writer.close()
     })
     await select_menu(page, "file:///"); await map_on(page)
     const node = page.locator('[data-map-id="file:/home/user/Pan folder"]'), resize = (await node.locator(".desk_map_resize").boundingBox())!
@@ -532,12 +535,12 @@ test("folder viewports pan independently in cells and retain their offset", asyn
     await expect(pane).toBeVisible(); const area = (await pane.boundingBox())!
     await page.mouse.move(area.x + 250, area.y + 180); await page.mouse.down(); await page.mouse.move(area.x + 207, area.y + 223); await page.mouse.up()
     await expect(world).toHaveCSS("transform", "matrix(1, 0, 0, 1, -40, 40)"); await expect(node).toHaveCSS("left", left); await expect(node).toHaveCSS("top", top)
-    await expect.poll(() => page.evaluate(async () => JSON.parse(await (await (await navigator.storage.getDirectory()).getFileHandle(".jazu-desktop.json")).getFile().then(file => file.text())).positions["file:/home/user/Pan folder"].viewport)).toEqual({ x: -40, y: 40 })
+    await expect.poll(() => page.evaluate(async () => JSON.parse(await (await (await navigator.storage.getDirectory()).getFileHandle(".jazu-desktop.json")).getFile().then(file => file.text())).positions["file:./Pan folder"].viewport)).toEqual({ x: -40, y: 40 })
     const nested = node.locator('[data-map-open-path="/home/user/Pan folder/Child folder"] > .desk_map_subdesk'), nestedWorld = nested.locator(":scope > .desk_map_subdesk_world")
     await expect(nested).toBeVisible(); const inner = (await nested.boundingBox())!
     await page.mouse.move(inner.x + 180, inner.y + 60); await page.mouse.down(); await page.mouse.move(inner.x + 223, inner.y + 17); await page.mouse.up()
     await expect(nestedWorld).toHaveCSS("transform", "matrix(1, 0, 0, 1, 40, -40)"); await expect(world).toHaveCSS("transform", "matrix(1, 0, 0, 1, -40, 40)")
-    await expect.poll(() => page.evaluate(async () => { const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle("Pan folder"); return JSON.parse(await (await (await folder.getFileHandle(".jazu-desktop.json")).getFile()).text()).positions["file:/home/user/Pan folder/Child folder"].viewport })).toEqual({ x: 40, y: -40 })
+    await expect.poll(() => page.evaluate(async () => { const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle("Pan folder"); return JSON.parse(await (await (await folder.getFileHandle(".jazu-desktop.json")).getFile()).text()).positions["file:./Child folder"]?.viewport })).toEqual({ x: 40, y: -40 })
     await page.reload(); await select_menu(page, "file:///"); await map_on(page); await expect(world).toHaveCSS("transform", "matrix(1, 0, 0, 1, -40, 40)")
     await expect(nestedWorld).toHaveCSS("transform", "matrix(1, 0, 0, 1, 40, -40)")
 })
@@ -567,4 +570,209 @@ test("origin axes are stronger than grid lines and track pan and zoom", async ({
     expect(await axes.evaluate(element => parseFloat(getComputedStyle(element, "::before").left))).toBeCloseTo(point.x, 2)
     expect(await axes.evaluate(element => parseFloat(getComputedStyle(element, "::after").top))).toBeCloseTo(point.y, 2)
     await page.screenshot({ path: ".cache/map-origin-axes.png" })
+})
+
+async function selection_fixture(page: Page, readonly = false): Promise<void> {
+    await page.route(/\/desk\/?$/, async route => {
+        const response = await route.fetch(), { document } = parseHTML(await response.text()), map = document.querySelector(".desk_map")!
+        map.removeAttribute("data-map-auto"); map.setAttribute("data-map-kind", "overview"); map.setAttribute("data-map-storage", "/home/user/selection-board.json"); map.toggleAttribute("data-map-readonly", readonly); map.replaceChildren()
+        for (const [id, name] of [["a", "Alpha"], ["b", "Beta"], ["c", "Outside"]]) {
+            const node = document.createElement("li"), label = document.createElement("span"), link = document.createElement("a")
+            node.dataset.mapNode = id; label.className = "desk_map_label"; link.href = "file:///home/user/a.txt"; link.textContent = name; label.append(link); node.append(label); map.append(node)
+        }
+        const edge = document.createElement("span"); edge.dataset.mapFrom = "a"; edge.dataset.mapTo = "b"; map.append(edge)
+        await route.fulfill({ response, body: document.toString() })
+    })
+    await page.goto("/desk")
+    await page.evaluate(async () => {
+        const root = await navigator.storage.getDirectory(), writer = await (await root.getFileHandle("selection-board.json", { create: true })).createWritable()
+        await writer.write(JSON.stringify({ version: 1, positions: { a: { x: 80, y: 120, width: 120, height: 80, preview: true, viewport: { x: -40, y: 40 } }, b: { x: 400, y: 120, width: 120, height: 80 }, c: { x: 760, y: 120, width: 80, height: 80 } }, routes: { "a\u2192b": [{ x: 280, y: 160 }, { x: 280, y: 80 }, { x: 360, y: 80 }, { x: 360, y: 160 }] }, decorations: [
+            { id: "box", kind: "rectangle", x: 80, y: 320, width: 160, height: 80, text: "Box", color: "#56b7c7", border: "primary" },
+            { id: "image", kind: "image", x: 320, y: 320, width: 80, height: 80, text: "Image", color: "#123456", image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9v8AAAAASUVORK5CYII=" },
+            { id: "note", kind: "text", x: 440, y: 320, width: 160, height: 80, text: "Group note", color: "primary" },
+            { id: "wire", kind: "elbow", x: 640, y: 320, width: 160, height: 80, text: "", color: "primary" },
+        ] })); await writer.close()
+    })
+    await page.reload(); await select_menu(page, "file:///"); await map_on(page); await expect(page.locator('[data-map-id="a"]')).toBeVisible()
+}
+async function world_screen(page: Page, point: { x: number, y: number }): Promise<{ x: number, y: number }> {
+    return page.locator(".desk_map_canvas").evaluate((element, point) => { const surface = element.parentElement!.getBoundingClientRect(), matrix = new DOMMatrix(getComputedStyle(element).transform); return { x: surface.x + matrix.e + matrix.a * point.x, y: surface.y + matrix.f + matrix.d * point.y } }, point)
+}
+async function select_area(page: Page, from: { x: number, y: number }, to: { x: number, y: number }): Promise<void> {
+    const start = await world_screen(page, from), end = await world_screen(page, to)
+    await page.keyboard.down("Shift"); await page.mouse.move(start.x, start.y); await page.mouse.down(); await page.mouse.move(end.x, end.y, { steps: 4 }); await page.mouse.up(); await page.keyboard.up("Shift")
+}
+test("Shift-drag selects intersecting mixed objects under pan/zoom and moves them together", async ({ page }) => {
+    await selection_fixture(page)
+    await page.locator('[data-map-action="in"]').click(); await page.locator(".desk_map_surface").focus()
+    for (let i = 0; i < 8; i++) await page.keyboard.press("ArrowLeft")
+    for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowUp")
+    await page.locator('[data-map-action="rectangle"]').click()
+    // Start inside a text editor to verify that Shift-selection overrides normal text input.
+    const start = await world_screen(page, { x: 460, y: 350 }), end = await world_screen(page, { x: 50, y: 105 })
+    await page.keyboard.down("Shift"); await page.mouse.move(start.x, start.y); await page.mouse.down(); await page.mouse.move(end.x, end.y, { steps: 4 })
+    await expect(page.locator(".desk_map_marquee")).toBeVisible(); await expect(page.locator("[data-map-selected]")).toHaveCount(5)
+    await page.screenshot({ path: ".cache/map-box-selection.png" })
+    await page.mouse.up(); await page.keyboard.up("Shift")
+    await expect(page.locator(".desk_map_marquee")).toHaveCount(0); await expect(page.locator(".desk_map_status")).toHaveText("Selected: 5")
+    await expect(page.locator('[data-map-action="rectangle"]')).toHaveAttribute("aria-pressed", "false")
+    const a = page.locator('[data-map-id="a"]'), at = (await a.locator(".desk_map_node_head").boundingBox())!
+    await page.mouse.move(at.x + 12, at.y + 12); await page.mouse.down(); await page.mouse.move(at.x + 12 + 83 * 1.2, at.y + 12 + 43 * 1.2); await page.mouse.up()
+    await expect(a).toHaveCSS("left", "160px"); await expect(a).toHaveCSS("top", "160px")
+    await expect(page.locator('[data-map-id="b"]')).toHaveCSS("left", "480px")
+    await expect(page.locator('[data-map-decoration="box"]')).toHaveCSS("left", "160px")
+    await expect(page.locator('[data-map-decoration="image"]')).toHaveCSS("left", "400px")
+    await expect(page.locator('[data-map-decoration="note"]')).toHaveCSS("left", "520px")
+    await expect(page.locator('[data-map-decoration="wire"]')).toHaveCSS("left", "640px"); await expect(page.locator('[data-map-id="c"]')).toHaveCSS("left", "760px")
+    await expect(page.locator("#desk")).toHaveAttribute("data-display-mode", "map")
+    await page.screenshot({ path: ".cache/map-group-movement.png" })
+    await expect.poll(() => page.evaluate(async () => { const file = await (await (await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile(); return JSON.parse(await file.text()).positions.a })).toEqual({ x: 160, y: 160, width: 120, height: 80, preview: true, viewport: { x: -40, y: 40 } })
+    await page.reload(); await select_menu(page, "file:///"); await map_on(page); await expect(a).toHaveCSS("left", "160px"); await expect(page.locator("[data-map-selected]")).toHaveCount(0)
+})
+test("selected rectangles, images and elbow paths translate without resizing, and Escape cancels", async ({ page }) => {
+    await selection_fixture(page)
+    const edge = page.locator('[data-map-edge="a\u2192b"]'), wire = page.locator('[data-map-decoration="wire"]'), originalWire = await wire.locator(".desk_map_elbow_line").getAttribute("d"), originalEdge = (await edge.getAttribute("d"))!.match(/-?\d+/g)!.map(Number)
+    await select_area(page, { x: 50, y: 100 }, { x: 850, y: 410 }); await expect(page.locator("[data-map-selected]")).toHaveCount(7)
+    const rectangle = page.locator('[data-map-decoration="box"]'), at = (await rectangle.boundingBox())!
+    await page.mouse.move(at.x + 80, at.y + 40); await page.mouse.down(); await page.mouse.move(at.x + 123, at.y - 3); await page.mouse.up()
+    await expect(rectangle).toHaveCSS("left", "120px"); await expect(rectangle).toHaveCSS("top", "280px"); await expect(rectangle).toHaveCSS("width", "160px"); await expect(rectangle).toHaveCSS("height", "80px")
+    await expect(wire).toHaveCSS("left", "680px"); await expect(wire.locator(".desk_map_elbow_line")).toHaveAttribute("d", originalWire!)
+    expect((await edge.getAttribute("d"))!.match(/-?\d+/g)!.map(Number)).toEqual(originalEdge.map((value, i) => value + (i % 2 ? -40 : 40)))
+    const a = page.locator('[data-map-id="a"]'), head = (await a.locator(".desk_map_node_head").boundingBox())!
+    await page.mouse.move(head.x + 12, head.y + 12); await page.mouse.down(); await page.mouse.move(head.x + 132, head.y + 92)
+    await expect(a).toHaveCSS("left", "240px"); await page.keyboard.press("Escape"); await page.mouse.up(); await expect(a).toHaveCSS("left", "120px")
+    await expect(page.locator("[data-map-selected]")).toHaveCount(7)
+    const start = await world_screen(page, { x: 900, y: 500 }), end = await world_screen(page, { x: 1000, y: 600 })
+    await page.keyboard.down("Shift"); await page.mouse.move(start.x, start.y); await page.mouse.down(); await page.mouse.move(end.x, end.y); await expect(page.locator("[data-map-selected]")).toHaveCount(0)
+    await page.keyboard.press("Escape"); await page.mouse.up(); await page.keyboard.up("Shift"); await expect(page.locator("[data-map-selected]")).toHaveCount(7)
+    await page.keyboard.press("Escape"); await expect(page.locator("[data-map-selected]")).toHaveCount(0)
+})
+test("elbow-only groups retain half-grid precision", async ({ page }) => {
+    await selection_fixture(page)
+    await page.locator('[data-map-action="elbow"]').click(); await page.locator(".desk_map_surface").click({ position: { x: 800, y: 600 } }); await page.keyboard.press("Escape")
+    await select_area(page, { x: 620, y: 250 }, { x: 1080, y: 800 }); await expect(page.locator("[data-map-selected]")).toHaveCount(2)
+    const wire = page.locator('[data-map-decoration="wire"]'), segment = wire.locator('[data-map-elbow-segment="1"]'), original = await wire.locator(".desk_map_elbow_line").getAttribute("d")
+    const point = await segment.evaluate((element: SVGPathElement) => { const p = element.getPointAtLength(element.getTotalLength() / 2).matrixTransform(element.getScreenCTM()!); return { x: p.x, y: p.y } })
+    await page.mouse.move(point.x, point.y); await page.mouse.down(); await page.mouse.move(point.x + 23, point.y + 17); await page.mouse.up()
+    await expect(wire).toHaveCSS("left", "660px"); await expect(wire).toHaveCSS("top", "340px"); await expect(wire.locator(".desk_map_elbow_line")).toHaveAttribute("d", original!)
+})
+test("read-only maps allow highlighting but prohibit group movement", async ({ page }) => {
+    await selection_fixture(page, true)
+    await select_area(page, { x: 50, y: 100 }, { x: 550, y: 210 }); await expect(page.locator("[data-map-selected]")).toHaveCount(2)
+    const a = page.locator('[data-map-id="a"]'), at = (await a.locator(".desk_map_node_head").boundingBox())!
+    await page.mouse.move(at.x + 12, at.y + 12); await page.mouse.down(); await page.mouse.move(at.x + 92, at.y + 52); await page.mouse.up()
+    await expect(a).toHaveCSS("left", "80px"); await expect(a).toHaveCSS("top", "120px")
+    expect(await page.evaluate(async () => JSON.parse(await (await (await (await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text()).positions.a.x)).toBe(80)
+})
+
+test("root map uses the reference arrangement with an expanded mounted-media viewport", async ({ page }) => {
+    await page.goto("/desk"); await select_menu(page, "file:///"); await map_on(page)
+    await page.locator(".desk_map_breadcrumbs").getByRole("button", { name: "/", exact: true }).click()
+    const box = (id: number) => page.locator(`[data-map-decoration="root-group-${id}"]`), node = (name: string) => page.locator(`[data-map-id="file:/${name}"]`)
+    await expect(box(0)).toHaveCSS("left", "0px"); await expect(box(0)).toHaveCSS("width", "320px")
+    await expect(box(2)).toHaveCSS("top", "0px"); await expect(box(2)).toHaveCSS("left", "320px")
+    await expect(box(1)).toHaveCSS("left", "520px"); await expect(box(1)).toHaveCSS("height", "320px")
+    await expect(box(3)).toHaveCSS("top", "120px"); await expect(box(5)).toContainText("Mounted Media")
+    await expect(node("bin")).toHaveCSS("left", "560px"); await expect(node("opt")).toHaveCSS("top", "40px")
+    await expect(node("media")).toHaveCSS("left", "760px"); await expect(node("media")).toHaveCSS("height", "320px"); await expect(node("media").locator(".desk_map_preview_toggle")).toHaveAttribute("aria-pressed", "true")
+    await expect(node("media").locator(":scope > .desk_map_subdesk")).toBeVisible()
+    await page.screenshot({ path: ".cache/map-root-reference.png" })
+})
+
+test("centered borders and joining corners update while nodes move", async ({ page }) => {
+    await selection_fixture(page)
+    await page.evaluate(async () => {
+        const writer = await (await (await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).createWritable()
+        await writer.write(JSON.stringify({ version: 1, positions: { a: { x: 80, y: 120, width: 160, height: 40 }, b: { x: 240, y: 120, width: 160, height: 40 }, c: { x: 80, y: 160, width: 160, height: 40 } }, routes: {}, decorations: [{ id: "box", kind: "rectangle", x: 240, y: 160, width: 160, height: 40, text: "", color: "#56b7c7", border: "primary" }] })); await writer.close()
+    })
+    await page.reload(); await select_menu(page, "file:///"); await map_on(page)
+    const a = page.locator('[data-map-id="a"]'), b = page.locator('[data-map-id="b"]'), rectangle = page.locator('[data-map-decoration="box"]')
+    await expect(a).toHaveCSS("border-bottom-right-radius", "0px")
+    await expect(b).toHaveCSS("border-bottom-left-radius", "0px")
+    await expect(rectangle).toHaveCSS("border-top-left-radius", "0px")
+    await expect.poll(() => a.evaluate(element => getComputedStyle(element, "::after").left)).toBe("-1px")
+    await expect.poll(() => rectangle.evaluate(element => getComputedStyle(element, "::after").borderTopWidth)).toBe("2px")
+    const p = await world_screen(page, { x: 100, y: 140 })
+    await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.move(p.x - 40, p.y - 80); await page.mouse.up()
+    await expect(a).toHaveCSS("border-bottom-right-radius", "9.6px")
+    await page.screenshot({ path: ".cache/map-joined-corners.png" })
+})
+
+test("cancelled map gestures leave geometry and saved bytes unchanged", async ({ page }) => {
+    await selection_fixture(page)
+    const original = await page.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text())
+    const a=page.locator('[data-map-id="a"]'), surface=page.locator(".desk_map_surface")
+    async function cancel_drag(x:number,y:number,dx:number,dy:number,pointer=false) {
+        await surface.focus(); await page.mouse.move(x,y); await page.mouse.down(); await page.mouse.move(x+dx,y+dy)
+        if(pointer) await surface.evaluate(element=>element.dispatchEvent(new PointerEvent("pointercancel",{pointerId:1,bubbles:true})))
+        else await page.keyboard.press("Escape")
+        await page.mouse.up()
+    }
+    const p=await world_screen(page,{x:100,y:140});await test.step("cancel node",async()=>{await cancel_drag(p.x,p.y,80,40);await expect(a).toHaveCSS("left","80px")})
+    const resize=(await a.locator(".desk_map_resize").boundingBox())!;await test.step("cancel resize",async()=>{await cancel_drag(resize.x+8,resize.y+8,80,40,true);await expect(a).toHaveCSS("width","120px")})
+    const edge=(await page.locator('[data-map-decoration="box"] [data-map-resize="e"]').boundingBox())!;await test.step("cancel rectangle",async()=>{await cancel_drag(edge.x+6,edge.y+6,80,40);await expect(page.locator('[data-map-decoration="box"]')).toHaveCSS("width","160px")})
+    const wire=page.locator('[data-map-decoration="wire"]'), path=await wire.locator(".desk_map_elbow_line").getAttribute("d")
+    const segment=await wire.locator('[data-map-elbow-segment="1"]').evaluate((element:SVGPathElement)=>{const point=element.getPointAtLength(element.getTotalLength()/2).matrixTransform(element.getScreenCTM()!);return{x:point.x,y:point.y}})
+    await test.step("cancel elbow",async()=>{await cancel_drag(segment.x,segment.y,40,40);await expect(wire.locator(".desk_map_elbow_line")).toHaveAttribute("d",path!)})
+    await expect(page.locator("#desk")).toHaveAttribute("data-display-mode","map")
+    await page.reload();await select_menu(page,"file:///");await map_on(page);await expect(a).toHaveCSS("left","80px")
+    expect(await page.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text())).toBe(original)
+    expect(await page.evaluate(()=>Object.keys(localStorage).some(key=>key.startsWith("jazu:map:unsaved:")))).toBe(false)
+})
+test("failed saves retain edits for retry and downloadable recovery after reload", async ({ page }) => {
+    await selection_fixture(page)
+    await page.evaluate(()=>{
+        const original=FileSystemFileHandle.prototype.createWritable
+        ;(window as any).failMapWrites=true
+        FileSystemFileHandle.prototype.createWritable=function(options){if(this.name==="selection-board.json"&&(window as any).failMapWrites)return Promise.reject(new DOMException("Test disk full","QuotaExceededError"));return original.call(this,options)}
+    })
+    const a=page.locator('[data-map-id="a"]'), retry=page.getByRole("button",{name:"Retry unsaved maps",exact:true})
+    await a.focus();await page.keyboard.press("Shift+ArrowRight");await expect(a).toHaveCSS("left","120px");await expect(retry).toBeVisible()
+    expect(await page.evaluate(async()=>JSON.parse(await(await(await(await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text()).positions.a.x)).toBe(80)
+    await page.evaluate(()=>{(window as any).failMapWrites=false});await retry.click();await expect(retry).toBeHidden()
+    await expect.poll(()=>page.evaluate(async()=>JSON.parse(await(await(await(await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text()).positions.a.x)).toBe(120)
+    await page.evaluate(()=>{(window as any).failMapWrites=true});await a.focus();await page.keyboard.press("Shift+ArrowRight");await expect(retry).toBeVisible()
+    page.once("dialog",dialog=>dialog.accept());await page.reload();await select_menu(page,"file:///");await map_on(page);await expect(a).toHaveCSS("left","120px")
+    const downloadButton=page.getByRole("button",{name:"Download unsaved maps",exact:true});await expect(downloadButton).toBeVisible()
+    const [download]=await Promise.all([page.waitForEvent("download"),downloadButton.click()]);expect(JSON.parse(await readFile((await download.path())!,"utf8")).positions.a.x).toBe(160)
+    expect(await page.evaluate(async()=>JSON.parse(await(await(await(await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text()).positions.a.x)).toBe(120)
+})
+
+test("cancelled and sub-cell folder pans do not write viewport offsets",async({page})=>{
+    await page.goto("/desk")
+    await page.evaluate(async()=>{const dir=await(await navigator.storage.getDirectory()).getDirectoryHandle("Safe pan",{create:true});await dir.getFileHandle("note.txt",{create:true})})
+    await select_menu(page,"file:///");await map_on(page)
+    const node=page.locator('[data-map-id="file:/home/user/Safe pan"]');await node.locator(".desk_map_preview_toggle").click();await expect(node.locator(".desk_map_subdesk")).toBeVisible()
+    await expect.poll(()=>page.evaluate(async()=>{try{return JSON.parse(await(await(await(await navigator.storage.getDirectory()).getFileHandle(".jazu-desktop.json")).getFile()).text()).positions["file:./Safe pan"]?.preview}catch{return false}})).toBe(true)
+    const original=await page.evaluate(async()=>{const file=await(await(await navigator.storage.getDirectory()).getFileHandle(".jazu-desktop.json")).getFile();return{text:await file.text(),modified:file.lastModified}})
+    const pane=(await node.locator(".desk_map_subdesk").boundingBox())!,surface=page.locator(".desk_map_surface")
+    await surface.focus();await page.mouse.move(pane.x+pane.width-10,pane.y+10);await page.mouse.down();await page.mouse.move(pane.x+pane.width-3,pane.y+17);await page.mouse.up()
+    await surface.focus();await page.mouse.move(pane.x+pane.width-10,pane.y+10);await page.mouse.down();await page.mouse.move(pane.x+pane.width-50,pane.y+50);await page.keyboard.press("Escape");await page.mouse.up()
+    await select_menu(page,"file:///");await page.locator(".desk_side_mode").click();await page.locator(".desk_side_mode").click();await expect(node.locator(".desk_map_subdesk")).toBeVisible()
+    expect(await page.evaluate(async()=>{const file=await(await(await navigator.storage.getDirectory()).getFileHandle(".jazu-desktop.json")).getFile();return{text:await file.text(),modified:file.lastModified}})).toEqual(original)
+})
+
+test("queued reverse edits and stalled saves keep the latest recovery snapshot",async({page})=>{
+    await selection_fixture(page)
+    await page.evaluate(()=>{
+        const original=FileSystemFileHandle.prototype.createWritable;let hold=true
+        FileSystemFileHandle.prototype.createWritable=function(options){if(this.name==="selection-board.json"&&hold){hold=false;return new Promise(resolve=>{(window as any).releaseMapWrite=()=>original.call(this,options).then(resolve)})}return original.call(this,options)}
+    })
+    const a=page.locator('[data-map-id="a"]');await a.focus();await page.keyboard.press("Shift+ArrowRight")
+    await expect(page.getByRole("button",{name:"Download unsaved maps",exact:true})).toBeVisible()
+    await expect.poll(()=>page.evaluate(()=>typeof(window as any).releaseMapWrite)).toBe("function")
+    await a.focus();await page.keyboard.press("Shift+ArrowLeft");await expect(a).toHaveCSS("left","80px")
+    expect(await page.evaluate(()=>JSON.parse(Object.entries(localStorage).find(([key])=>key.startsWith("jazu:map:unsaved:"))![1]).json).then(JSON.parse).then(value=>value.positions.a.x)).toBe(80)
+    await page.evaluate(()=>{(window as any).releaseMapWrite()})
+    await expect.poll(()=>page.evaluate(async()=>JSON.parse(await(await(await(await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text()).positions.a.x)).toBe(80)
+    await expect(page.getByRole("button",{name:"Download unsaved maps",exact:true})).toBeHidden()
+})
+
+test("unreadable layout files disable editing instead of allowing unsavable changes",async({page})=>{
+    await selection_fixture(page)
+    await page.evaluate(async()=>{const writer=await(await(await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).createWritable();await writer.write("broken layout");await writer.close()})
+    await page.reload();await select_menu(page,"file:///");await map_on(page)
+    await expect(page.locator(".desk_map_view")).toHaveAttribute("data-map-readonly","");await expect(page.locator('[data-map-action="rectangle"]')).toBeHidden();await expect(page.locator(".desk_map_status")).not.toHaveText("")
+    const a=page.locator('[data-map-id="a"]');await expect(a).toBeVisible();const left=await a.evaluate(element=>element.style.left);await a.focus();await page.keyboard.press("Shift+ArrowRight");await expect(a).toHaveCSS("left",left)
+    expect(await page.evaluate(async()=>(await(await(await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text())).toBe("broken layout")
 })

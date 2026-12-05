@@ -10,10 +10,10 @@ export function free_position(width: number, height: number, occupied: Box[], or
     }
 }
 export function place_directory(graph: Map_Graph, document: Map_Document): boolean {
-    const occupied: Box[] = graph.nodes.flatMap(node => { const at = document.positions[node.id]; return at ? [{ ...at, width: at.width || cell * 3, height: at.height || cell }] : [] })
+    const occupied: Box[] = graph.nodes.flatMap(node => { const at = document.positions[node.id]; return at ? [{ ...at, width: at.width || cell * 4, height: at.height || cell }] : [] })
     let changed = false
     for (const node of graph.nodes) if (!document.positions[node.id]) {
-        const width = node.width || cell * 3, height = node.height || cell, at = free_position(width, height, occupied)
+        const width = node.width || cell * 4, height = node.height || cell, at = free_position(width, height, occupied)
         document.positions[node.id] = { ...at, width, height }; occupied.push({ ...at, width, height }); changed = true
     }
     return changed

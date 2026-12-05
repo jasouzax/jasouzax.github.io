@@ -10,7 +10,7 @@ import { google_sign_in } from "../work/sign.ts"
 import { state, text } from "../index.ts"
 import { filesystem_initialized, fs_root, select_filesystem, filesystem_node, load_children, redraw, dragged_entries, perform_folder_action, type fs_node, type dir_handle } from "../fs/opfs.ts"
 import { memory_directory, type memory_handle } from "../fs/memory.ts"
-import { connected_directory, mount_overlay, mount_path } from "./computes/mounts.ts"
+import { connected_directory, mount_overlay, mount_path, default_mount_point } from "./computes/mounts.ts"
 import { settings_item } from "./fields.ts"
 import { option_button, option_group, mount_options } from "./options.ts"
 
@@ -29,6 +29,8 @@ async function restore_computes(): Promise<void> {
             if (bin) handle.mount("bin", bin)
             computes.set(saved.id, { id: saved.id, name: saved.name, kind: "wasm", root: filesystem_node(handle), removable: true, saved })
         } else {
+            // Older records with no mount field used /mnt; keep those existing attachments stable.
+            saved.mount_point ||= "/mnt"
             const compute: Compute = { id: saved.id, name: saved.name, kind: "filesystem", root: filesystem_node(memory_directory(saved.name)), removable: true, saved, connection: saved.handle }
             compute.root = filesystem_node(filesystem_view(compute))
             if (saved.kind === "drive") compute.connect = async () => {
@@ -94,7 +96,7 @@ async function sync_mounts(): Promise<void> {
         if (computer.kind !== "wasm" || !root?.mount) continue
         computer.base_root = root
         const resources = [...computes.values()].filter(fs => fs.kind === "filesystem" && fs.saved?.computers?.includes(computer.id))
-        const paths = resources.map(fs => [mount_path(fs.saved?.mount_point || "/mnt").slice(1), fs.root.handle as dir_handle] as const)
+        const paths = resources.map(fs => [mount_path(fs.saved?.mount_point || default_mount_point(fs.name)).slice(1), fs.root.handle as dir_handle] as const)
         const temporary = device_folders.get(computer.id)
         if (temporary) paths.push(["tmp", temporary])
         const root_mount = paths.find(([path]) => path === "")
@@ -109,11 +111,11 @@ async function sync_mounts(): Promise<void> {
             if (!tops.has(top)) { root.mount(top, base); continue }
             const direct = paths.find(([path]) => path === top)
             const nested = new Map(paths.filter(([path]) => path.startsWith(top + "/")).map(([path, handle]) => [path.slice(top.length + 1), handle]))
-            root.mount(top, direct && !nested.size ? direct[1] : mount_overlay(top, async () => direct?.[1] || base, nested))
+            root.mount(top, direct && !nested.size ? direct[1] : mount_overlay(top, async () => direct?.[1] || base, nested, !!(direct?.[1] || base).volatile))
         }
         mounted_tops.set(computer.id, tops)
         const nested_mounts = new Map(paths.filter(([path]) => path))
-        computer.root.handle = root_mount ? mount_overlay("/", async () => root_mount[1], nested_mounts) : root
+        computer.root.handle = root_mount ? mount_overlay("/", async () => root_mount[1], nested_mounts, !!root_mount[1].volatile) : root
         computer.root.children = null
         if (selected === computer.id) { await load_children(computer.root); redraw() }
     }
@@ -150,7 +152,7 @@ export function init_computes_menu(desk: HTMLElement): () => void {
     })
     const filesystem = option_button("Filesystem", "disk", () => {
         void (async () => {
-            const id = crypto.randomUUID(), name = next_name("Filesystem"), saved: Saved_Compute = { id, name, kind: "filesystem", order: computes.size, mount_point: "/mnt", computers: [] }
+            const id = crypto.randomUUID(), name = next_name("Filesystem"), saved: Saved_Compute = { id, name, kind: "filesystem", order: computes.size, mount_point: default_mount_point(name), mount_auto: true, computers: [] }
             const compute: Compute = { id, name, kind: "filesystem", root: filesystem_node(memory_directory(name)), removable: true, saved }
             compute.root = filesystem_node(filesystem_view(compute)); await save_compute(saved); computes.set(id, compute); picked = renaming = id; draw()
         })().catch(report)
@@ -193,8 +195,8 @@ export function init_computes_menu(desk: HTMLElement): () => void {
     }
     async function attach(fs: Compute, computer: Compute, grouping: "computers" | "filesystem"): Promise<void> {
         if (!fs.saved || computer.kind !== "wasm") throw new Error("Mount filesystems in a virtual computer")
-        const point = mount_path(fs.saved.mount_point || "/mnt")
-        if ([...computes.values()].some(other => other !== fs && other.saved?.computers?.includes(computer.id) && mount_path(other.saved.mount_point || "/mnt") === point)) throw new Error(`Another filesystem uses ${point}. Choose a different mount point first.`)
+        const point = mount_path(fs.saved.mount_point || default_mount_point(fs.name))
+        if ([...computes.values()].some(other => other !== fs && other.saved?.computers?.includes(computer.id) && mount_path(other.saved.mount_point || default_mount_point(other.name)) === point)) throw new Error(`Another filesystem uses ${point}. Choose a different mount point first.`)
         fs.saved.computers = [...new Set([...(fs.saved.computers || []), computer.id])]; fs.saved.grouping = grouping; await persist(fs)
         if (point === "/" || point === "/tmp") device_folders.delete(computer.id)
         await sync_mounts(); draw()
@@ -217,15 +219,15 @@ export function init_computes_menu(desk: HTMLElement): () => void {
     }
     function filesystem_body(compute: Compute, body: HTMLElement): void {
         const saved = compute.saved!, mount = document.createElement("input"), connections = document.createElement("div")
-        mount.value = saved.mount_point || "/mnt"; mount.setAttribute("aria-label", "Mount point")
+        mount.value = saved.mount_point || default_mount_point(compute.name); mount.setAttribute("aria-label", "Mount point")
         const mount_field = outlined_field("Mount point", mount), home = option_button(text("mount_home"), "home")
         home.className = "desk_mount_home"; home.setAttribute("aria-label", text("mount_home")); home.querySelector("span:last-child")?.remove()
         const home_state = () => home.setAttribute("aria-pressed", String(mount.value === account_identity().home))
         home_state(); mount_field.querySelector(".desk_outlined_control")!.append(home); body.append(mount_field, connections)
         const apply_mount = async () => {
             const point = mount_path(mount.value)
-            if ([...computes.values()].some(other => other !== compute && other.saved?.computers?.some(id => saved.computers?.includes(id)) && (other.saved.mount_point || "/mnt") === point)) throw new Error("This mount point is already in use")
-            saved.mount_point = mount.value = point; home_state(); await persist(compute)
+            if ([...computes.values()].some(other => other !== compute && other.saved?.computers?.some(id => saved.computers?.includes(id)) && (other.saved.mount_point || default_mount_point(other.name)) === point)) throw new Error("This mount point is already in use")
+            saved.mount_point = mount.value = point; saved.mount_auto = false; home_state(); await persist(compute)
             if (point === "/" || point === "/tmp") for (const id of saved.computers || []) device_folders.delete(id)
             await sync_mounts()
         }
@@ -263,7 +265,14 @@ export function init_computes_menu(desk: HTMLElement): () => void {
     function compute_entry(compute: Compute, seen = new Set<string>()): HTMLElement {
         const item = settings_item(compute.name, compute.kind === "filesystem" ? "disk" : "compute", picked === compute.id || renaming === compute.id), head = item.article.querySelector<HTMLElement>("summary")!
         item.article.dataset.computeId = compute.id; head.toggleAttribute("data-selected", picked === compute.id); head.toggleAttribute("data-active", selected === compute.id)
-        rename_input(head, compute.id, compute.name, async name => { compute.name = name; await persist(compute) }); drop_target(head, compute)
+        rename_input(head, compute.id, compute.name, async name => {
+            if (compute.kind === "filesystem" && compute.saved?.mount_auto) {
+                const point = default_mount_point(name)
+                if ([...computes.values()].some(other => other !== compute && other.saved?.computers?.some(id => compute.saved!.computers?.includes(id)) && mount_path(other.saved.mount_point || default_mount_point(other.name)) === point)) throw new Error("This mount point is already in use")
+                compute.saved.mount_point = point
+            }
+            compute.name = name; await persist(compute); if (compute.kind === "filesystem") await sync_mounts()
+        }); drop_target(head, compute)
         head.addEventListener("click", event => { if ((event.target as Element).closest("input")) return; event.preventDefault(); picked = compute.id; draw(); if (compute.kind !== "filesystem" || compute.connection || compute.connect) void select_compute(compute.id).catch(report) }, { signal: drawing.signal })
         if (compute.kind === "filesystem" && compute.saved) filesystem_body(compute, item.body)
         else if (compute.kind === "filesystem") { const info = document.createElement("p"); info.textContent = "Connected filesystem"; item.body.append(info) }

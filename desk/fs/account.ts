@@ -27,9 +27,9 @@ export function account_directory(handle: dir_handle, allowed: () => Promise<boo
     const file = (entry: file_handle): file_handle => ({ kind: "file", name: entry.name,
         async getFile() { await check(); const value = await entry.getFile(); await check(); return value },
         ...(entry.move ? { async move(name: string) { await check(); await entry.move!(name) } } : {}),
-        ...(entry.createWritable ? { async createWritable() {
-            await check(); const writer = await entry.createWritable!()
-            return { async write(data: Blob | string) { await check(); await writer.write(data) }, async close() { await check(); await writer.close() } }
+        ...(entry.createWritable ? { async createWritable(options) {
+            await check(); const writer = await entry.createWritable!(options)
+            return { async write(data: Blob | string) { await check(); await writer.write(data) }, async close() { await check(); await writer.close() }, async abort() { await writer.abort?.() } }
         } } : {}),
     })
     return { kind: "directory", name: handle.name,

@@ -27,8 +27,8 @@ test("dragging elbows onto adjacent sides merges duplicate and reversed segments
 })
 
 test("preview flags, fill and custom borders survive bounded document loading", () => {
-    const value = read_document({ version: 1, positions: { folder: { x: 40, y: 80, preview: true } }, decorations: [{ id: "box", x: 0, y: 0, width: 160, height: 80, kind: "rectangle", text: "", color: "#123456", border: "#abcdef", fill: true }], root_groups: true })
-    assert.equal(value.positions.folder.preview, true); assert.equal(value.decorations[0].border, "#abcdef"); assert.equal(value.decorations[0].fill, true); assert.equal(value.root_groups, true)
+    const value = read_document({ version: 1, positions: { folder: { x: 40, y: 80, preview: true } }, decorations: [{ id: "box", x: 0, y: 0, width: 160, height: 80, kind: "rectangle", text: "", color: "#123456", border: "#abcdef", fill: true }] })
+    assert.equal(value.positions.folder.preview, true); assert.equal(value.decorations[0].border, "#abcdef"); assert.equal(value.decorations[0].fill, true)
 })
 
 test("drawn elbows preserve drag direction and orthogonal grid segments when resized", () => {
@@ -90,13 +90,12 @@ test("map documents retain snapped folder pans, theme text and endpoint styles",
     assert.equal(next_endpoint_style("none"), "arrow"); assert.equal(next_endpoint_style("arrow"), "diamond"); assert.equal(next_endpoint_style("diamond"), "none")
 })
 
-test("legacy default annotations and elbows adopt theme paint while custom colors survive", () => {
+test("annotations and elbows retain their explicit theme or custom paint", () => {
     const base = { x: 0, y: 0, width: 160, height: 80, text: "", color: "#56b7c7" }
     const value = read_document({ version: 1, decorations: [
         { ...base, id: "old-text", kind: "text" }, { ...base, id: "old-elbow", kind: "elbow" },
-        { ...base, id: "explicit-cyan", kind: "elbow", custom_color: true }, { ...base, id: "custom", kind: "text", color: "#aa2244" },
+        { ...base, id: "explicit-cyan", kind: "elbow" }, { ...base, id: "custom", kind: "text", color: "#aa2244" },
         { ...base, id: "theme-elbow", kind: "elbow", color: "primary" }, { ...base, id: "rectangle", kind: "rectangle" },
     ] })
-    assert.deepEqual(value.decorations.map(item => item.color), ["primary", "primary", "#56b7c7", "#aa2244", "primary", "#56b7c7"])
-    assert.equal(value.decorations[2].custom_color, true)
+    assert.deepEqual(value.decorations.map(item => item.color), ["#56b7c7", "#56b7c7", "#56b7c7", "#aa2244", "primary", "#56b7c7"])
 })

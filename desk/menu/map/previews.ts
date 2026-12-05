@@ -1,3 +1,4 @@
+import { paint_corners } from "./corners.ts"
 /** Safe, opt-in file previews and bounded embedded directory desktops; never execute file content. */
 import { directory_graph, root_layout, file_icon } from "./directory.ts"
 import { place_directory } from "./placement.ts"
@@ -6,12 +7,12 @@ import { place_nodes, type Map_Graph } from "./model.ts"
 import { elbow_drawing } from "./elbow.ts"
 import { cell, snap } from "./geometry.ts"
 import { decoration_color, type Map_Document } from "./document.ts"
-export type Directory_Preview = { graph: Map_Graph, document: Map_Document, storage: Map_Storage, needs_save: boolean }
+export type Directory_Preview = { graph: Map_Graph, document: Map_Document, storage: Map_Storage }
 export async function read_directory_preview(path: string, key: string): Promise<Directory_Preview> {
-    const result = await directory_graph(path), storage = await map_storage(key, result.directory), document = await storage.read()
-    if (path === "/") root_layout(document, result.graph)
-    const needs_save = place_directory(result.graph, document)
-    return { graph: result.graph, document, storage, needs_save }
+    const result = await directory_graph(path), storage = await map_storage(key, result.directory, undefined, path, result.readonly), document = await storage.read()
+    if (result.shared_root && !storage.exists) root_layout(document, result.graph)
+    place_directory(result.graph, document)
+    return { graph: result.graph, document, storage }
 }
 export function directory_preview(value: Directory_Preview, layout: string, offset = { x: 0, y: 0 }): HTMLElement {
     const host = document.createElement("div"), world = document.createElement("div")
@@ -19,7 +20,7 @@ export function directory_preview(value: Directory_Preview, layout: string, offs
     // Keep the directory in world units. Enlarging its node reveals more cells.
     const nodes = place_nodes(value.graph, layout).map(node => {
         const at = value.document.positions[node.id]
-        return { ...node, width: cell * 3, height: cell, ...at, x: snap(at?.x ?? node.x), y: snap(at?.y ?? node.y) }
+        return { ...node, width: cell * 4, height: cell, ...at, x: snap(at?.x ?? node.x), y: snap(at?.y ?? node.y) }
     })
     for (const item of value.document.decorations) {
         const box = document.createElement("div"); box.className = `desk_map_decoration desk_map_decoration_${item.kind}`
@@ -39,5 +40,6 @@ export function directory_preview(value: Directory_Preview, layout: string, offs
         icon.className = "desk_map_icon"; icon.ariaHidden = "true"; icon.textContent = file_icon(node); name.className = "desk_map_node_name"; name.textContent = node.name; tile.title = node.name; const head = document.createElement("div"); head.className = "desk_map_node_head"; head.append(icon, name); tile.append(head); world.append(tile)
         tile.addEventListener("keydown", event => { if (event.target === tile && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); event.stopPropagation(); tile.click() } })
     }
+    paint_corners(world)
     return host
 }

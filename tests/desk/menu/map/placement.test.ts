@@ -13,7 +13,7 @@ test("new files avoid full existing bounds and preserve positions across graph r
     const document = empty_document(); document.positions.saved = { x: 40, y: 40, width: 240, height: 160 }
     const graph = { nodes: [{ id: "new", name: "new" }, { id: "saved", name: "saved" }], edges: [] }
     assert.equal(place_directory(graph, document), true)
-    assert.deepEqual(document.positions.new, { x: 40, y: 200, width: 120, height: 40 })
+    assert.deepEqual(document.positions.new, { x: 40, y: 200, width: 160, height: 40 })
     graph.nodes.reverse(); assert.equal(place_directory(graph, document), false)
     assert.deepEqual(document.positions.saved, { x: 40, y: 40, width: 240, height: 160 })
 })
