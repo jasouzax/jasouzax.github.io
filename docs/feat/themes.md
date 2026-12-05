@@ -50,7 +50,7 @@ Media preferences share `content/theme/preferences.scss`, included after each sk
 
 SCSS receives the compiler's virtual module `jazu:api` (palette variables, `mode_light`, `mode_dark`, `mode_auto` mixins, and the generated expertise state data). A theme script exports `mount(root, options)` receiving the shared canvas and slots and returning `fade_in`, `fade_out`, `pause`, `resume`, `dispose`; it draws and animates but never creates DOM. Every theme's CSS shows a CSS-only approximation of its background; the script replaces it.
 
-Existing and planned themes (the system is designed for any number): **Default** (sci-fi, clean, vectorized, dithering, contour map, rotating globe, glass), **Memory** (weirdcore/dreamcore, nostalgic operating-system look, ransom-note text), **Fresh** (Frutiger Aero / Windows 7 glass, smooth vector artwork and system text), **Punk**, and later vaporwave, inkblot and art nouveau. Themes use original assets only.
+Existing and planned themes (the system is designed for any number): **Default** (sci-fi, clean, vectorized, dithering, contour map, rotating globe, glass), **Memory** (weirdcore/dreamcore, nostalgic operating-system look, ransom-note text), **Fresh** (Frutiger Aero / Windows 7 glass, layered aqua landscape artwork and system text), **Punk**, and later vaporwave, inkblot and art nouveau. Themes use original assets only.
 
 ### 2.4.2 Slots and shared canvas
 

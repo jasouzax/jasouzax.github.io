@@ -97,7 +97,7 @@ The repository uses **`content/theme/` (singular)**. Suggested descriptive names
 |---|---|
 | `default` | Sci-fi, clean, vectorised, dithering, contour map, globe, glass. SCSS in `content/theme/default/`; background `contour.js` |
 | `memory` | Weirdcore/dreamcore, nostalgic OS look, ransom-note text. Supplies its own skin without importing Default |
-| `fresh` | Frutiger Aero / Windows 7 inspired glass, smooth vector icons, system typography and an original SVG landscape. No pixel assets or background script |
+| `fresh` | Frutiger Aero / Windows 7 inspired glass, smooth vector icons, system typography and layered aqua landscape assets. Lightweight scroll and bubble animation |
 | *(planned)* | Punk; later vaporwave, inkblot, art nouveau |
 
 Role-label behaviour shared between themes lives in `content/theme/roles.scss`; slide skill colouring in `slide_skills.scss`.
@@ -114,8 +114,16 @@ The fixed shared canvas/empty-slot renderer is still absent. The current backgro
 
 ### Fresh: smooth Aero glass
 
-`content/theme/fresh/fresh.xml` supplies vector-only icon outlines from the project's Default icon vocabulary. Body text uses Segoe UI with system fallbacks; the icon font contains no bitmap lettering or Memory resources. `fresh-bg.svg` is original repository-authored artwork: a sky, water, green landscape, glass globe, bubbles and prism reflections. Edit the SVG directly to reproduce or change it; there is no downloaded or generated raster source.
+`content/theme/fresh/fresh.xml` supplies vector-only icon outlines from the project's Default icon vocabulary. Functional body text uses Segoe UI with system fallbacks; the hero uses `FreshDisplay`, generated from the project's existing Latin letterforms, for geometric headings, with system monospace text for supporting copy and labels; the icon font contains no bitmap lettering or Memory resources. The owner-supplied transparent PNGs in `fresh/assets/` form a layered landscape: sky gradients, water, a distant city, clouds, a globe, bubbles and light ribbons. The ten existing background slots carry independent scenery layers; the theme compiler rewrites each URL to a content-hashed asset. `fresh-bg.svg` is retained as the earlier vector artwork.
 
-`fresh.scss` paints the fixed DOM with light/dark glass panels, glossy controls, a bottom taskbar, a smooth workspace orb and solid reading panes. The shared preference mixin handles reduced motion/transparency, contrast and Windows High Contrast. On phones tabs scroll within their own space beside the tray. Keep header blur on its pseudo-element: a backdrop-filter on the header itself would make fixed taskbar descendants anchor to the header.
+`fresh.scss` paints the fixed DOM with light/dark aqua glass panels, beveled blue controls, floating portfolio navigation, a bottom workspace taskbar, a smooth workspace orb and solid reading panes. The homepage puts white display text directly over the landscape, with a separate glass contact card; the timeline and projects sit in separate translucent frames. Folder and terminal views let the landscape show through. The shared preference mixin handles reduced motion/transparency, contrast and Windows High Contrast. On phones tabs scroll within their own space beside the tray. Keep header blur on its pseudo-element: a backdrop-filter on the header itself would make fixed taskbar descendants anchor to the header.
 
-Verification: `tests/fresh_theme.spec.ts` checks phone/desktop geometry, document contrast, vector artwork loading, live theme changes, local file editing and forced colors. `tests/media_preferences.spec.ts` includes Fresh in the live preference/restoration matrix.
+Verification: `tests/fresh_theme.spec.ts` checks phone/desktop geometry, document contrast, layered PNG artwork loading, live theme changes, local file editing and forced colors. `tests/media_preferences.spec.ts` includes Fresh in the live preference/restoration matrix.
+
+Fresh scenery uses a shared `--fresh-water` horizon for the clouds, city, reflection and ocean. The city crops its transparent source padding (visible bounds y=111–585), the reflection flips the same crop and fades into the water, and clouds retain their native 1448:1086 ratio. `fresh.js` mounts on the existing background layer, moves the skyline and reflection together on scroll, raises the globe, and loops three drifting bubbles outside viewport bounds. Independent CSS opacity cycles add shine. The renderer cleans up on theme changes, pauses while hidden, and respects live reduced-motion and forced-color settings.
+
+Fresh uses a smaller repeating `wave_0` ribbon, moving left at 0.36 pixels per scrolled pixel (the skyline uses 0.24). `wave_1` shares the globe's responsive size, center and vertical scroll offset. Clouds and skyline receive distance blur; the ocean blends a masked blurred copy at the horizon into sharp near water. Foreground globe, ribbons and bubbles stay sharp, with only the smallest, farthest bubble slightly softened.
+
+The Fresh homepage composition places a smaller skyline behind a brighter, calm water surface, with a larger cropped foreground globe. Hero text sits higher, contact rows use etched dividers, and the desktop navigation reads as one continuous glass bar. Existing scroll motion, tileable ribbon and reduced-motion behavior remain in place.
+
+Fresh uses normal page scrolling rather than mandatory section snapping. Desktop timeline height subtracts the active header and taskbar; the hero compacts its spacing below 800px viewport height so laptop and zoomed layouts keep their controls visible. Portrait sections can grow naturally. The horizontal project slider retains its own snapping.

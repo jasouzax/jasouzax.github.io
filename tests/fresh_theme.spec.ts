@@ -1,7 +1,7 @@
 import { test, expect } from "./desk_fixture.ts"
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } })
 
-for (const mode of ["light", "dark"] as const) test(`Fresh keeps Aero chrome, readable documents and smooth artwork in ${mode} mode`, async ({ page }) => {
+for (const mode of ["light", "dark"] as const) test(`Fresh keeps Aero chrome, readable documents and layered artwork in ${mode} mode`, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("jazu_theme", "fresh"))
     await page.emulateMedia({ colorScheme: mode, reducedMotion: "reduce" })
     for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
@@ -26,11 +26,26 @@ for (const mode of ["light", "dark"] as const) test(`Fresh keeps Aero chrome, re
     const css = await (await page.request.get(await page.locator('link[data-theme-css="fresh"]').getAttribute("href") as string)).text()
     expect(css).not.toContain("winxp")
     expect(css).not.toContain("pixelated")
-    expect(css).toContain("fresh-bg")
-    const image = await page.locator("body").evaluate(node => getComputedStyle(node, "::before").backgroundImage)
-    const resource = await page.request.get(/url\("?([^"\)]+)/.exec(image)![1])
-    expect(resource.ok()).toBe(true); expect(resource.headers()["content-type"]).toContain("image/svg+xml")
+    expect(css).toContain("globe"); expect(css).toContain("ocean")
+    const images = await page.locator("#theme_background .background_entity").evaluateAll(nodes => nodes.map(node => getComputedStyle(node, "::before").backgroundImage).join(","))
+    const urls = [...images.matchAll(/url\("?([^"\)]+)/g)].map(match => match[1])
+    expect(urls.length).toBeGreaterThanOrEqual(8)
+    for (const url of new Set(urls)) {
+        const resource = await page.request.get(url)
+        expect(resource.ok(), url).toBe(true); expect(resource.headers()["content-type"]).toContain("image/png")
+    }
+    expect(await page.locator("#home .landing_name").evaluate(node => getComputedStyle(node).fontFamily)).toContain("FreshDisplay")
+    const actionRows = await page.locator("#home .landing_btn").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().top))
+    expect(Math.max(...actionRows) - Math.min(...actionRows)).toBeLessThan(1)
+    await expect(page.locator(".landing_btn").first()).toHaveCSS("border-radius", "30px")
+    expect(await page.locator("#head_tabs").evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThan(80)
     await page.screenshot({ path: `.cache/fresh-home-${mode}.png` })
+    await page.locator("#expertise").scrollIntoViewIfNeeded()
+    await expect(page.locator(".expertise_search")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await page.screenshot({ path: `.cache/fresh-timeline-${mode}.png` })
+    await page.setViewportSize({ width: 390, height: 844 }); await page.goto("/")
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    await page.screenshot({ path: `.cache/fresh-home-${mode}-390.png` })
 })
 
 test("Fresh switches through the real theme menu and still accepts local files", async ({ page }) => {
@@ -42,6 +57,7 @@ test("Fresh switches through the real theme menu and still accepts local files",
         await expect(page.locator("#main-content")).not.toHaveAttribute("inert", "")
     }
     await choose("fresh"); await choose("memory"); await choose("fresh")
+    await page.screenshot({ path: ".cache/fresh-desk.png" })
     await page.locator("#head_theme > summary").click()
     const input = page.locator(".desk_wbox_body_empty_input").first()
     await expect(input).toHaveCSS("opacity", "0")
@@ -57,4 +73,87 @@ test("Fresh supports Windows High Contrast without a bitmap backdrop", async ({ 
     await expect(button).toBeVisible(); await button.focus()
     await expect(button).toHaveCSS("outline-style", "solid")
     expect(await page.locator("body").evaluate(node => getComputedStyle(node, "::before").backgroundImage)).toBe("none")
+})
+
+
+test("Fresh shares one shoreline and animates scenery with scrolling", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("jazu_theme", "fresh"))
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" })
+    await page.goto("/")
+    const layer = page.locator("#theme_background .background")
+    const city = page.locator(".background_entity_02"), reflection = page.locator(".background_entity_03")
+    const bubble = page.locator(".background_entity_07")
+    for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(viewport)
+        const edges = await page.evaluate(() => {
+            const rect = (index: string) => document.querySelector(`.background_entity_${index}`)!.getBoundingClientRect()
+            return { city: rect("02").bottom, reflection: rect("03").top, ocean: rect("01").top, cloud: rect("00").bottom, cloudRatio: rect("00").width / rect("00").height, globeTop: rect("04").top, globeBottom: rect("04").bottom, globeX: rect("04").left + rect("04").width / 2, globeY: rect("04").top + rect("04").height / 2, ringX: rect("06").left + rect("06").width / 2, ringY: rect("06").top + rect("06").height / 2 }
+        })
+        expect(Math.abs(edges.city - edges.ocean)).toBeLessThan(1)
+        expect(Math.abs(edges.reflection - edges.ocean)).toBeLessThan(1)
+        expect(Math.abs(edges.cloud - edges.ocean)).toBeLessThan(1)
+        expect(edges.cloudRatio).toBeCloseTo(1448 / 1086, 2)
+        expect(edges.globeTop).toBeGreaterThan(0)
+        expect(edges.globeBottom).toBeGreaterThan(viewport.height)
+        expect(Math.abs(edges.globeX - edges.ringX)).toBeLessThan(1)
+        expect(Math.abs(edges.globeY - edges.ringY)).toBeLessThan(1)
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await expect(city).toHaveCSS("filter", "blur(1.3px)")
+    await expect(page.locator(".background_entity_00")).toHaveCSS("filter", "blur(1.8px)")
+    await expect(page.locator(".background_entity_08")).toHaveCSS("filter", "blur(0.8px)")
+    for (const index of ["04", "05", "06", "07", "09"]) await expect(page.locator(`.background_entity_${index}`)).toHaveCSS("filter", "none")
+    const oceanDepth = await page.locator(".background_entity_01").evaluate(node => ({ near: getComputedStyle(node, "::before").filter, far: getComputedStyle(node, "::after").filter, fade: getComputedStyle(node, "::after").maskImage }))
+    expect(oceanDepth.near).toBe("none"); expect(oceanDepth.far).toBe("blur(4px)"); expect(oceanDepth.fade).toContain("linear-gradient")
+    expect(await page.locator(".background_entity_05").evaluate(node => getComputedStyle(node, "::before").backgroundRepeat)).toBe("repeat-x")
+    const start = await bubble.evaluate(node => getComputedStyle(node).translate)
+    await expect.poll(() => bubble.evaluate(node => getComputedStyle(node).translate)).not.toBe(start)
+    await page.screenshot({ path: ".cache/fresh-living-home.png" })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: "instant" }))
+    await expect.poll(() => layer.evaluate(node => parseFloat(node.style.getPropertyValue("--fresh-city-shift")))).toBeLessThan(-50)
+    const shifts = await page.evaluate(() => ["02", "03", "04"].map(index => getComputedStyle(document.querySelector(`.background_entity_${index}`)!).translate))
+    expect(shifts[0]).toBe(shifts[1])
+    expect(parseFloat(shifts[2].split(" ")[1])).toBeLessThan(0)
+    await expect(page.locator(".background_entity_06")).toHaveCSS("translate", shifts[2])
+    const speed = await layer.evaluate(node => ({ city: parseFloat(node.style.getPropertyValue("--fresh-city-shift")), wave: parseFloat(node.style.getPropertyValue("--fresh-wave-shift")) }))
+    expect(speed.wave / speed.city).toBeCloseTo(1.5)
+    await expect(reflection).toHaveCSS("opacity", "0.27")
+    await page.screenshot({ path: ".cache/fresh-living-scrolled.png" })
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await expect.poll(() => layer.evaluate(node => node.style.getPropertyValue("--fresh-city-shift"))).toBe("0px")
+    expect(await layer.evaluate(node => node.style.getPropertyValue("--fresh-wave-shift"))).toBe("0px")
+    const frozen = await bubble.evaluate(node => getComputedStyle(node).translate)
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }))
+    await expect(bubble).toHaveCSS("translate", frozen)
+    expect(await city.evaluate(node => parseFloat(getComputedStyle(node, "::before").animationDuration))).toBeLessThanOrEqual(.000001)
+})
+
+
+test("Fresh fits short desktop viewports and allows scrolling between section starts", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("jazu_theme", "fresh"))
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" })
+    for (const viewport of [{ width: 1918, height: 883 }, { width: 1536, height: 706 }, { width: 1366, height: 768 }, { width: 1280, height: 720 }, { width: 1024, height: 600 }]) {
+        await page.setViewportSize(viewport); await page.goto("/")
+        const geometry = await page.evaluate(() => {
+            const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+            return { home: rect("#home").height, timeline: rect("#expertise").height, actions: rect("#home .landing_actions").bottom, header: rect("#head").height }
+        })
+        expect(geometry.home).toBeLessThanOrEqual(viewport.height - geometry.header + 1)
+        expect(geometry.timeline).toBeLessThanOrEqual(viewport.height - geometry.header + 1)
+        expect(geometry.actions).toBeLessThan(viewport.height - 24)
+        await expect(page.locator("html")).toHaveCSS("scroll-snap-type", "none")
+        await page.evaluate(() => window.scrollTo({ top: 260, behavior: "instant" }))
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(260)
+        await page.mouse.move(10, 400); await page.mouse.wheel(0, 180)
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(350)
+        expect(await page.evaluate(() => window.scrollY)).toBeLessThan(550)
+        await page.locator('#head_tabs a[href="#expertise"]').click()
+        const timeline = await page.locator("#expertise").boundingBox()
+        expect(timeline!.y).toBeGreaterThanOrEqual(geometry.header - 1)
+        expect(timeline!.y + timeline!.height).toBeLessThanOrEqual(viewport.height + 1)
+    }
+    await page.setViewportSize({ width: 390, height: 667 }); await page.goto("/")
+    await expect(page.locator("html")).toHaveCSS("scroll-snap-type", "none")
+    await page.locator("#home .landing_btn").last().scrollIntoViewIfNeeded()
+    await expect(page.locator("#home .landing_btn").last()).toBeInViewport()
 })
