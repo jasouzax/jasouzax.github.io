@@ -250,6 +250,55 @@ test("Sessions keyboard selection targets the exact API version on the selected 
     expect(calls[1]).toEqual({ node: "office", path: "/api/_/apis/stop", body: { id: "counter", version: 2 } })
 })
 
+test("AutoJS windows manage only their saved source on the pinned node", async ({ page }) => {
+    const calls: { node: string | null, action: string, body: any }[] = []
+    let releases = [
+        { id: "run", version: 1, source: "/run.auto.js", current: "a".repeat(64), previous: "b".repeat(64), online: true },
+        { id: "unrelated", version: 1, source: "/other.auto.js", current: "c".repeat(64), online: true },
+    ]
+    await page.route("**/api/_/session*", route => route.fulfill({ json: { user: { role: "owner", email: "owner@example.com" }, csrf: "window-csrf" } }))
+    await page.route("**/api/_/apis**", route => {
+        const request = route.request(), url = new URL(request.url())
+        if (request.method() === "GET") return route.fulfill({ json: { data: releases } })
+        expect(request.headers()["x-jazu-csrf"]).toBe("window-csrf")
+        calls.push({ node: url.searchParams.get("node"), action: url.pathname.split("/").at(-1)!, body: request.postDataJSON() })
+        if (url.pathname.endsWith("/stop")) releases = releases.filter(release => release.id !== "run")
+        return route.fulfill({ json: { data: {} } })
+    })
+    await owner(page, false, true)
+    const panel = await sessions(page)
+    await page.getByRole("combobox", { name: "Server", exact: true }).selectOption("office")
+    await panel.locator('[data-session-uri="file:///run.auto.js"]').click()
+    const window = page.locator(".desk_wbox").last(), disclosure = window.locator(".server_script_apis")
+    await disclosure.locator(":scope > summary").click()
+    const apis = disclosure.locator(".server_api_sessions"), source = apis.locator('input[name="source"]')
+    await expect(source).toHaveValue("/run.auto.js"); await expect(source).toHaveAttribute("readonly", "")
+    await expect(apis.locator('[data-api-key="run/v1"]')).toBeVisible()
+    await expect(apis.locator('[data-api-key="unrelated/v1"]')).toHaveCount(0)
+    for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(viewport)
+        const bounds = await disclosure.evaluate(node => {
+            const box = node.getBoundingClientRect(), root = node.closest(".server_script")!.getBoundingClientRect()
+            return { height: box.height, bottom: box.bottom, available: root.height, end: root.bottom }
+        })
+        expect(bounds.height).toBeLessThanOrEqual(bounds.available / 2 + 2)
+        expect(bounds.bottom).toBeLessThanOrEqual(bounds.end + 2)
+        await window.screenshot({ path: `.cache/autojs-api-${viewport.width}.png` })
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await apis.getByRole("button", { name: "Deploy API", exact: true }).click()
+    await expect.poll(() => calls.length).toBe(1)
+    expect(calls[0]).toEqual({ node: "office", action: "deploy", body: { source: "/run.auto.js" } })
+    await expect(apis).toHaveAttribute("aria-busy", "false")
+    await apis.locator('[data-api-action="rollback"]').click()
+    await expect.poll(() => calls.length).toBe(2)
+    expect(calls[1].body).toEqual({ id: "run", version: 1 })
+    await expect(apis).toHaveAttribute("aria-busy", "false")
+    await apis.locator('[data-api-action="stop"]').click()
+    await expect(apis.locator(".server_api_release")).toHaveCount(0)
+    expect(calls[2].body).toEqual({ id: "run", version: 1 })
+})
+
 test("Sessions groups scripts and opens sites, scripts and orphan windows in view mode", async ({ page }) => {
     const api = await owner(page), panel = await sessions(page)
     await expect(panel.locator(".server_session_script")).toHaveCount(1)

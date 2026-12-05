@@ -6405,6 +6405,14 @@ body::after {
     background: var(--panel-2);
 }
 
+.server_script_apis {
+    flex: 0 0 auto;
+    max-height: 50%;
+    overflow: auto;
+    border-block-start: 1px solid var(--edge);
+    > summary { padding: .4em .75em; cursor: pointer; }
+}
+
 .server_script_count,
 .server_script_state { color: var(--text-dim); }
 

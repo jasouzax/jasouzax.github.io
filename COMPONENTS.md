@@ -345,8 +345,7 @@ The codebase has these directories (each is a component; the generated ones `{co
         - [?] **Page** `{codebase}/desk/window/page` - HTML.
         - [/] **AutoSite** `{codebase}/desk/window/autosite` - The remote automation browser (`application/auto-site`); frames decoded after the window closed or went offline never repaint.
             > Missing: owner/real-device (Pi/phone) acceptance and custom API integration.
-        - [/] **AutoJS** `{codebase}/desk/window/autojs` - Automation scripts (`application/auto-javascript`).
-            > Missing: isolated script-per-process custom API deployment and its desk controls beyond Sessions.
+        - [?] **AutoJS** `{codebase}/desk/window/autojs` - Automation scripts (`application/auto-javascript`).
         - [?] **Messages** `{codebase}/desk/window/messages` - The Work message window.
     - [/] **Window actions** `{codebase}/desk/action` - The window head's list of actions.
         - [?] **Icon** - The window icon (PUA or image URL); clicking toggles the pin (low opacity unpinned, full pinned).

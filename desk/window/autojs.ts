@@ -1,4 +1,4 @@
-import { session_description } from "./sessions_model.ts"
+import { session_description } from "../server/sessions_model.ts"
 /*
  * The "view" of an application/auto-javascript file: the script's log, and Start / Stop under it (Browsite's script view, as a desk window body).
  *
@@ -12,11 +12,12 @@ import { session_description } from "./sessions_model.ts"
  */
 import type { desk_window } from "../index.ts"
 import { new_window, text } from "../index.ts"
-import { open_source } from "../window/index.ts"
+import { open_source } from "./index.ts"
 import { local_file_path } from "../fs/paths.ts"
-import { owner_link, owner_windows } from "./owner.ts"
-import { window_uri } from "./windows.ts"
-import { Log_Store, count_label, log_stamp, max_log_entries } from "./script_model.ts"
+import { owner_link, owner_windows } from "../server/owner.ts"
+import { window_uri } from "../server/windows.ts"
+import { Log_Store, count_label, log_stamp, max_log_entries } from "../server/script_model.ts"
+import { mount_api_sessions } from "../server/apis.ts"
 import type { Log_Entry } from "../../shared/protocol/wire.ts"
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, class_name: string, content = ""): HTMLElementTagNameMap[K] {
@@ -65,6 +66,15 @@ export function auto_script_body(item: desk_window, signal: AbortSignal, fallbac
     add_window.title = add_window.ariaLabel = text("server_script_new_window")
     add_window.addEventListener("click", () => { link.send({ t: "window_create", script: path }) })
     root.append(head, list, strip, foot)
+    const apis = document.createElement("details"), api_title = document.createElement("summary"), api_body = document.createElement("div")
+    apis.className = "server_script_apis"; api_title.textContent = text("server_api_title")
+    apis.append(api_title, api_body); root.append(apis)
+    const node = link.node
+    let dispose_apis: (() => void) | undefined
+    apis.addEventListener("toggle", () => {
+        if (apis.open && !signal.aborted && !dispose_apis) dispose_apis = mount_api_sessions(api_body, api_body, () => node, path)
+    })
+    signal.addEventListener("abort", () => dispose_apis?.(), { once: true })
 
     const row = (entry: Log_Entry): HTMLElement => {
         const line = make("div", `server_script_log server_script_log_${entry.level}`)

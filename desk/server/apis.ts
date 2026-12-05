@@ -3,7 +3,7 @@ import { option_button, option_group } from "../menu/options.ts"
 import { get_auth } from "../work/sign.ts"
 import { text } from "../index.ts"
 type Release = { id: string, version: number, source: string, current: string, previous?: string, online: boolean, transports?: string[], origin?: string }
-export function mount_api_sessions(root: HTMLElement, controls: HTMLElement = root, node: () => string = () => ""): () => void {
+export function mount_api_sessions(root: HTMLElement, controls: HTMLElement = root, node: () => string = () => "", source_path = ""): () => void {
     const abort = new AbortController()
     let disposed = false, busy = false, revision = 0
     let releases: Release[] = [], selected = ""
@@ -14,6 +14,7 @@ export function mount_api_sessions(root: HTMLElement, controls: HTMLElement = ro
     form.className = "server_api_form"
     source.type = "text"; source.required = true; source.maxLength = 2048; source.name = "source"; source.placeholder = "/home/user/counter.auto.js"
     source.autocomplete = "off"; source.spellcheck = false
+    if (source_path) { source.value = source_path; source.readOnly = true }
     source.setAttribute("aria-label", text("server_api_source"))
     const deploy = option_button(text("server_api_deploy"), "upload"); deploy.type = "submit"
     const refresh = option_button(text("server_api_refresh"), "refresh")
@@ -47,7 +48,7 @@ export function mount_api_sessions(root: HTMLElement, controls: HTMLElement = ro
         return result.data
     }
     const draw = (next: Release[]) => {
-        releases = next
+        releases = source_path ? next.filter(release => release.source === source_path) : next
         if (!releases.some(item => `${item.id}/v${item.version}` === selected)) selected = releases[0] ? `${releases[0].id}/v${releases[0].version}` : ""
         const nodes = releases.map(release => {
             const article = document.createElement("article"); article.className = "desk_side_item server_api_release"; article.dataset.apiKey = `${release.id}/v${release.version}`
