@@ -27,6 +27,8 @@ Plugins may share one file, occupy separate files or live anywhere under `conten
 
 Script and WASM files must stay inside `content/`; relative paths resolve from the declaring XML.
 
+The build records each bundled script's full SHA-256 digest as generated `script_sha256` metadata, including case-specific scripts, and uses that digest in its immutable asset URL. Authors do not write that field in XML. The browser verifies the module using Subresource Integrity before importing it; changed bytes, missing digests and URLs outside that same-origin asset path fail closed. Verification and import share the browser's module map, so there is no second unverified fetch. Script plugins require a browser supporting `modulepreload`; declarative hosts remain available without it.
+
 ## `<case>`
 
 Ordered children that declare when the plugin applies. **A case needs a `host` or a `script`** (its own or the plugin's).
