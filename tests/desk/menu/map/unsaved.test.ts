@@ -13,3 +13,8 @@ test("an earlier save cannot delete the recovery copy of a newer queued edit",()
 test("blocked or full browser storage retains an in-memory downloadable copy",()=>{
     const store=storage();store.setItem=()=>{throw new Error("Quota")};const a=unsaved_maps("blocked@test",store);a.put({id:"one",label:"map",json:"recover me"});assert.equal(a.read()[0].json,"recover me");a.remove("one");assert.equal(a.read().length,0)
 })
+
+test("an earlier matching snapshot cannot clear a newer revision after edit undo and redo",()=>{
+    const a=unsaved_maps("redo@test",storage());a.put({id:"same",label:"map",json:"original",revision:"first"});a.put({id:"same",label:"map",json:"different",revision:"second"});a.put({id:"same",label:"map",json:"original",revision:"third"})
+    a.remove("same","original","first");assert.equal(a.read()[0].revision,"third");a.remove("same","original","third");assert.equal(a.read().length,0)
+})

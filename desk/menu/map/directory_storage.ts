@@ -1,4 +1,4 @@
-/** Read-only browsing, optimistic conflict checks and immutable backups for explicit edits. */
+/** Read-only browsing, guarded direct writes for explicit edits. */
 import type { dir_handle, file_handle } from "../../fs/opfs.ts"
 import { empty_document, type Map_Document } from "./document.ts"
 import { directory_document, checked_document } from "./directory_document.ts"
@@ -15,12 +15,6 @@ export function directory_storage(directory: dir_handle, path?: string, name = "
             return await file.text()
         } catch (error) { if (missing(error)) return null; throw error }
     }
-    async function put(handle: file_handle, value: string): Promise<void> {
-        if (!handle.createWritable) throw new Error("Map storage is read only")
-        const writer = await handle.createWritable({ mode: "exclusive" })
-        try { await writer.write(value); await writer.close() }
-        catch (error) { await writer.abort?.().catch(() => {}); throw error }
-    }
     return {
         get exists() { return ready && baseline !== null },
         async read(): Promise<Map_Document> {
@@ -36,13 +30,7 @@ export function directory_storage(directory: dir_handle, path?: string, name = "
             if (new TextEncoder().encode(serialized).byteLength > 20e6) throw new Error("Map storage is full")
             const save = async () => {
                 if (await read_raw() !== baseline) throw new Error("The map changed elsewhere. Reopen it before editing; the existing file has been preserved")
-                if (baseline !== null && !created_empty) {
-                    if (serialized === encode(decode(JSON.parse(baseline)))) return
-                    const backups = await directory.getDirectoryHandle(name === ".jazu-desktop.json" ? ".jazu-desktop.backups" : `.${name}.backups`, { create: true })
-                    await put(await backups.getFileHandle(`${Date.now()}-${crypto.randomUUID()}.json`, { create: true }), baseline)
-                }
-                // Recheck after backup I/O too. Never replace an intervening external edit.
-                if (await read_raw() !== baseline) throw new Error("The map changed elsewhere; the existing file has been preserved")
+                if (baseline !== null && !created_empty && serialized === encode(decode(JSON.parse(baseline)))) return
                 const handle = await directory.getFileHandle(name, { create: true })
                 if (!handle.createWritable) throw new Error("Map storage is read only")
                 let writer: Awaited<ReturnType<NonNullable<file_handle["createWritable"]>>> | undefined

@@ -762,9 +762,10 @@ test("queued reverse edits and stalled saves keep the latest recovery snapshot",
     await expect(page.getByRole("button",{name:"Download unsaved maps",exact:true})).toBeVisible()
     await expect.poll(()=>page.evaluate(()=>typeof(window as any).releaseMapWrite)).toBe("function")
     await a.focus();await page.keyboard.press("Shift+ArrowLeft");await expect(a).toHaveCSS("left","80px")
-    expect(await page.evaluate(()=>JSON.parse(Object.entries(localStorage).find(([key])=>key.startsWith("jazu:map:unsaved:"))![1]).json).then(JSON.parse).then(value=>value.positions.a.x)).toBe(80)
+    await a.focus();await page.keyboard.press("Shift+ArrowRight");await expect(a).toHaveCSS("left","120px")
+    expect(await page.evaluate(()=>JSON.parse(Object.entries(localStorage).find(([key])=>key.startsWith("jazu:map:unsaved:"))![1]).json).then(JSON.parse).then(value=>value.positions.a.x)).toBe(120)
     await page.evaluate(()=>{(window as any).releaseMapWrite()})
-    await expect.poll(()=>page.evaluate(async()=>JSON.parse(await(await(await(await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text()).positions.a.x)).toBe(80)
+    await expect.poll(()=>page.evaluate(async()=>JSON.parse(await(await(await(await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text()).positions.a.x)).toBe(120)
     await expect(page.getByRole("button",{name:"Download unsaved maps",exact:true})).toBeHidden()
 })
 
@@ -775,4 +776,49 @@ test("unreadable layout files disable editing instead of allowing unsavable chan
     await expect(page.locator(".desk_map_view")).toHaveAttribute("data-map-readonly","");await expect(page.locator('[data-map-action="rectangle"]')).toBeHidden();await expect(page.locator(".desk_map_status")).not.toHaveText("")
     const a=page.locator('[data-map-id="a"]');await expect(a).toBeVisible();const left=await a.evaluate(element=>element.style.left);await a.focus();await page.keyboard.press("Shift+ArrowRight");await expect(a).toHaveCSS("left",left)
     expect(await page.evaluate(async()=>(await(await(await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text())).toBe("broken layout")
+})
+
+test("Shared Computer root accepts saved metadata and preserves its file while opening",async({page})=>{
+    await page.goto("/desk")
+    const original=await page.evaluate(async()=>{
+        const key=`${location.pathname}:file:///:${document.querySelector<HTMLElement>("#desk")!.dataset.compute||"vfs"}:/`,bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(":"+key)),name=[...new Uint8Array(bytes)].map(n=>n.toString(16).padStart(2,"0")).join("")+".json"
+        const root=await navigator.storage.getDirectory(),maps=await(await root.getDirectoryHandle(".jazu",{create:true})).getDirectoryHandle("maps",{create:true})
+        const value={version:1,positions:{"file:/home":{x:240,y:120,width:320,height:200,preview:true}},routes:{},decorations:[],root_groups:true,root_layout_version:3,metadata:{label:"My custom root"}}
+        const handle=await maps.getFileHandle(name,{create:true}),writer=await handle.createWritable();await writer.write(JSON.stringify(value,null,2));await writer.close();const file=await handle.getFile();return{name,text:await file.text(),modified:file.lastModified}
+    })
+    await select_menu(page,"file:///");await map_on(page);await page.locator(".desk_map_breadcrumbs").getByRole("button",{name:"/",exact:true}).click()
+    const home=page.locator('[data-map-id="file:/home"]');await expect(home).toHaveCSS("left","240px");await expect(home).toHaveCSS("top","120px");await expect(page.locator(".desk_map_group_title")).toHaveCount(0);await expect(page.locator(".desk_map_view")).not.toHaveAttribute("data-map-readonly","")
+    const read=()=>page.evaluate(async(name)=>{const root=await navigator.storage.getDirectory(),maps=await(await root.getDirectoryHandle(".jazu")).getDirectoryHandle("maps"),file=await(await maps.getFileHandle(name)).getFile();return{text:await file.text(),modified:file.lastModified}},original.name)
+    expect(await read()).toEqual({text:original.text,modified:original.modified})
+    await home.focus();await page.keyboard.press("Shift+ArrowRight");await expect.poll(async()=>JSON.parse((await read()).text).positions["file:./home"]?.x).toBe(280)
+    const saved=JSON.parse((await read()).text);expect(saved.root_groups).toBe(true);expect(saved.root_layout_version).toBe(3);expect(saved.metadata).toEqual({label:"My custom root"})
+    await page.reload();await select_menu(page,"file:///");await map_on(page);await page.locator(".desk_map_breadcrumbs").getByRole("button",{name:"/",exact:true}).click();await expect(home).toHaveCSS("left","280px")
+})
+
+test("elbow tools draw straight lines in all directions and keep them straight after reload",async({page})=>{
+    await page.goto("/desk/network");await expect(page.locator(".desk_map_node").first()).toBeVisible()
+    const base=await page.locator(".desk_map_canvas").evaluate(element=>{const surface=element.parentElement!.getBoundingClientRect(),m=new DOMMatrix(getComputedStyle(element).transform);return{x:Math.round((surface.width*.55-m.e)/m.a/20)*20,y:Math.round((surface.height*.2-m.f)/m.d/20)*20}})
+    const tool=page.getByRole("button",{name:"Draw elbow connector",exact:true});await tool.click()
+    const cases=[{x:base.x,y:base.y,dx:180,dy:0},{x:base.x+200,y:base.y+60,dx:-180,dy:0},{x:base.x,y:base.y+120,dx:0,dy:180},{x:base.x+200,y:base.y+300,dx:0,dy:-180}]
+    const records:{id:string,path:string}[]=[]
+    for(const [index,item] of cases.entries()){
+        const start=await world_screen(page,item),end=await world_screen(page,{x:item.x+item.dx,y:item.y+item.dy})
+        await page.mouse.move(start.x,start.y);await page.mouse.down();await page.mouse.move(end.x,end.y,{steps:4})
+        const values=await page.locator(".desk_map_draft .desk_map_elbow_line").getAttribute("d");expect(values!.match(/[ML]/g)).toHaveLength(2)
+        await page.mouse.up();const arrow=page.locator(".desk_map_decoration_elbow:not(.desk_map_draft)").nth(index),line=arrow.locator(".desk_map_elbow_line")
+        const points=await line.evaluate(element=>element.getAttribute("d")!.match(/-?\d+/g)!.map(Number));expect(points).toHaveLength(4)
+        expect(points[2]-points[0]).toBe(item.dx);expect(points[3]-points[1]).toBe(item.dy)
+        await expect(arrow).toHaveCSS(item.dy===0?"height":"width","20px")
+        records.push({id:(await arrow.getAttribute("data-map-decoration"))!,path:(await line.getAttribute("d"))!})
+    }
+    await page.keyboard.press("Escape")
+    const first=page.locator(`[data-map-decoration="${records[0].id}"]`)
+    await first.locator('[data-map-elbow-endpoint="end"]').focus();await page.keyboard.press("ArrowDown")
+    await expect(first.locator(".desk_map_elbow_line")).not.toHaveAttribute("d",records[0].path)
+    await first.locator('[data-map-elbow-endpoint="end"]').focus();await page.keyboard.press("ArrowUp")
+    await expect(first.locator(".desk_map_elbow_line")).toHaveAttribute("d",records[0].path)
+    await expect.poll(()=>page.evaluate(()=>Object.keys(localStorage).some(key=>key.startsWith("jazu:map:unsaved:")))).toBe(false)
+    expect(await page.evaluate(async()=>{const root=await navigator.storage.getDirectory(),maps=await(await root.getDirectoryHandle(".jazu")).getDirectoryHandle("maps");const names:string[]=[];for await(const item of maps.values())names.push(item.name);return names.every(name=>name.endsWith(".json"))})).toBe(true)
+    await page.reload()
+    for(const item of records)await expect(page.locator(`[data-map-decoration="${item.id}"] .desk_map_elbow_line`)).toHaveAttribute("d",item.path)
 })

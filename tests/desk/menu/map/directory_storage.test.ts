@@ -18,13 +18,13 @@ test("opening fresh and existing directories creates or changes no files", async
     assert.equal(await raw(dir),original); assert.equal((await entries(dir.values())).length,1)
     await session.write(doc); assert.equal(await raw(dir), original); assert.equal((await entries(dir.values())).length,1)
 })
-test("edits store relative IDs, preserve metadata and back up exact original bytes", async () => {
+test("edits store relative IDs and preserve metadata without creating extra files", async () => {
     const dir = memory_directory("folder"), original = JSON.stringify(fixture(),null,2); await put(dir,original)
     const session = directory_storage(dir,"/media/renamed"), doc = await session.read(); doc.positions["file:/media/renamed/child"].x = 400; await session.write(doc)
     const saved = JSON.parse(await raw(dir)); assert.equal(saved.positions["file:./child"].x,400); assert.equal(saved.positions["file:./notes #1.txt"].viewport.x,-40)
     assert.ok(saved.routes["link:file:./child→file:./notes #1.txt"])
     const moved = await directory_storage(dir,"/elsewhere/moved").read(); assert.equal(moved.positions["file:/elsewhere/moved/child"].x,400); assert.equal(moved.decorations[0].text,"Keep me")
-    const backups = await entries((await dir.getDirectoryHandle(".jazu-desktop.backups")).values()); assert.equal(backups.length,1); assert.equal(await (await (backups[0] as any).getFile()).text(), original)
+    assert.deepEqual((await entries(dir.values())).map(entry => entry.name), [filename])
 })
 test("stale sessions and external edits cannot overwrite newer layouts", async () => {
     const dir = memory_directory("folder"); await put(dir,JSON.stringify(fixture()))
@@ -39,11 +39,12 @@ test("invalid, truncated, unknown or ambiguous existing files cannot be replaced
         await assert.rejects(session.read()); await assert.rejects(session.write(empty_document()),/Reload/); assert.equal(await raw(dir),original)
     }
 })
-test("permission failures and failed backups preserve the primary file", async () => {
+test("saving requires no directory creation and permission failures remain blocked", async () => {
     const dir=memory_directory("folder"), original=JSON.stringify(fixture()); await put(dir,original)
     const failing={...dir, async getDirectoryHandle(): Promise<dir_handle> { throw new DOMException("No space", "QuotaExceededError") }}
     const session=directory_storage(failing,"/a"), doc=await session.read(); doc.positions["file:/a/child"].x=800
-    await assert.rejects(session.write(doc),/No space/); assert.equal(await raw(dir),original)
+    await session.write(doc); assert.equal(JSON.parse(await raw(dir)).positions["file:./child"].x,800)
+    assert.deepEqual((await entries(dir.values())).map(entry => entry.name), [filename])
     const denied=directory_storage({...dir, async getFileHandle():Promise<never>{throw new DOMException("Disconnected","NotAllowedError")}},"/")
     await assert.rejects(denied.read(),/Disconnected/); await assert.rejects(denied.write(doc),/Reload/)
 })
@@ -67,38 +68,28 @@ test("an explicitly saved empty layout still exists and is not a fresh template"
     assert.equal((await entries(dir.values())).length,1)
 })
 
-test("malformed fields and unsupported metadata are rejected without normalization", async () => {
-    for (const doc of [ {...fixture(), extra: "future data"}, {...fixture(), view: {x:0,y:0,scale:99}}, {...fixture(), positions:{"file:./a":{x:0,y:0,viewport:{x:1,y:0}}}}, {...fixture(), decorations:[{id:"wire",kind:"elbow",x:0,y:0,width:80,height:80,text:"",color:"primary",points:[{x:0,y:0},{x:999,y:0}]}]} ]) {
+test("malformed known fields are rejected without normalization", async () => {
+    for (const doc of [ {...fixture(), view: {x:0,y:0,scale:99}}, {...fixture(), positions:{"file:./a":{x:0,y:0,viewport:{x:1,y:0}}}}, {...fixture(), decorations:[{id:"wire",kind:"elbow",x:0,y:0,width:80,height:80,text:"",color:"primary",points:[{x:0,y:0},{x:999,y:0}]}]} ]) {
         const dir=memory_directory("folder"), original=JSON.stringify(doc); await put(dir,original)
         await assert.rejects(directory_storage(dir,"/").read()); assert.equal(await raw(dir),original)
     }
 })
-test("edits occurring during backup or writer acquisition are not overwritten", async () => {
-    for (const during of ["backup", "writer"]) {
-        const dir = memory_directory("folder"), original = JSON.stringify(fixture()); await put(dir, original)
-        let armed = false, aborted = 0
-        const wrapped: dir_handle = {
-            ...dir,
-            async getDirectoryHandle(name, options) {
-                if (armed && during === "backup") await put(dir, "external edit")
-                return dir.getDirectoryHandle(name, options)
-            },
-            async getFileHandle(name, options) {
-                const file = await dir.getFileHandle(name, options)
-                return { ...file, async createWritable(options) {
-                    const writer = await file.createWritable!(options)
-                    if (armed && during === "writer") await put(dir, "external edit")
-                    return { ...writer, async abort() { aborted++ } }
-                } }
-            },
-        }
-        const session = directory_storage(wrapped, "/a"), doc = await session.read()
-        doc.positions["file:/a/child"].x = 800; armed = true
-        await assert.rejects(session.write(doc), /changed/); assert.equal(await raw(dir), "external edit")
-        if (during === "writer") assert.equal(aborted, 1)
-    }
+test("edits occurring during writer acquisition are not overwritten", async () => {
+    const dir = memory_directory("folder"); await put(dir, JSON.stringify(fixture()))
+    let armed = false, aborted = 0
+    const wrapped: dir_handle = { ...dir, async getFileHandle(name, options) {
+        const file = await dir.getFileHandle(name, options)
+        return { ...file, async createWritable(options) {
+            const writer = await file.createWritable!(options)
+            if (armed) await put(dir, "external edit")
+            return { ...writer, async abort() { aborted++ } }
+        } }
+    } }
+    const session = directory_storage(wrapped, "/a"), doc = await session.read()
+    doc.positions["file:/a/child"].x = 800; armed = true
+    await assert.rejects(session.write(doc), /changed/); assert.equal(await raw(dir), "external edit"); assert.equal(aborted, 1)
 })
-test("failed writes abort their writer and preserve a backup, including uncertain close failures", async () => {
+test("failed writes abort their writer and uncertain close failures block stale retries", async () => {
     for (const phase of ["write", "close"]) {
         const dir = memory_directory("folder"), original = JSON.stringify(fixture()); await put(dir, original)
         let aborted = 0
@@ -119,8 +110,7 @@ test("failed writes abort their writer and preserve a backup, including uncertai
         }
         const session = directory_storage(wrapped, "/a"), doc = await session.read(); doc.positions["file:/a/child"].x = 800
         await assert.rejects(session.write(doc)); assert.equal(aborted, 1)
-        const backups = await entries((await dir.getDirectoryHandle(".jazu-desktop.backups")).values())
-        assert.equal(await (await (backups[0] as any).getFile()).text(), original)
+        assert.deepEqual((await entries(dir.values())).map(entry => entry.name), [filename])
         if (phase === "write") assert.equal(await raw(dir), original)
         else await assert.rejects(session.write(doc), /changed elsewhere/)
     }
@@ -153,4 +143,26 @@ test("concurrent writers are serialized even without browser Web Locks",async()=
     const dir=memory_directory("folder");await put(dir,JSON.stringify(fixture()))
     const a=directory_storage(dir,"/a"),b=directory_storage(dir,"/b"),first=await a.read(),second=await b.read();first.positions["file:/a/child"].x=800;second.positions["file:/b/child"].x=1200
     const results=await Promise.allSettled([a.write(first),b.write(second)]);assert.equal(results[0].status,"fulfilled");assert.equal(results[1].status,"rejected");assert.equal(JSON.parse(await raw(dir)).positions["file:./child"].x,800)
+})
+
+test("root metadata and existing root node IDs load without rewriting or losing fields",async()=>{
+    const dir=memory_directory("root"),input={...empty_document(),root_groups:true,root_layout_version:3,extra:{notes:"Preserve this metadata",nested:[1,{enabled:true}]}}
+    input.positions["file:/home"]={x:240,y:120,width:320,height:200,preview:true}
+    const original=JSON.stringify(input,null,2);await put(dir,original)
+    const session=directory_storage(dir,"/"),doc=await session.read()
+    assert.equal(doc.positions["file:/home"].x,240);assert.equal(await raw(dir),original)
+    await session.write(doc);assert.equal(await raw(dir),original);assert.equal((await entries(dir.values())).length,1)
+    doc.positions["file:/home"].x=280;await session.write(doc)
+    const saved=JSON.parse(await raw(dir));assert.equal(saved.positions["file:./home"].x,280);assert.equal(saved.root_groups,true);assert.equal(saved.root_layout_version,3);assert.deepEqual(saved.extra,input.extra)
+    assert.deepEqual((await entries(dir.values())).map(entry => entry.name), [filename])
+})
+test("invalid known fields identify the rejected path while preserving existing bytes",async()=>{
+    const dir=memory_directory("folder"),original=JSON.stringify({...fixture(),root_groups:true,view:{x:0,y:0,scale:99}});await put(dir,original)
+    await assert.rejects(directory_storage(dir,"/").read(),/Unsupported map field "view"/);assert.equal(await raw(dir),original)
+})
+test("absolute child IDs from another directory or duplicate child identities are rejected",()=>{
+    const input=empty_document();input.positions["file:/old/home"]={x:40,y:40}
+    assert.throws(()=>directory_document(input,"/current"),/Ambiguous/)
+    input.positions={"file:/current/home":{x:40,y:40},"file:./home":{x:80,y:80}}
+    assert.throws(()=>directory_document(input,"/current"),/Conflicting/)
 })

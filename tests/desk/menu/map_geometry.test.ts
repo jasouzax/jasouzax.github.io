@@ -99,3 +99,14 @@ test("annotations and elbows retain their explicit theme or custom paint", () =>
     ] })
     assert.deepEqual(value.decorations.map(item => item.color), ["#56b7c7", "#56b7c7", "#56b7c7", "#aa2244", "primary", "#56b7c7"])
 })
+
+test("straight elbow paths keep their direction through editing and persistence",()=>{
+    for(const [width,height] of [[160,0],[0,160]]) for(const reverse of [false,true]){
+        const points=elbow_points(width,height,reverse,reverse);assert.equal(points.length,2)
+        assert.deepEqual(points[0],{x:reverse?width:0,y:reverse?height:0});assert.deepEqual(points[1],{x:reverse?0:width,y:reverse?0:height})
+        const item={id:"straight",kind:"elbow",text:"",color:"primary",...elbow_bounds(points)}
+        const loaded=read_document({version:1,positions:{},routes:{},decorations:[item]});assert.deepEqual(loaded.decorations[0].points,points)
+    }
+    const initial=[{x:0,y:0},{x:80,y:0},{x:80,y:80},{x:160,y:80}]
+    assert.deepEqual(move_endpoint(initial,3,{x:0,y:-80}),[{x:0,y:0},{x:160,y:0}])
+})

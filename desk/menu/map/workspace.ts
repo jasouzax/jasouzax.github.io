@@ -8,7 +8,7 @@ import { account_identity } from "../../fs/account.ts"
 import { subscribe_processes } from "../../kernel/process.ts"
 import { map_image_icon } from "../../../shared/content/tags/map.ts"
 import { place_nodes, zoom_at, type Map_Graph, type Map_Node } from "./model.ts"
-import { cell, snap, connector_cell, snap_connector, connector, path_data, move_segment, move_endpoint, elbow_bounds, orthogonal, resize_rectangle, type Point } from "./geometry.ts"
+import { cell, snap, connector_cell, snap_connector, connector, path_data, move_segment, move_endpoint, elbow_bounds, elbow_points, orthogonal, resize_rectangle, type Point } from "./geometry.ts"
 import { empty_document, decoration_color, next_endpoint_style, type Map_Document, type Decoration } from "./document.ts"
 import { map_storage, type Map_Storage } from "./storage.ts"
 import { directory_graph, preview_file, root_layout } from "./directory.ts"
@@ -35,8 +35,8 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     let map: HTMLElement | null = null, page: HTMLElement | null = null, kind = "generic", readonly = false, loaded = false, serial = 0, graph_key = "", storage: Map_Storage | null = null, document_state = empty_document()
     let view = { x: 0, y: 0, scale: 1 }, file_path = "", desktop_scope = "", desktop_name = "", config = "", selected = "", suppress_click = false
     let files_graph: Map_Graph = { nodes: [], edges: [] }, nodes: Sized[] = [], current_graph: Map_Graph = { nodes: [], edges: [] }, directory_handle: import("../../fs/opfs.ts").dir_handle | undefined
-    let clean_state = "", pending_state = ""
-    const failed_saves = new Map<string, { owner: string, target: Map_Storage, snapshot: Map_Document, signature: string, json: string }>(), save_ids = new WeakMap<Map_Storage, string>()
+    let clean_state = "", pending_state = "", pending_revision = ""
+    const failed_saves = new Map<string, { owner: string, target: Map_Storage, snapshot: Map_Document, signature: string, json: string, revision: string }>(), save_ids = new WeakMap<Map_Storage, string>()
     const signature = () => JSON.stringify({ ...document_state, view: { ...view } })
     let saving: Promise<void> = Promise.resolve(), save_timer = 0, fit_pending = false, root_fit_pending = false
     const selection = new Set<string>()
@@ -63,6 +63,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         const next = signature()
         if (next === pending_state || !pending_state && next === clean_state) return
         pending_state = next
+        const revision = pending_revision = crypto.randomUUID()
         document_state.view = { ...view }
         const target = storage, snapshot = structuredClone(document_state)
         const owner = target.account, label = kind === "files" ? file_path : page?.dataset.menuName || kind
@@ -70,15 +71,15 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         const token = id
         let json: string
         try { json = target.serialize(snapshot) } catch { json = JSON.stringify(snapshot) }
-        unsaved_maps(owner).put({ id: token, label, json }); recovery_controls()
+        unsaved_maps(owner).put({ id: token, label, json, revision }); recovery_controls()
         saving = saving.catch(() => {}).then(async () => {
             try {
                 await target.write(snapshot)
-                failed_saves.delete(token); unsaved_maps(owner).remove(token, json)
-                if (storage === target) { clean_state = next; if (pending_state === next) pending_state = "" }
+                failed_saves.delete(token); unsaved_maps(owner).remove(token, json, revision)
+                if (storage === target) { clean_state = next; if (pending_revision === revision) { pending_state = ""; pending_revision = "" } }
             } catch (error) {
-                failed_saves.set(token, { owner, target, snapshot, signature: next, json })
-                if (storage === target && pending_state === next) pending_state = ""
+                failed_saves.set(token, { owner, target, snapshot, signature: next, json, revision })
+                if (storage === target && pending_revision === revision) { pending_state = ""; pending_revision = "" }
                 report(error)
             }
             recovery_controls()
@@ -102,7 +103,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         const owner = account_identity().email
         saving = saving.catch(() => {}).then(async () => {
             for (const [id, entry] of failed_saves) if (entry.owner === owner) {
-                try { await entry.target.write(entry.snapshot); failed_saves.delete(id); unsaved_maps(owner).remove(id, entry.json)
+                try { await entry.target.write(entry.snapshot); failed_saves.delete(id); unsaved_maps(owner).remove(id, entry.json, entry.revision)
                     if (storage === entry.target && !pending_state) { clean_state = entry.signature; pending_state = "" }
                 }
                 catch (error) { report(error) }
@@ -208,7 +209,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
             if (target.readonly) { readonly = true; controls() }
             const root_seeded = kind === "files" && shared_root && !target.exists && root_layout(stored, files_graph)
             if (kind === "files") place_directory(files_graph, stored)
-            storage = target; document_state = stored; view = stored.view || view; fit_pending = !stored.view && ["windows", "computes"].includes(kind); root_fit_pending = !!root_seeded && !stored.view; loaded = true; transform(); breadcrumbs(); force(); clean_state = signature(); pending_state = ""; recovery_controls()
+            storage = target; document_state = stored; view = stored.view || view; fit_pending = !stored.view && ["windows", "computes"].includes(kind); root_fit_pending = !!root_seeded && !stored.view; loaded = true; transform(); breadcrumbs(); force(); clean_state = signature(); pending_state = ""; pending_revision = ""; recovery_controls()
         } catch (error) { if (revision === serial && !signal.aborted) { loaded = true; readonly = true; controls(); report(error); force() } }
     }
     function graph(): Map_Graph {
@@ -404,7 +405,9 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     type Drag = { pointer: number, start: Point, world: Point, pan: Point, before?: Map_Document, marquee?: { previous: string[] }, group?: Group, node?: string, decoration?: string, resize?: boolean, edge?: string, subview?: Subview & { open?: HTMLElement }, elbow?: { endpoint?: number, segment?: number }, original?: { x: number, y: number, width: number, height: number }, from?: string, route?: string, segment?: number, points?: Point[], moved: boolean, activate?: boolean, draw?: "rectangle" | "elbow" | "text" }
     let drag: Drag | null = null
     function drawing_bounds(start: Point, end: Point, unit = cell) {
-        return { x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), width: Math.min(4000, Math.max(unit, Math.abs(end.x - start.x))), height: Math.min(4000, Math.max(unit, Math.abs(end.y - start.y))), reverse_x: end.x < start.x, reverse_y: end.y < start.y }
+        const width = Math.min(4000, Math.abs(end.x - start.x)), height = Math.min(4000, Math.abs(end.y - start.y)), reverse_x = end.x < start.x, reverse_y = end.y < start.y
+        return { x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), width: Math.max(unit, width), height: Math.max(unit, height), reverse_x, reverse_y,
+            ...(unit === connector_cell ? { points: elbow_points(width || (!height ? unit : 0), height, reverse_x, reverse_y) } : {}) }
     }
     const world = (event: { clientX: number, clientY: number }, fine = false): Point => { const rect = surface.getBoundingClientRect(); const round = fine ? snap_connector : snap; return { x: round((event.clientX - rect.left - view.x) / view.scale), y: round((event.clientY - rect.top - view.y) / view.scale) } }
     const exact_world = (event: { clientX: number, clientY: number }): Point => { const rect = surface.getBoundingClientRect(); return { x: (event.clientX - rect.left - view.x) / view.scale, y: (event.clientY - rect.top - view.y) / view.scale } }
@@ -499,7 +502,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
             if (finished.before) document_state = finished.before
             if (!finished.before && finished.group) move_group(finished.group, { x: 0, y: 0 })
             if (finished.subview) { finished.subview.update(finished.subview.offset); finished.subview.restore() }
-            view = { ...view, ...finished.pan }; transform(); canvas.querySelector(".desk_map_draft")?.remove(); force(); return
+            view = { ...view, ...finished.pan }; transform(); canvas.querySelector(".desk_map_draft")?.remove(); if (finished.draw) stop_drawing(); force(); return
         }
         if (finished.group) { save_now(); suppress_click = true; force(); return }
         if (finished.draw) {

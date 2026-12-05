@@ -3,10 +3,20 @@ import { read_document, type Map_Document } from "./document.ts"
 export function checked_document(value: unknown): Map_Document {
     const input = value as Map_Document
     if (!input || input.version !== 1 || !input.positions || typeof input.positions !== "object" || Array.isArray(input.positions) || !input.routes || typeof input.routes !== "object" || Array.isArray(input.routes) || !Array.isArray(input.decorations)) throw new Error("Invalid map layout; the existing file has been preserved")
-    const document = read_document(input)
+    // Renderer-unused metadata must survive validation and later explicit saves.
+    // Keep known fields under the bounded reader's validation, including optional view.
+    const metadata = Object.fromEntries(Object.entries(input).filter(([key]) => !["version", "positions", "routes", "decorations", "view"].includes(key)))
+    const document: Map_Document = { ...metadata, ...read_document(input) }
     if (Object.keys(document.positions).length !== Object.keys(input.positions).length || Object.keys(document.routes).length !== Object.keys(input.routes).length || document.decorations.length !== input.decorations.length) throw new Error("Unsupported map data; the existing file has been preserved")
-    const retains = (source: any, parsed: any): boolean => source === undefined || (source && typeof source === "object" ? parsed && typeof parsed === "object" && Object.keys(source).every(key => retains(source[key], parsed[key])) && (!Array.isArray(source) || source.length === parsed.length) : Object.is(source, parsed))
-    if (!retains(input, document)) throw new Error("Unsupported map fields; the existing file has been preserved")
+    const changed_field = (source: any, parsed: any, path: string): string | undefined => {
+        if (source === undefined) return
+        if (source && typeof source === "object") {
+            if (!parsed || typeof parsed !== "object" || Array.isArray(source) && source.length !== parsed.length) return path
+            for (const key of Object.keys(source)) { const changed = changed_field(source[key], parsed[key], path ? `${path}.${key}` : key); if (changed) return changed }
+        } else if (!Object.is(source, parsed)) return path
+    }
+    const changed = changed_field(input, document, "")
+    if (changed) throw new Error(`Unsupported map field "${changed}"; the existing file has been preserved`)
     return document
 }
 export function directory_document(value: unknown, path: string, relative = false): Map_Document {
@@ -14,7 +24,7 @@ export function directory_document(value: unknown, path: string, relative = fals
     const id = (key: string) => {
         if (!key.startsWith("file:")) return key
         const source = key.slice(5), prefix = (path === "/" ? "" : path.replace(/\/$/, "")) + "/"
-        const name = source.startsWith("./") ? source.slice(2) : relative && source.startsWith(prefix) ? source.slice(prefix.length) : ""
+        const name = source.startsWith("./") ? source.slice(2) : source.startsWith(prefix) ? source.slice(prefix.length) : ""
         if (!name || name.includes("/") || name === "." || name === "..") throw new Error("Ambiguous map node path; the existing file has been preserved")
         return relative ? `file:./${name}` : `file:${path === "/" ? "" : path.replace(/\/$/, "")}/${name}`
     }
