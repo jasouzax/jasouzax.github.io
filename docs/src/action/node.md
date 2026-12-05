@@ -4,6 +4,8 @@
 
 SIGINT and SIGTERM request shutdown from the owning node, including while its API listener is starting. Shutdown clears management readiness, closes its browser, channels and LAN server, and releases both signal handlers. The repository/pipeline listener closes its own resources without exiting the process that owns it, so other node services can finish their cleanup.
 
+An AutoJS window's Custom APIs disclosure manages the saved script on the node where that window was opened. It fixes the source field to that path, lists only that source's versions, and provides deploy, refresh, rollback and stop using the existing owner/CSRF-protected supervisor. Save edits before deploying. API releases run in isolated child processes; starting or stopping the automation-browser session is independent. Sessions retains its general source picker for other scripts.
+
 ```powershell
 node src/main.ts node go home
 node src/main.ts node update home
