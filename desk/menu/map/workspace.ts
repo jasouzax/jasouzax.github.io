@@ -23,7 +23,7 @@ import { connect_flow, process_connections, disconnect_processes } from "./conne
 const svg_ns = "http://www.w3.org/2000/svg"
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, name = "", value = ""): HTMLElementTagNameMap[K] { const node = document.createElement(tag); node.className = name; node.textContent = value; return node }
 function svg<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<string, string>): SVGElementTagNameMap[K] { const node = document.createElementNS(svg_ns, tag); for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value); return node }
-const paths: Record<string, string> = { edit: "M4 16l12-12 4 4L8 20H4zM13 7l4 4", view: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0", out: "M5 12h14", in: "M5 12h14M12 5v14", reset: "M3 10a9 9 0 1 1 2 8M3 3v7h7", text: "M4 5h16M12 5v15M8 20h8", elbow: "M3 5h9v14h9M17 15l4 4-4 4", rectangle: "M3 5h18v14H3z", image: "M3 3h18v18H3zM3 16l6-6 5 5 3-3 4 4M15 7h1", delete: "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15", settings: "M4 5h16M4 12h16M4 19h16M8 2v6M16 9v6M9 16v6", eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0", resize: "M8 20l12-12M14 20l6-6" }
+const paths: Record<string, string> = { color: "M4 20l7-16h2l7 16M7 14h10M4 23h16", border: "M4 4h16v16H4zM8 8h8v8H8z", fill: "M4 12l8-8 8 8-8 8zM4 12h16", align: "M4 5h16M7 10h10M4 15h16M7 20h10", style: "M5 5h14M12 5v15M8 20h8M17 14l3 6", edit: "M4 16l12-12 4 4L8 20H4zM13 7l4 4", view: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0", out: "M5 12h14", in: "M5 12h14M12 5v14", reset: "M3 10a9 9 0 1 1 2 8M3 3v7h7", text: "M4 5h16M12 5v15M8 20h8", elbow: "M3 5h9v14h9M17 15l4 4-4 4", rectangle: "M3 5h18v14H3z", image: "M3 3h18v18H3zM3 16l6-6 5 5 3-3 4 4M15 7h1", delete: "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15", settings: "M4 5h16M4 12h16M4 19h16M8 2v6M16 9v6M9 16v6", eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0", resize: "M8 20l12-12M14 20l6-6" }
 type Sized = Map_Node & { x: number, y: number, width: number, height: number }
 type Hooks = { graph(map: HTMLElement, page: HTMLElement): Map_Graph }
 
@@ -132,7 +132,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         retry_save.hidden = !editing || !failed; download_unsaved.hidden = !editing || !recoverable
         const busy = !!pending_state || editing && !readonly && loaded && signature() !== clean_state || [...failed_saves.values()].some(entry => entry.target === storage)
         view_button.disabled = !!busy; view_button.setAttribute("aria-busy", String(!!busy)); save_badge.hidden = !busy
-        save_badge.textContent = [...failed_saves.values()].some(entry => entry.target === storage) ? "!" : "…"
+        recovery_tools.hidden = !editing || !(failed || recoverable && !pending_state)
     }
     window.addEventListener("beforeunload", event => { save_now(); if (unsaved_maps(account_identity().email).read().length || pending_state) { event.preventDefault(); event.returnValue = "" } }, { signal })
     const center_point = () => ({ x: snap((surface.clientWidth / 2 - view.x) / view.scale), y: snap((surface.clientHeight / 2 - view.y) / view.scale) })
@@ -165,7 +165,9 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         reader.onerror = () => { if (request === image_revision) { stop_drawing(); report(reader.error || new Error(text("map_image_limit"))) } }; reader.readAsDataURL(file)
     }, { signal })
     const color = el("input", "desk_map_color"); color.type = "color"; color.value = "#56b7c7"; color.ariaLabel = text("map_color")
-    const auto_color = tool("auto_color", "map_auto_color", () => { const item = focused_decoration(); if (item) { item.color = "primary"; force(); save_later() } })
+    const foreground = el("select"); foreground.ariaLabel = text("map_color"); for (const value of ["primary", "custom"]) foreground.append(new Option(text(value === "primary" ? "map_paint_auto" : "map_paint_custom"), value))
+    foreground.addEventListener("change", () => { const item = focused_decoration(); if (item) { item.color = foreground.value === "primary" ? "primary" : color.value; force(); save_later() } }, { signal })
+    color.ariaLabel = `${text("map_color")} (${text("map_paint_custom")})`
     color.addEventListener("input", () => { const item = focused_decoration(); if (item) { item.color = color.value; force(); save_later() } }, { signal })
     const fill = el("select", "desk_map_fill"); fill.ariaLabel = text("map_fill")
     const fill_color = el("input", "desk_map_color"); fill_color.type = "color"; fill_color.value = "#56b7c7"; fill_color.ariaLabel = text("map_fill_color")
@@ -189,25 +191,26 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     border_color.addEventListener("input", () => change_paint("border", border_color.value), { signal })
     fill.addEventListener("change", () => change_paint("background", fill.value === "custom" ? fill_color.value : fill.value), { signal })
     fill_color.addEventListener("input", () => change_paint("background", fill_color.value), { signal })
-    const delete_tool = tool("delete", "map_delete_decoration", () => { document_state.decorations = document_state.decorations.filter(item => item.id !== selected); selected = ""; force(); save_now() })
+    function delete_decoration(): void { if (!editing || readonly || !focused_decoration()) return; document_state.decorations = document_state.decorations.filter(item => item.id !== selected); selected = ""; text_range = null; clear_selection(); force(); save_now(); surface.focus({ preventScroll: true }) }
+    const delete_tool = tool("delete", "map_delete_decoration", delete_decoration)
     const flow = el("select", "desk_map_flow"); flow.ariaLabel = text("map_flow_kind"); for (const name of ["clone", "convert", "compare"]) flow.append(new Option(text(`map_flow_${name}`), name))
     const edit_button = tool("edit", "map_edit", () => set_editing(true)), view_button = tool("view", "map_view", () => { save_now(); recovery_controls(); if (!view_button.disabled) set_editing(false) })
-    const save_badge = el("span", "desk_map_save_badge", "…"); save_badge.ariaLabel = text("map_saving"); save_badge.setAttribute("role", "status"); save_badge.hidden = true; view_button.append(save_badge)
+    const save_badge = el("span", "desk_map_save_badge"); save_badge.ariaLabel = text("map_saving"); save_badge.setAttribute("role", "status"); save_badge.hidden = true; view_button.append(save_badge)
     function group(name: string) { const host = el("div", "desk_map_tool_group"); host.setAttribute("role", "group"); host.ariaLabel = text(name); tools.append(host); return host }
     const viewport_tools = group("map_tools_viewport"), new_tools = group("map_tools_new"), focus_tools = group("map_tools_focus"), recovery_tools = group("map_tools_recovery"), mode_tools = group("map_tools_mode")
     viewport_tools.append(...["out", "in", "reset"].map(action => tools.querySelector<HTMLElement>(`[data-map-action="${action}"]`)!))
     new_tools.append(...drawing_tools.values(), flow)
-    function paint_field(label: string, ...children: HTMLElement[]) { const field = el("label", "desk_map_paint_field"); field.append(el("span", "", text(label)), ...children); focus_tools.append(field); return field }
-    const color_field = paint_field("map_color", color, auto_color), border_field = paint_field("map_border", border, border_color), fill_field = paint_field("map_fill", fill, fill_color)
-    auto_color.textContent = text("map_paint_auto")
-    recovery_tools.append(retry_save, download_unsaved); mode_tools.append(view_button)
-    const alignment = el("details", "desk_map_text_options"), align_summary = el("summary", "", text("map_text_align")), align_grid = el("div", "desk_map_alignment_grid"); alignment.append(align_summary, align_grid)
+    function control_icon(name: string): SVGSVGElement { const icon = svg("svg", { viewBox: "0 0 24 24", width: "20", height: "20", "aria-hidden": "true" }); icon.append(svg("path", { d: paths[name], fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round" })); return icon }
+    function paint_field(label: string, icon: string, ...children: HTMLElement[]) { const field = el("label", "desk_map_paint_field"); field.title = text(label); field.append(control_icon(icon), ...children); focus_tools.append(field); return field }
+    const color_field = paint_field("map_color", "color", foreground, color), border_field = paint_field("map_border", "border", border, border_color), fill_field = paint_field("map_fill", "fill", fill, fill_color)
+    recovery_tools.append(retry_save, download_unsaved); recovery_tools.classList.add("desk_map_recovery"); const feedback = el("div", "desk_map_feedback"); feedback.append(status, recovery_tools); viewport.append(feedback); mode_tools.append(view_button)
+    const alignment = el("details", "desk_map_text_options"), align_summary = el("summary", "desk_map_tool"), align_grid = el("div", "desk_map_alignment_grid"); align_summary.title = align_summary.ariaLabel = text("map_text_align"); align_summary.append(control_icon("align")); alignment.append(align_summary, align_grid)
     for (const value of alignments) { const button = el("button", "", value.toUpperCase()); button.type = "button"; button.dataset.mapAlign = value; button.ariaLabel = `${text("map_text_align")} ${value.toUpperCase()}`; button.addEventListener("click", () => { const item = focused_decoration(); if (item?.kind === "text") { item.align = value; force(); save_later() } }, { signal }); align_grid.append(button) }
-    const text_styles = el("details", "desk_map_text_options"), style_summary = el("summary", "", text("map_text_style")); text_styles.append(style_summary)
+    const text_styles = el("details", "desk_map_text_options"), style_summary = el("summary", "desk_map_tool"), style_panel = el("div", "desk_map_style_panel"); style_summary.title = style_summary.ariaLabel = text("map_text_style"); style_summary.append(control_icon("style")); text_styles.append(style_summary, style_panel)
     const style_buttons = new Map<string, HTMLButtonElement>()
     for (const [command, label, glyph] of [["bold", "map_text_bold", "B"], ["italic", "map_text_italic", "I"], ["underline", "map_text_underline", "U"]]) {
         const button = el("button", "", glyph); button.type = "button"; button.ariaLabel = text(label); button.dataset.mapTextStyle = command; button.setAttribute("aria-pressed", "false")
-        button.addEventListener("pointerdown", event => event.preventDefault(), { signal }); button.addEventListener("click", () => format_text(command, true), { signal }); text_styles.append(button); style_buttons.set(command, button)
+        button.addEventListener("pointerdown", event => event.preventDefault(), { signal }); button.addEventListener("click", () => format_text(command, true), { signal }); style_panel.append(button); style_buttons.set(command, button)
     }
     focus_tools.append(alignment, text_styles, delete_tool)
     function focus_controls(): void {
@@ -217,7 +220,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         border.value = paint_value(at?.border); border_color.hidden = border.value !== "custom"; border_color.value = color_value(at?.border || "primary")
         fill.value = item ? item.background ? paint_value(item.background) : item.fill ? "custom" : "none" : paint_value(at?.background)
         fill_color.hidden = fill.value !== "custom"; fill_color.value = color_value(at?.background || item?.color || "primary")
-        color_field.hidden = !item || !["text", "elbow"].includes(item.kind); auto_color.setAttribute("aria-pressed", String(item?.color === "primary")); color.value = color_value(item?.color || "primary")
+        color_field.hidden = !item || !["text", "elbow"].includes(item.kind); foreground.value = paint_value(item?.color); color.hidden = foreground.value !== "custom"; color.value = color_value(item?.color || "primary")
         border_field.hidden = fill_field.hidden = !has_focus || item?.kind === "elbow"; if (item?.kind === "elbow") border_color.hidden = fill_color.hidden = true
         alignment.hidden = text_styles.hidden = item?.kind !== "text"; delete_tool.disabled = !item; flow.hidden = kind !== "windows" || readonly
         for (const button of align_grid.querySelectorAll<HTMLButtonElement>("button")) button.setAttribute("aria-pressed", String(button.dataset.mapAlign === (item?.align || "nw")))
@@ -225,7 +228,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     function controls(): void {
         viewport.toggleAttribute("data-map-readonly", readonly); viewport.toggleAttribute("data-map-editing", editing)
         edit_button.hidden = editing; edit_button.disabled = !loaded
-        viewport_tools.hidden = mode_tools.hidden = !editing; new_tools.hidden = !editing || readonly; recovery_tools.hidden = !editing
+        viewport_tools.hidden = mode_tools.hidden = !editing; new_tools.hidden = !editing || readonly
         focus_controls(); recovery_controls()
     }
     function set_editing(on: boolean): void {
@@ -440,6 +443,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     function source_entry(id: string): HTMLElement | undefined { return [...(page?.querySelectorAll<HTMLElement>("[data-compute-id], [data-router-id]") || [])].find(entry => `entry:${entry.dataset.computeId || entry.dataset.routerId}` === id) }
     function draw_decoration(item: Decoration): void {
         const card = el("div", `desk_map_decoration desk_map_decoration_${item.kind}`); if (item.kind !== "elbow") card.tabIndex = 0; card.dataset.mapDecoration = item.id; card.toggleAttribute("data-selected", selected === item.id)
+        card.addEventListener("focusin", () => { if (!editing || readonly) return; if (selected !== item.id) text_range = null; selected = item.id; focused_node = ""; focus_controls(); for (const other of canvas.querySelectorAll<HTMLElement>("[data-map-decoration]")) other.toggleAttribute("data-selected", other.dataset.mapDecoration === selected) }, { signal })
         Object.assign(card.style, { left: `${item.x}px`, top: `${item.y}px`, width: `${item.width}px`, height: `${item.height}px`, "--decoration-color": decoration_color(item), "--decoration-border": item.border === "none" ? "transparent" : !item.border || item.border === "primary" ? "var(--map-primary)" : item.border })
         card.style.setProperty("--decoration-color", decoration_color(item)); card.style.setProperty("--decoration-border", item.border === "none" ? "transparent" : !item.border || item.border === "primary" ? "var(--map-primary)" : item.border)
         if (item.kind !== "rectangle" && !item.border) card.style.setProperty("--decoration-border", "transparent")
@@ -661,6 +665,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     }, { signal })
     surface.addEventListener("dragstart", event => event.preventDefault(), { signal })
     viewport.addEventListener("keydown", event => {
+        if (event.key === "Delete" && editing && !readonly && !(event.target as Element).closest("input, textarea, select, [contenteditable=true]") && focused_decoration()) { event.preventDefault(); delete_decoration(); return }
         if (editing && (event.ctrlKey || event.metaKey) && ["b", "i", "u"].includes(event.key.toLowerCase()) && focused_decoration()?.kind === "text") { event.preventDefault(); format_text(({b:"bold",i:"italic",u:"underline"} as Record<string,string>)[event.key.toLowerCase()], true); return }
         if ((event.ctrlKey || event.metaKey) && ["1", "2", "3", "4"].includes(event.key) && !readonly && loaded) {
             event.preventDefault(); if (!editing) set_editing(true); drawing_tools.get(["rectangle", "elbow", "text", "image"][Number(event.key) - 1])?.click(); return
@@ -703,7 +708,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         const edge = (event.target as Element).closest<SVGElement>("[data-map-route]")
         if (edge && !readonly && event.key.startsWith("Arrow")) { event.preventDefault(); const id = edge.dataset.mapRoute!, points = routes.get(id); if (points) { document_state.routes[id] = move_segment(points, Number(edge.dataset.mapSegment), { x: event.key === "ArrowLeft" ? -connector_cell : event.key === "ArrowRight" ? connector_cell : 0, y: event.key === "ArrowUp" ? -connector_cell : event.key === "ArrowDown" ? connector_cell : 0 }); draw_edges(); canvas.querySelector<SVGElement>("[data-map-route]")?.focus(); save_now() }; return }
         if (event.key === "Escape" && drawing) { stop_drawing(); return }
-        if (event.key === "Delete" && selected && !readonly) { event.preventDefault(); document_state.decorations = document_state.decorations.filter(item => item.id !== selected); selected = ""; force(); save_now(); return }
+        if (event.key === "Delete" && selected && !readonly) { event.preventDefault(); delete_decoration(); return }
         if (!readonly && selection.size > 1 && event.shiftKey && event.key.startsWith("Arrow")) {
             event.preventDefault(); const group = group_snapshot(), step = group.items.every(item => item.path) ? connector_cell : cell
             move_group(group, { x: event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0, y: event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0 }); force(); save_now(); return

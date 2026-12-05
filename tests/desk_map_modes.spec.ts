@@ -43,17 +43,17 @@ test("text subranges, whole-object styles and nine-way alignment survive view an
     await page.getByLabel("Border",{exact:true}).selectOption("none")
     await editor.evaluate(element=>{const text=document.createTreeWalker(element,NodeFilter.SHOW_TEXT).nextNode()!;const range=document.createRange();range.setStart(text,6);range.setEnd(text,10);const selection=window.getSelection()!;selection.removeAllRanges();selection.addRange(range)})
     for(const key of ["b","i","u"])await page.keyboard.press(`Control+${key}`)
-    await page.locator(".desk_map_text_options > summary").filter({hasText:"Text alignment"}).click();await page.getByRole("button",{name:"Text alignment SE",exact:true}).click()
+    await page.locator('summary[title="Text alignment"]').click();await page.getByRole("button",{name:"Text alignment SE",exact:true}).click()
     await expect(page.locator('[data-map-decoration="note"]')).toHaveCSS("justify-content","flex-end");await expect(page.locator('[data-map-decoration="note"]')).toHaveCSS("text-align","right")
     await page.screenshot({path:".cache/map-text-tools.png"});await saved(page);const doc=JSON.parse((await raw(page)).text),note=doc.decorations.find((item:any)=>item.id==="note");expect(note.align).toBe("se");expect(note.runs.find((run:any)=>run.text==="beta")).toMatchObject({bold:true,italic:true,underline:true});expect(note.runs[0].bold).not.toBe(true)
-    await page.locator(".desk_map_text_options > summary").filter({hasText:"Text style"}).click();await page.getByRole("button",{name:"Bold",exact:true}).click();await saved(page)
+    await page.locator('summary[title="Text style"]').click();await page.getByRole("button",{name:"Bold",exact:true}).click();await saved(page)
     expect(JSON.parse((await raw(page)).text).decorations.find((item:any)=>item.id==="note").runs.every((run:any)=>run.bold)).toBe(true)
     await page.getByRole("button",{name:"View map",exact:true}).click();await expect(editor).toHaveAttribute("contenteditable","false");await page.reload();await files(page)
     await expect(page.getByRole("textbox",{name:"Map annotation",exact:true})).toHaveText("Alpha beta gamma");await expect(page.locator('[data-map-decoration="note"]')).toHaveCSS("text-align","right")
 })
 test("View stays disabled with a progress badge until the current save commits",async({page})=>{
     await prepare(page);await edit(page);await page.evaluate(()=>{const original=FileSystemFileHandle.prototype.createWritable;let hold=true;FileSystemFileHandle.prototype.createWritable=function(options){if(this.name==="modes.json"&&hold){hold=false;return new Promise(resolve=>{(window as any).releaseMapSave=()=>original.call(this,options).then(resolve)})}return original.call(this,options)}})
-    await page.getByRole("textbox",{name:"Map annotation",exact:true}).fill("Saving changed text");const view=page.getByRole("button",{name:"View map",exact:true});await expect(view).toBeDisabled();await expect(view.locator(".desk_map_save_badge")).toBeVisible();await expect(page.locator(".desk_map_status")).not.toContainText("Some map edits are unsaved")
+    const editor=page.getByRole("textbox",{name:"Map annotation",exact:true});await editor.focus();const toolbar=await page.locator(".desk_map_tools").boundingBox();await editor.fill("Saving changed text");const view=page.getByRole("button",{name:"View map",exact:true});await expect(view).toBeDisabled();await expect(view.locator(".desk_map_save_badge")).toBeVisible();await expect(view.locator(".desk_map_save_badge")).toHaveText("");expect(await page.locator(".desk_map_tools").boundingBox()).toEqual(toolbar);await expect(page.locator(".desk_map_tools [data-map-action=download_unsaved]")).toHaveCount(0);await expect(page.getByRole("button",{name:"Download unsaved maps",exact:true})).toBeHidden();await expect(page.locator(".desk_map_status")).not.toContainText("Some map edits are unsaved")
     await expect.poll(()=>page.evaluate(()=>typeof(window as any).releaseMapSave)).toBe("function");await page.evaluate(()=>{(window as any).releaseMapSave()});await saved(page);await expect(view.locator(".desk_map_save_badge")).toBeHidden()
 })
 test("focused objects expose automatic and custom paints with no backup directories",async({page})=>{
@@ -94,4 +94,25 @@ test("re-entering edit after a saved camera change stays clean",async({page})=>{
     const before=await raw(page)
     await page.getByRole("button",{name:"View map",exact:true}).click();await edit(page);await saved(page)
     await page.getByRole("button",{name:"View map",exact:true}).click();expect(await raw(page)).toEqual(before)
+})
+
+
+test("paint and text icons expose tooltips and style panels open above without resizing the toolbar",async({page})=>{
+    await prepare(page);await edit(page);await page.getByRole("textbox",{name:"Map annotation",exact:true}).focus()
+    for(const title of ["Color","Border","Fill"]) { const field=page.locator(`.desk_map_paint_field[title="${title}"]`);await expect(field.locator(":scope > svg")).toHaveCount(1);expect(await field.evaluate(node=>Array.from(node.childNodes).filter(child=>child.nodeType===3).map(child=>child.textContent).join("").trim())).toBe("") }
+    await page.getByRole("combobox",{name:"Color",exact:true}).selectOption("custom");await page.getByLabel("Color (Custom)",{exact:true}).fill("#aa2244");await saved(page)
+    expect(JSON.parse((await raw(page)).text).decorations.find((item:any)=>item.id==="note").color).toBe("#aa2244")
+    await page.getByRole("combobox",{name:"Color",exact:true}).selectOption("primary");await expect(page.getByLabel("Color (Custom)",{exact:true})).toBeHidden()
+    const toolbar=await page.locator(".desk_map_tools").boundingBox()
+    for(const [title,panel] of [["Text alignment",".desk_map_alignment_grid"],["Text style",".desk_map_style_panel"]]) { const summary=page.locator(`summary[title="${title}"]`);await expect(summary).toHaveText("");await expect(summary).toHaveCSS("list-style-type","none");await summary.click();await expect(page.locator(panel)).toBeVisible();const bounds=(await page.locator(panel).boundingBox())!;expect(bounds.y+bounds.height).toBeLessThan(toolbar!.y);expect(await page.locator(".desk_map_tools").boundingBox()).toEqual(toolbar);await summary.click() }
+    await page.locator('summary[title="Text style"]').click();await page.screenshot({path:".cache/map-compact-toolbar.png"})
+})
+
+test("Delete removes a keyboard-focused object while editable text keeps character deletion",async({page})=>{
+    await prepare(page);await edit(page)
+    const editor=page.getByRole("textbox",{name:"Map annotation",exact:true});await editor.fill("abc");await editor.press("Home");await editor.press("Delete");await expect(editor).toHaveText("bc");await expect(page.locator('[data-map-decoration="note"]')).toHaveCount(1)
+    await page.locator('[data-map-decoration="box"]').focus();await page.keyboard.press("Delete");await expect(page.locator('[data-map-decoration="box"]')).toHaveCount(0)
+    await page.locator('[data-map-decoration="note"]').focus();await page.keyboard.press("Delete");await expect(page.locator('[data-map-decoration="note"]')).toHaveCount(0);await saved(page)
+    expect(JSON.parse((await raw(page)).text).decorations).toEqual([])
+    await page.reload();await files(page);await expect(page.locator(".desk_map_decoration")).toHaveCount(0)
 })
