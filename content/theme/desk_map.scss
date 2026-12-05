@@ -24,7 +24,7 @@
 .desk_map_node_name { display: block; }
 .desk_map_icon { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: middle; }
 @media (orientation: portrait) {
-    .desk_map_view { grid-area: 1 / 1; min-height: calc(100dvh - 5em); }
+    .desk_map_view { grid-area: 1 / 1; min-height: 0; }
 }
 
 // Shared options geometry for every desk theme.

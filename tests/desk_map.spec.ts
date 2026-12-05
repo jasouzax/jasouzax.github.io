@@ -50,6 +50,7 @@ test("menu description grows above tabs; maps pan, zoom, follow tabs and restore
     await expect(button).toHaveAttribute("aria-label", "Windows")
     await expect(windows.first()).toBeHidden()
     await expect(page.locator('[data-map-id="window:1"]')).toBeVisible()
+    await edit_on(page)
     await page.locator('[data-map-action="in"]').click()
     const canvas = page.locator(".desk_map_canvas")
     await expect(canvas).toHaveCSS("transform", /matrix\(1\.2,/)
@@ -77,7 +78,7 @@ test("initial map mode exits when a window tab is activated and rehydrates after
     await page.locator("#head_tabs a[data-desk-tab]").first().click()
     await expect(page.locator("#desk")).toHaveAttribute("data-display-mode", "window")
     await expect(page.locator(".desk > .desk_wbox").first()).toBeVisible()
-    await page.reload()
+    await page.reload(); await edit_on(page)
     await expect(page.locator(".desk_map_view")).toHaveCount(1)
     await expect(page.locator("#desk")).toHaveAttribute("data-display-mode", "map")
 })
@@ -86,6 +87,10 @@ test("portrait map supports pointer panning and window creation returns to windo
     await page.setViewportSize({ width: 480, height: 900 })
     await fixture(page, true)
     const surface = page.locator(".desk_map_surface"), canvas = page.locator(".desk_map_canvas")
+    await edit_on(page)
+    await page.screenshot({path:".cache/map-portrait.png"})
+    const tools = (await page.locator(".desk_map_tools").boundingBox())!, footer = (await page.locator(".site_foot").boundingBox())!
+    expect(tools.y + tools.height).toBeLessThanOrEqual(footer.y)
     const rect = (await surface.boundingBox())!
     const x = rect.x + rect.width - 25, y = rect.y + 125
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 60, y - 40); await page.mouse.up()
@@ -100,6 +105,7 @@ test("map node placement persists by menu and follows pointer and keyboard movem
     await page.locator("#head_menu > summary").click()
     await page.getByText("Manual", { exact: true }).click()
     await page.locator(".desk_side_mode").click()
+    await edit_on(page)
     const card = page.locator('[data-map-id="authored"]')
     const rect = (await card.boundingBox())!
     await page.mouse.move(rect.x + 60, rect.y + 12); await page.mouse.down()
@@ -109,7 +115,7 @@ test("map node placement persists by menu and follows pointer and keyboard movem
     await card.locator("a").focus()
     await page.keyboard.press("Shift+ArrowRight")
     await expect(card).toHaveCSS("left", "120px")
-    await page.reload()
+    await page.reload(); await edit_on(page)
     await page.locator("#head_menu > summary").click()
     await page.getByText("Manual", { exact: true }).click()
     await page.locator(".desk_side_mode").click()
@@ -139,7 +145,8 @@ async function select_menu(page: Page, name: string): Promise<void> {
     const tab = page.locator(`.desk_side_tabs_drop[data-path="${name}"]`)
     if (!await tab.evaluate(node => node.hasAttribute("open"))) await tab.locator(":scope > summary").click()
 }
-async function map_on(page: Page): Promise<void> { if (await page.locator("#desk").getAttribute("data-display-mode") !== "map") await page.locator(".desk_side_mode").click() }
+async function edit_on(page: Page): Promise<void> { if (await page.locator(".desk_map_view").isVisible() && !await page.locator(".desk_map_view").evaluate(node => node.hasAttribute("data-map-editing"))) { const button = page.getByRole("button", { name: "Edit map", exact: true }); await expect(button).toBeEnabled(); await button.click() } }
+async function map_on(page: Page): Promise<void> { if (await page.locator("#desk").getAttribute("data-display-mode") !== "map") await page.locator(".desk_side_mode").click(); await edit_on(page) }
 
 async function draw_rectangle(page: Page): Promise<void> {
     await page.locator('[data-map-action="rectangle"]').click()
@@ -159,20 +166,20 @@ test("Files root groups are editable and mouse rectangles use dragged bounds and
     const box = page.locator(".desk_map_decoration_rectangle[data-selected]")
     expect(await box.evaluate(element => parseFloat((element as HTMLElement).style.width) % 40)).toBe(0); expect(await box.evaluate(element => parseFloat((element as HTMLElement).style.height) % 40)).toBe(0)
     await expect.poll(() => box.evaluate(element => getComputedStyle(element, "::after").borderTopColor)).toBe("rgb(11, 42, 66)")
-    await page.getByLabel("Decoration color", { exact: true }).fill("#aa2244"); await page.getByLabel("Decoration color", { exact: true }).dispatchEvent("input")
+    await page.getByRole("combobox", { name: "Fill", exact: true }).selectOption("custom"); await page.getByLabel("Fill color", { exact: true }).fill("#aa2244"); await page.getByLabel("Fill color", { exact: true }).dispatchEvent("input")
     await expect(box).toHaveCSS("background-color", "rgb(170, 34, 68)")
-    await page.getByRole("combobox", { name: "Rectangle border", exact: true }).selectOption("none"); await expect.poll(() => box.evaluate(element => getComputedStyle(element, "::after").borderTopColor)).toBe("rgba(0, 0, 0, 0)")
-    await page.getByRole("combobox", { name: "Rectangle border", exact: true }).selectOption("custom")
+    await page.getByRole("combobox", { name: "Border", exact: true }).selectOption("none"); await expect.poll(() => box.evaluate(element => getComputedStyle(element, "::after").borderTopColor)).toBe("rgba(0, 0, 0, 0)")
+    await page.getByRole("combobox", { name: "Border", exact: true }).selectOption("custom")
     await page.getByLabel("Border color", { exact: true }).fill("#2244aa"); await page.getByLabel("Border color", { exact: true }).dispatchEvent("input"); await expect.poll(() => box.evaluate(element => getComputedStyle(element, "::after").borderTopColor)).toBe("rgb(34, 68, 170)")
-    await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("jazu:map:v2:")).some(key => JSON.parse(localStorage.getItem(key)!).decorations.some((item: any) => item.border === "#2244aa" && item.fill)))).toBe(true)
+    await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("jazu:map:v2:")).some(key => JSON.parse(localStorage.getItem(key)!).decorations.some((item: any) => item.border === "#2244aa" && item.background === "#aa2244")))).toBe(true)
     const id = await box.getAttribute("data-map-decoration")
     await page.screenshot({ path: ".cache/map-root-groups.png" })
-    await page.reload(); await select_menu(page, "file:///"); await map_on(page); await page.locator(".desk_map_breadcrumbs").getByRole("button", { name: "/", exact: true }).click()
+    await page.reload(); await edit_on(page); await select_menu(page, "file:///"); await map_on(page); await page.locator(".desk_map_breadcrumbs").getByRole("button", { name: "/", exact: true }).click()
     await expect(page.locator(".desk_map_group_title")).toHaveCount(5); await expect(page.locator(`[data-map-decoration="${id}"]`)).toHaveCSS("background-color", "rgb(170, 34, 68)"); await expect.poll(() => page.locator(`[data-map-decoration="${id}"]`).evaluate(element => getComputedStyle(element, "::after").borderTopColor)).toBe("rgb(34, 68, 170)")
 })
 
 test("drawing tools remain armed for mouse and keyboard placement", async ({ page }) => {
-    await page.goto("/desk/network"); await expect(page.locator(".desk_map_node").first()).toBeVisible()
+    await page.goto("/desk/network"); await edit_on(page); await expect(page.locator(".desk_map_node").first()).toBeVisible()
     const button = page.locator('[data-map-action="rectangle"]'), surface = page.locator(".desk_map_surface")
     await button.dispatchEvent("click", { detail: 1 }); await expect(page.locator(".desk_map_decoration_rectangle")).toHaveCount(0)
     await expect(button).toHaveAttribute("aria-pressed", "true")
@@ -239,7 +246,7 @@ test("compute field focus follows its outline and the final menu tab has no trai
 })
 
 test("compute controls stay compact and automatically update their parent router", async ({ page }) => {
-    await page.goto("/desk/network"); await select_menu(page, "desk:computes")
+    await page.goto("/desk/network"); await edit_on(page); await select_menu(page, "desk:computes")
     const router = page.locator('[data-router-id="router-1"]'); await router.locator(":scope > details > summary").click()
     await expect(router.getByLabel("Router name", { exact: true })).toHaveCount(0); await expect(router.getByRole("button", { name: "Apply router" })).toHaveCount(0)
     await router.getByLabel("Internet", { exact: true }).uncheck(); await expect(router).toContainText("Internet: disabled")
@@ -249,7 +256,7 @@ test("compute controls stay compact and automatically update their parent router
     await expect(computer.getByRole("combobox")).toHaveCount(0); await expect(computer.getByRole("button", { name: "Connect", exact: true })).toHaveCount(0)
     const ip = computer.getByLabel("IP address", { exact: true }); await ip.fill("192.168.5.8"); await ip.press("Tab"); await expect(computer).toContainText("192.168.5.8")
     expect((await computer.locator(".desk_outlined_field").boundingBox())!.height).toBeLessThan(40)
-    await page.reload(); await select_menu(page, "desk:computes"); await router.locator(":scope > details > summary").click(); await expect(router.getByLabel("Internet", { exact: true })).not.toBeChecked()
+    await page.reload(); await edit_on(page); await select_menu(page, "desk:computes"); await router.locator(":scope > details > summary").click(); await expect(router.getByLabel("Internet", { exact: true })).not.toBeChecked()
 })
 
 test("Files is a resizable directory desktop with previews, breadcrumbs and per-folder layout files", async ({ page }) => {
@@ -276,7 +283,7 @@ test("Files is a resizable directory desktop with previews, breadcrumbs and per-
 })
 
 test("grid ports reconnect computers and connector segments retain user-defined elbows", async ({ page }) => {
-    await page.goto("/desk/network"); await select_menu(page, "desk:computes")
+    await page.goto("/desk/network"); await edit_on(page); await select_menu(page, "desk:computes")
     await page.locator('[data-options-for="desk:computes"]').getByRole("button", { name: "Router", exact: true }).click()
     await page.locator(".desk_item_rename").press("Enter")
     const router_id = await page.locator('[data-router-id]').filter({ hasText: "Router 2" }).getAttribute("data-router-id")
@@ -292,18 +299,21 @@ test("grid ports reconnect computers and connector segments retain user-defined 
     await expect(edge).not.toHaveAttribute("d", original!); const edited = await edge.getAttribute("d")
     await expect(page.locator(".desk_map_view")).toHaveCSS("backdrop-filter", "none")
     const grid = page.locator(".desk_map_grid"); await expect(grid).toHaveCSS("background-size", /^40px 40px/); await page.locator('[data-map-action="in"]').click(); await expect(grid).toHaveCSS("background-size", /^48px 48px/)
-    await page.reload(); await expect(edge).toHaveAttribute("d", edited!)
+    await page.reload(); await edit_on(page); await expect(edge).toHaveAttribute("d", edited!)
 })
 
 test("map decorations persist image, rectangle and editable text independently of resources", async ({ page }) => {
-    await page.goto("/desk/network"); await expect(page.locator(".desk_map_node").first()).toBeVisible()
+    await page.goto("/desk/network"); await edit_on(page); await expect(page.locator(".desk_map_node").first()).toBeVisible()
     await draw_rectangle(page); await page.locator('[data-map-action="text"]').click(); await page.locator(".desk_map_surface").click({ position: { x: 700, y: 450 } }); await page.keyboard.press("Escape")
     await page.getByRole("textbox", { name: "Map annotation", exact: true }).fill("Office network")
     await page.getByRole("textbox", { name: "Map annotation", exact: true }).press("Tab")
-    await page.locator('.desk_map_tools input[type="file"]').setInputFiles({ name: "pixel.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9v8AAAAASUVORK5CYII=", "base64") })
+    const chooser = page.waitForEvent("filechooser"); await page.getByRole("button", { name: "Upload image", exact: true }).click()
+    await (await chooser).setFiles({ name: "pixel.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9v8AAAAASUVORK5CYII=", "base64") })
+    await expect(page.locator('[data-map-action="image"]')).toHaveAttribute("aria-busy", "false")
+    await page.locator(".desk_map_surface").click({ position: { x: 600, y: 500 } }); await page.keyboard.press("Escape")
     await expect(page.locator(".desk_map_decoration")).toHaveCount(3)
     await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("jazu:map:v2:")).some(key => JSON.parse(localStorage.getItem(key)!).decorations.length === 3))).toBe(true)
-    await page.reload(); await expect(page.locator(".desk_map_decoration")).toHaveCount(3); await expect(page.getByRole("textbox", { name: "Map annotation", exact: true })).toHaveValue("Office network")
+    await page.reload(); await edit_on(page); await expect(page.locator(".desk_map_decoration")).toHaveCount(3); await expect(page.getByRole("textbox", { name: "Map annotation", exact: true })).toHaveText("Office network")
     await page.screenshot({ path: ".cache/map-network-workspace.png" })
 })
 
@@ -342,7 +352,7 @@ test("shared board documents use their writable filesystem instead of a private 
     await draw_rectangle(page)
     await expect.poll(() => page.evaluate(async () => { try { return JSON.parse(await (await (await navigator.storage.getDirectory()).getFileHandle("shared-board.json")).getFile().then(file => file.text())).decorations.length } catch (error) { if (error instanceof SyntaxError || (error as DOMException).name === "NotFoundError") return 0; throw error } })).toBe(1)
     expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("jazu:map:v2:")).length)).toBe(0)
-    await page.reload(); await select_menu(page, "file:///"); await map_on(page); await expect(page.locator(".desk_map_decoration")).toHaveCount(1)
+    await page.reload(); await edit_on(page); await select_menu(page, "file:///"); await map_on(page); await expect(page.locator(".desk_map_decoration")).toHaveCount(1)
 })
 
 test("process ports forward live stdout into stdin", async ({ page }) => {
@@ -377,7 +387,7 @@ test("People keeps relationship placement read-only on four-by-one cells", async
 })
 
 test("customizable maps draw, edit and persist elbow design connectors", async ({ page }) => {
-    await page.goto("/desk/network"); await expect(page.locator(".desk_map_node").first()).toBeVisible()
+    await page.goto("/desk/network"); await edit_on(page); await expect(page.locator(".desk_map_node").first()).toBeVisible()
     const tool = page.getByRole("button", { name: "Draw elbow connector", exact: true })
     await tool.click(); await expect(tool).toHaveAttribute("aria-pressed", "true")
     const surface = (await page.locator(".desk_map_surface").boundingBox())!
@@ -425,7 +435,7 @@ test("customizable maps draw, edit and persist elbow design connectors", async (
     await endpoint.click(); await expect(arrow.locator('[data-map-marker-position="start"]')).toHaveAttribute("data-map-marker-type", "diamond")
     await endpoint.click(); await expect(arrow.locator('[data-map-marker-position="start"]')).toHaveCount(0)
     await arrow.locator('[data-map-elbow-endpoint="end"]').click(); await expect(arrow.locator('[data-map-marker-position="end"]')).toHaveAttribute("data-map-marker-type", "diamond")
-    await page.reload()
+    await page.reload(); await edit_on(page)
     const restored = page.locator(`[data-map-decoration="${id}"]`)
     await expect(restored).toHaveCSS("left", left)
     await expect(restored.locator('[data-map-marker-position="end"]')).toHaveAttribute("data-map-marker-type", "diamond")
@@ -476,7 +486,7 @@ test("Files nodes fill collapsed bounds, tint body backgrounds and simplify only
 })
 
 test("rectangles resize only at their edges and node borders match", async ({ page }) => {
-    await page.goto("/desk/network"); await expect(page.locator(".desk_map_node").first()).toBeVisible(); await draw_rectangle(page)
+    await page.goto("/desk/network"); await edit_on(page); await expect(page.locator(".desk_map_node").first()).toBeVisible(); await draw_rectangle(page)
     const rectangle = page.locator(".desk_map_decoration_rectangle[data-selected]"), initial = await rectangle.evaluate(node => ({ left: (node as HTMLElement).style.left, top: (node as HTMLElement).style.top, width: (node as HTMLElement).style.width, height: (node as HTMLElement).style.height }))
     const box = (await rectangle.boundingBox())!
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2 + 80); await page.mouse.up()
@@ -491,18 +501,18 @@ test("rectangles resize only at their edges and node borders match", async ({ pa
     expect(await page.locator(".desk_map_node").first().evaluate(element => { const css = getComputedStyle(element, "::after"); return [css.borderTopColor, css.borderTopWidth, css.borderTopStyle, css.borderTopLeftRadius] })).toEqual(expected)
 })
 test("text is placed by click or drag and its default color follows the theme", async ({ page }) => {
-    await page.goto("/desk/network"); await expect(page.locator(".desk_map_node").first()).toBeVisible()
+    await page.goto("/desk/network"); await edit_on(page); await expect(page.locator(".desk_map_node").first()).toBeVisible()
     const tool = page.locator('[data-map-action="text"]'), surface = page.locator(".desk_map_surface")
     await tool.click(); await expect(page.locator(".desk_map_decoration_text")).toHaveCount(0); await expect(tool).toHaveAttribute("aria-pressed", "true")
     const area = (await surface.boundingBox())!
     await page.mouse.move(area.x + 600, area.y + 400); await page.mouse.down(); await page.mouse.move(area.x + 760, area.y + 480); await page.mouse.up()
-    const item = page.locator(".desk_map_decoration_text").first(), input = item.locator("textarea")
+    const item = page.locator(".desk_map_decoration_text").first(), input = item.locator(".desk_map_text")
     await expect(item).toHaveCSS("width", "160px"); await expect(item).toHaveCSS("height", "80px"); await input.fill("Theme annotation")
     await expect(input).toHaveCSS("color", "rgb(11, 42, 66)")
     await page.emulateMedia({ colorScheme: "dark" }); await expect(input).toHaveCSS("color", "rgb(230, 250, 255)")
     await surface.click({ position: { x: 800, y: 550 } }); await expect(page.locator(".desk_map_decoration_text")).toHaveCount(2); await expect(tool).toHaveAttribute("aria-pressed", "true")
     await page.keyboard.press("Escape"); await expect(tool).toHaveAttribute("aria-pressed", "false")
-    await page.reload(); await expect(page.getByRole("textbox", { name: "Map annotation", exact: true }).first()).toHaveValue("Theme annotation")
+    await page.reload(); await edit_on(page); await expect(page.getByRole("textbox", { name: "Map annotation", exact: true }).first()).toHaveText("Theme annotation")
     await expect(page.getByRole("textbox", { name: "Map annotation", exact: true }).first()).toHaveCSS("color", "rgb(230, 250, 255)")
 })
 test("new file nodes avoid occupied dimensions and icons open files and folders", async ({ page }) => {
@@ -514,7 +524,7 @@ test("new file nodes avoid occupied dimensions and icons open files and folders"
     const enter = async () => { await select_menu(page, "file:///"); await map_on(page); await page.locator('[data-map-id="file:/home/user/Placement board"] > .desk_map_node_head > .desk_map_icon').click() }
     await enter(); const old = page.locator('[data-map-id="file:/home/user/Placement board/old.txt"]'); await expect(old).toHaveCSS("height", "120px")
     await page.evaluate(async () => { const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle("Placement board"), writer = await (await folder.getFileHandle("a-new.txt", { create: true })).createWritable(); await writer.write("New file"); await writer.close() })
-    await page.reload(); await enter()
+    await page.reload(); await edit_on(page); await enter()
     const added = page.locator('[data-map-id="file:/home/user/Placement board/a-new.txt"]')
     await expect(added).toHaveCSS("left", "40px"); await expect(added).toHaveCSS("top", "160px"); await expect(old).toHaveCSS("left", "40px"); await expect(old).toHaveCSS("top", "40px")
     await added.locator(":scope > .desk_map_node_head > .desk_map_icon").click(); await expect(page.locator(".desk_wbox_body_text_input")).toHaveValue("New file")
@@ -541,14 +551,14 @@ test("folder viewports pan independently in cells and retain their offset", asyn
     await page.mouse.move(inner.x + 180, inner.y + 60); await page.mouse.down(); await page.mouse.move(inner.x + 223, inner.y + 17); await page.mouse.up()
     await expect(nestedWorld).toHaveCSS("transform", "matrix(1, 0, 0, 1, 40, -40)"); await expect(world).toHaveCSS("transform", "matrix(1, 0, 0, 1, -40, 40)")
     await expect.poll(() => page.evaluate(async () => { const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle("Pan folder"); return JSON.parse(await (await (await folder.getFileHandle(".jazu-desktop.json")).getFile()).text()).positions["file:./Child folder"]?.viewport })).toEqual({ x: 40, y: -40 })
-    await page.reload(); await select_menu(page, "file:///"); await map_on(page); await expect(world).toHaveCSS("transform", "matrix(1, 0, 0, 1, -40, 40)")
+    await page.reload(); await edit_on(page); await select_menu(page, "file:///"); await map_on(page); await expect(world).toHaveCSS("transform", "matrix(1, 0, 0, 1, -40, 40)")
     await expect(nestedWorld).toHaveCSS("transform", "matrix(1, 0, 0, 1, 40, -40)")
 })
 
 test.describe("touch map drawing", () => {
     test.use({ hasTouch: true })
     test("touch tools arm and place without an immediate object", async ({ page }) => {
-        await page.goto("/desk/network"); await expect(page.locator(".desk_map_node").first()).toBeVisible()
+        await page.goto("/desk/network"); await edit_on(page); await expect(page.locator(".desk_map_node").first()).toBeVisible()
         const tool = page.locator('[data-map-action="rectangle"]'), bounds = (await tool.boundingBox())!
         await page.touchscreen.tap(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
         await expect(tool).toHaveAttribute("aria-pressed", "true"); await expect(page.locator(".desk_map_decoration_rectangle")).toHaveCount(0)
@@ -558,7 +568,7 @@ test.describe("touch map drawing", () => {
 })
 
 test("origin axes are stronger than grid lines and track pan and zoom", async ({ page }) => {
-    await page.goto("/desk/network"); await expect(page.locator(".desk_map_node").first()).toBeVisible()
+    await page.goto("/desk/network"); await edit_on(page); await expect(page.locator(".desk_map_node").first()).toBeVisible()
     const axes = page.locator(".desk_map_axes"), grid = page.locator(".desk_map_grid"), surface = page.locator(".desk_map_surface")
     expect(Number(await axes.evaluate(element => getComputedStyle(element).opacity))).toBeGreaterThan(Number(await grid.evaluate(element => getComputedStyle(element).opacity)))
     await surface.focus(); for (let i = 0; i < 8; i++) await page.keyboard.press("ArrowLeft"); for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowUp")
@@ -593,7 +603,7 @@ async function selection_fixture(page: Page, readonly = false): Promise<void> {
             { id: "wire", kind: "elbow", x: 640, y: 320, width: 160, height: 80, text: "", color: "primary" },
         ] })); await writer.close()
     })
-    await page.reload(); await select_menu(page, "file:///"); await map_on(page); await expect(page.locator('[data-map-id="a"]')).toBeVisible()
+    await page.reload(); await edit_on(page); await select_menu(page, "file:///"); await map_on(page); await expect(page.locator('[data-map-id="a"]')).toBeVisible()
 }
 async function world_screen(page: Page, point: { x: number, y: number }): Promise<{ x: number, y: number }> {
     return page.locator(".desk_map_canvas").evaluate((element, point) => { const surface = element.parentElement!.getBoundingClientRect(), matrix = new DOMMatrix(getComputedStyle(element).transform); return { x: surface.x + matrix.e + matrix.a * point.x, y: surface.y + matrix.f + matrix.d * point.y } }, point)
@@ -627,7 +637,7 @@ test("Shift-drag selects intersecting mixed objects under pan/zoom and moves the
     await expect(page.locator("#desk")).toHaveAttribute("data-display-mode", "map")
     await page.screenshot({ path: ".cache/map-group-movement.png" })
     await expect.poll(() => page.evaluate(async () => { const file = await (await (await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile(); return JSON.parse(await file.text()).positions.a })).toEqual({ x: 160, y: 160, width: 120, height: 80, preview: true, viewport: { x: -40, y: 40 } })
-    await page.reload(); await select_menu(page, "file:///"); await map_on(page); await expect(a).toHaveCSS("left", "160px"); await expect(page.locator("[data-map-selected]")).toHaveCount(0)
+    await page.reload(); await edit_on(page); await select_menu(page, "file:///"); await map_on(page); await expect(a).toHaveCSS("left", "160px"); await expect(page.locator("[data-map-selected]")).toHaveCount(0)
 })
 test("selected rectangles, images and elbow paths translate without resizing, and Escape cancels", async ({ page }) => {
     await selection_fixture(page)
@@ -685,7 +695,7 @@ test("centered borders and joining corners update while nodes move", async ({ pa
         const writer = await (await (await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).createWritable()
         await writer.write(JSON.stringify({ version: 1, positions: { a: { x: 80, y: 120, width: 160, height: 40 }, b: { x: 240, y: 120, width: 160, height: 40 }, c: { x: 80, y: 160, width: 160, height: 40 } }, routes: {}, decorations: [{ id: "box", kind: "rectangle", x: 240, y: 160, width: 160, height: 40, text: "", color: "#56b7c7", border: "primary" }] })); await writer.close()
     })
-    await page.reload(); await select_menu(page, "file:///"); await map_on(page)
+    await page.reload(); await edit_on(page); await select_menu(page, "file:///"); await map_on(page)
     const a = page.locator('[data-map-id="a"]'), b = page.locator('[data-map-id="b"]'), rectangle = page.locator('[data-map-decoration="box"]')
     await expect(a).toHaveCSS("border-bottom-right-radius", "0px")
     await expect(b).toHaveCSS("border-bottom-left-radius", "0px")
@@ -715,7 +725,7 @@ test("cancelled map gestures leave geometry and saved bytes unchanged", async ({
     const segment=await wire.locator('[data-map-elbow-segment="1"]').evaluate((element:SVGPathElement)=>{const point=element.getPointAtLength(element.getTotalLength()/2).matrixTransform(element.getScreenCTM()!);return{x:point.x,y:point.y}})
     await test.step("cancel elbow",async()=>{await cancel_drag(segment.x,segment.y,40,40);await expect(wire.locator(".desk_map_elbow_line")).toHaveAttribute("d",path!)})
     await expect(page.locator("#desk")).toHaveAttribute("data-display-mode","map")
-    await page.reload();await select_menu(page,"file:///");await map_on(page);await expect(a).toHaveCSS("left","80px")
+    await page.reload(); await edit_on(page);await select_menu(page,"file:///");await map_on(page);await expect(a).toHaveCSS("left","80px")
     expect(await page.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text())).toBe(original)
     expect(await page.evaluate(()=>Object.keys(localStorage).some(key=>key.startsWith("jazu:map:unsaved:")))).toBe(false)
 })
@@ -732,7 +742,7 @@ test("failed saves retain edits for retry and downloadable recovery after reload
     await page.evaluate(()=>{(window as any).failMapWrites=false});await retry.click();await expect(retry).toBeHidden()
     await expect.poll(()=>page.evaluate(async()=>JSON.parse(await(await(await(await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text()).positions.a.x)).toBe(120)
     await page.evaluate(()=>{(window as any).failMapWrites=true});await a.focus();await page.keyboard.press("Shift+ArrowRight");await expect(retry).toBeVisible()
-    page.once("dialog",dialog=>dialog.accept());await page.reload();await select_menu(page,"file:///");await map_on(page);await expect(a).toHaveCSS("left","120px")
+    page.once("dialog",dialog=>dialog.accept());await page.reload(); await edit_on(page);await select_menu(page,"file:///");await map_on(page);await expect(a).toHaveCSS("left","120px")
     const downloadButton=page.getByRole("button",{name:"Download unsaved maps",exact:true});await expect(downloadButton).toBeVisible()
     const [download]=await Promise.all([page.waitForEvent("download"),downloadButton.click()]);expect(JSON.parse(await readFile((await download.path())!,"utf8")).positions.a.x).toBe(160)
     expect(await page.evaluate(async()=>JSON.parse(await(await(await(await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text()).positions.a.x)).toBe(120)
@@ -772,7 +782,7 @@ test("queued reverse edits and stalled saves keep the latest recovery snapshot",
 test("unreadable layout files disable editing instead of allowing unsavable changes",async({page})=>{
     await selection_fixture(page)
     await page.evaluate(async()=>{const writer=await(await(await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).createWritable();await writer.write("broken layout");await writer.close()})
-    await page.reload();await select_menu(page,"file:///");await map_on(page)
+    await page.reload(); await edit_on(page);await select_menu(page,"file:///");await map_on(page)
     await expect(page.locator(".desk_map_view")).toHaveAttribute("data-map-readonly","");await expect(page.locator('[data-map-action="rectangle"]')).toBeHidden();await expect(page.locator(".desk_map_status")).not.toHaveText("")
     const a=page.locator('[data-map-id="a"]');await expect(a).toBeVisible();const left=await a.evaluate(element=>element.style.left);await a.focus();await page.keyboard.press("Shift+ArrowRight");await expect(a).toHaveCSS("left",left)
     expect(await page.evaluate(async()=>(await(await(await navigator.storage.getDirectory()).getFileHandle("selection-board.json")).getFile()).text())).toBe("broken layout")
@@ -792,11 +802,11 @@ test("Shared Computer root accepts saved metadata and preserves its file while o
     expect(await read()).toEqual({text:original.text,modified:original.modified})
     await home.focus();await page.keyboard.press("Shift+ArrowRight");await expect.poll(async()=>JSON.parse((await read()).text).positions["file:./home"]?.x).toBe(280)
     const saved=JSON.parse((await read()).text);expect(saved.root_groups).toBe(true);expect(saved.root_layout_version).toBe(3);expect(saved.metadata).toEqual({label:"My custom root"})
-    await page.reload();await select_menu(page,"file:///");await map_on(page);await page.locator(".desk_map_breadcrumbs").getByRole("button",{name:"/",exact:true}).click();await expect(home).toHaveCSS("left","280px")
+    await page.reload(); await edit_on(page);await select_menu(page,"file:///");await map_on(page);await page.locator(".desk_map_breadcrumbs").getByRole("button",{name:"/",exact:true}).click();await expect(home).toHaveCSS("left","280px")
 })
 
 test("elbow tools draw straight lines in all directions and keep them straight after reload",async({page})=>{
-    await page.goto("/desk/network");await expect(page.locator(".desk_map_node").first()).toBeVisible()
+    await page.goto("/desk/network"); await edit_on(page);await expect(page.locator(".desk_map_node").first()).toBeVisible()
     const base=await page.locator(".desk_map_canvas").evaluate(element=>{const surface=element.parentElement!.getBoundingClientRect(),m=new DOMMatrix(getComputedStyle(element).transform);return{x:Math.round((surface.width*.55-m.e)/m.a/20)*20,y:Math.round((surface.height*.2-m.f)/m.d/20)*20}})
     const tool=page.getByRole("button",{name:"Draw elbow connector",exact:true});await tool.click()
     const cases=[{x:base.x,y:base.y,dx:180,dy:0},{x:base.x+200,y:base.y+60,dx:-180,dy:0},{x:base.x,y:base.y+120,dx:0,dy:180},{x:base.x+200,y:base.y+300,dx:0,dy:-180}]
@@ -819,6 +829,6 @@ test("elbow tools draw straight lines in all directions and keep them straight a
     await expect(first.locator(".desk_map_elbow_line")).toHaveAttribute("d",records[0].path)
     await expect.poll(()=>page.evaluate(()=>Object.keys(localStorage).some(key=>key.startsWith("jazu:map:unsaved:")))).toBe(false)
     expect(await page.evaluate(async()=>{const root=await navigator.storage.getDirectory(),maps=await(await root.getDirectoryHandle(".jazu")).getDirectoryHandle("maps");const names:string[]=[];for await(const item of maps.values())names.push(item.name);return names.every(name=>name.endsWith(".json"))})).toBe(true)
-    await page.reload()
+    await page.reload(); await edit_on(page)
     for(const item of records)await expect(page.locator(`[data-map-decoration="${item.id}"] .desk_map_elbow_line`)).toHaveAttribute("d",item.path)
 })
