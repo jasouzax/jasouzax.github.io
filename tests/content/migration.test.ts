@@ -207,7 +207,11 @@ test("project research compiles to ordered, nested explanations without actions"
         const desk = page.node.children[0]
         assert.deepEqual(desk.children.filter(node => node.tag === "menu").map(node => node.attrs.name), ["Files", "Overview", "Version"])
         const overview = desk.children.find(node => node.attrs.name === "Overview")!
-        assert.deepEqual(overview.children.map(node => node.attrs.name), Object.values(research_sections))
+        assert.deepEqual(overview.children.filter(node => node.tag === "entry").map(node => node.attrs.name), Object.values(research_sections))
+        const maps = overview.children.filter(node => node.tag === "map")
+        assert.equal(maps.length, 1)
+        assert.equal(maps[0].attrs.kind, "overview")
+        assert.equal(maps[0].attrs.storage, "/srv/projects/study/.jazu-overview.json")
         assert.equal(overview.children[0].attrs.data, "Working name & motto.")
         assert.equal(overview.children[0].children.length, 0)
         assert.equal(overview.children[1].children[0].children[0].attrs.data, "Cost body.")
