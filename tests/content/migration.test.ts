@@ -216,6 +216,10 @@ test("project research compiles to ordered, nested explanations without actions"
         assert.equal(overview.children[0].children.length, 0)
         assert.equal(overview.children[1].children[0].children[0].attrs.data, "Cost body.")
         const { document } = parseHTML(to_html(render_desk({ model, page, lang: page.lang, expertise: null }, desk)))
+        const overview_map = document.querySelector('[data-map-kind="overview"]')
+        assert(overview_map, "The generated project pinboard must survive HTML rendering")
+        assert.equal(overview_map.getAttribute("data-map-storage"), "/srv/projects/study/.jazu-overview.json")
+        assert(overview_map.hasAttribute("data-map-auto"))
         const panel = document.querySelectorAll(".desk_side_page")[1]
         assert.equal(panel.querySelectorAll(":scope > .desk_side_item").length, 9)
         assert.equal(panel.querySelectorAll("a,button,[data-path]").length, 0)
