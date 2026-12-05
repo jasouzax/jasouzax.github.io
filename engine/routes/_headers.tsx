@@ -4,12 +4,19 @@ import { validate_serve } from "../../shared/nodes.ts"
 
 export function headers_file(inline_hashes: string[], style_hashes: string[] = [], base_url = "", onion?: string): string {
     if (onion) validate_serve({ onion })
+    for (const hash of [...inline_hashes, ...style_hashes]) {
+        if (!/^[A-Za-z0-9+/]{43}=$/.test(hash)) throw new Error("CSP hashes must be base64 SHA-256 digests")
+    }
     const script_hashes = inline_hashes.map((hash) => `'sha256-${hash}'`).join(" ")
     const repository = base_url ? `https://repo.${new URL(base_url).hostname}` : ""
     const websocket = base_url ? new URL(base_url).origin.replace(/^http/, "ws") : ""
     const csp = [
         "default-src 'self'",
+        "base-uri 'self'",
+        "object-src 'none'",
+        "form-action 'self'",
         `script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' ${script_hashes}`.trim(),
+        "script-src-attr 'none'",
         `style-src 'self' ${style_hashes.map(hash => `'sha256-${hash}'`).join(" ")}`.trim(),
         "style-src-attr 'unsafe-inline'",
         // Any page can enter the desktop through the SPA. xterm generates
