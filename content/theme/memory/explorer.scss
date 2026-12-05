@@ -1,0 +1,287 @@
+/* Memory's Explorer surfaces share behavior with Default but own their paint and row geometry. */
+:root[data-theme="memory"] {
+    --m-menu-bg: #d3e5fa;
+    --m-menu-ink: #102b63;
+    --m-menu-line: #95b7e0;
+    --m-file-ink: #000;
+    --m-startw: 48px;
+    --m-trayw: 9em;
+    :is(.desk_side_icon, .desk_side_item_icon, .desk_files_icon, .desk_wbox_head_icon),
+    #head .list_summ > span[aria-hidden="true"],
+    .desk_side_tabs_drop > summary > span[aria-hidden="true"],
+    .desk_wbox_head_tool > span[aria-hidden="true"] { font-family: Jasouza, sans-serif; }
+
+    #head_path > a:first-child,
+    #head_menu ~ #head_path > a:first-child {
+        position: static;
+        display: inline-flex;
+        height: auto;
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        color: inherit;
+    }
+    #head_tabs { padding-left: .5em; }
+    #head_menu ~ #head_tabs { padding-left: calc(var(--m-startw) + 8px); }
+    #head_menu[hidden] ~ #head_tabs { padding-left: .5em; }
+    #head_menu > .list_summ { width: var(--m-startw); padding-inline: 4px 8px; border-radius: 0 999px 999px 0; }
+    #head_account .list_drop_li > button { background: transparent; color: inherit; border: 1px solid transparent; box-shadow: none; font-family: var(--xp-ui); }
+    #head_account .list_drop_li > button:is(:hover, :focus-visible):enabled { background: #316ac5; color: #fff; }
+    #head_tray > .list:not(#head_window) > .list_summ { width: 2.5rem; }
+    #head_tray > .list:not(#head_window) > .list_summ > span { font-size: 24px; line-height: 1; }
+    #head_tabs > a {
+        display: inline-flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 28px;
+        line-height: 1.2;
+        padding: 0 10px;
+        box-sizing: border-box;
+    }
+    #head_tabs > a > .head_tab_name { display: block; grid-area: auto; line-height: 1.2; font-family: var(--xp-ui); font-size: 12px; }
+    #head_tabs > a > span:not(.head_tab_name) { margin: 0; flex: 0 0 auto; }
+
+    .desk_wbox_head { flex: 0 0 auto; }
+    .desk_wbox_body_doc { padding: 18px; background: var(--xe-content); color: var(--xe-ink); font: 15px/1.55 var(--xp-ui); }
+    .desk_wbox_body_doc > :is(p, ul, ol, blockquote) { max-width: 78ch; }
+    .desk_messages, .desk_save_dialog, .desk_map_node, .desk_map_tools, .desk_map_breadcrumbs { font-family: var(--xp-ui); }
+    .desk_map_icon { font-family: Jasouza, sans-serif; }
+    .desk_map_tools { border-radius: 2px; border-color: var(--xe-in); background: var(--xe-face); box-shadow: inset 1px 1px #ffffff80, 1px 2px 4px #0004; }
+    .desk_map_tool { border-radius: 2px; color: var(--xe-ink); }
+    .desk_map_node { border-radius: 2px; background: var(--xe-content); color: var(--xe-ink); border-color: var(--xe-in); box-shadow: 1px 1px 2px #0003; }
+    body:has(.desk)::before, body:has(.desk)::after { display: none; }
+    // The final hero can reach the document's scroll limit before the preceding sticky search row leaves view.
+    &:has(#contact:target) .expertise,
+    &:has(#contact:target) .expertise * { visibility: hidden !important; }
+
+    // Contact is a second hero in the current DOM, rather than the retired .contact markup.
+    #contact.landing .landing_panel { width: 100%; max-width: 36rem; padding: 0; gap: 0; overflow: hidden; border: 3px solid var(--xp-blue); border-radius: 8px 8px 0 0; background: var(--xe-face); color: var(--xe-ink); box-shadow: var(--xp-frame), 3px 5px 12px #0005; }
+    #contact .landing_panel::before, #contact .landing_panel::after { display: none; }
+    #contact .landing_name { width: 100%; box-sizing: border-box; margin: 0; padding: 8px 12px; font: bold 18px/1.4 var(--xp-ui); color: #fff; -webkit-text-fill-color: currentColor; background: var(--xp-title); text-transform: none; letter-spacing: 0; filter: none; text-shadow: 1px 1px #003d8c; }
+    #contact .landing_name::before, #contact .landing_name::after { display: none; }
+    #contact .landing_lead { margin: 16px 16px 0; padding: 0; font: 15px/1.5 var(--xp-ui); color: var(--xe-ink); background: transparent; box-shadow: none; border: 0; text-shadow: none; }
+    #contact .landing_contacts { display: block; box-sizing: border-box; width: calc(100% - 32px); max-width: none; margin: 16px; padding: 0; border: 1px solid var(--xe-in); background: var(--xe-content); list-style: none; }
+    #contact .landing_contact { display: grid; grid-template: auto auto / 32px minmax(0, 1fr); gap: 2px 12px; min-height: 54px; padding: 10px 12px; box-sizing: border-box; border: 0; border-top: 1px solid var(--xe-sbr); border-radius: 0; background: transparent; color: var(--xe-ink); box-shadow: none; font: 14px/1.3 var(--xp-ui); text-shadow: none; }
+    #contact li:first-child .landing_contact { border-top: 0; }
+    #contact .landing_contact:hover { background: var(--m-menu-bg); }
+    #contact .landing_contact_icon { grid-area: 1 / 1 / span 2; align-self: center; font: 28px/1 Jasouza, sans-serif; }
+    #contact .landing_contact_type { grid-area: 1 / 2; font: 11px/1.3 var(--xp-ui); color: var(--xe-label); letter-spacing: 0; }
+    #contact .landing_contact_value { grid-area: 2 / 2; font: bold 14px/1.4 var(--xp-ui); color: var(--xe-ink); white-space: normal; overflow-wrap: anywhere; }
+    #contact .landing_actions { box-sizing: border-box; width: calc(100% - 32px); margin: 0 16px 16px; justify-content: flex-end; }
+    #contact .landing_btn { font-family: var(--xp-ui); font-size: 14px; }
+
+    @media (orientation: portrait) {
+        .desk_wbox_head { height: auto; min-height: 60px; grid-template-rows: 24px 26px; gap: 2px 0; }
+        .desk_wbox_head_source > :is(.desk_wbox_head_mime, .desk_wbox_head_mode, .desk_wbox_head_address) { background: var(--xe-content); color: var(--xe-ink); text-shadow: none; border-color: var(--xe-in); }
+        .desk_wbox_head_address > .desk_wbox_head_path:focus { background: var(--xe-content); }
+        #contact.landing .landing_panel { max-width: 100%; }
+    }
+
+    .desk_wbox_head_address > .desk_wbox_head_path {
+        opacity: 0;
+        pointer-events: none;
+        font-family: var(--xp-ui);
+        &:focus { opacity: 1; pointer-events: auto; }
+    }
+    .desk_wbox_head_address:has(> .desk_wbox_head_path:focus) > .desk_wbox_head_breadcrumbs { visibility: hidden; }
+    .desk_wbox_head_breadcrumbs { font-family: var(--xp-ui); }
+
+    /* Explorer's rows scroll normally; inherited sticky offsets use a different font scale. */
+    .desk_side_item_box {
+        display: block;
+        font: 12px/1.4 var(--xp-ui);
+        --head: 24px;
+        --stack: 0px;
+    }
+    .desk_side_item_box > .desk_side_item_head {
+        --tree-expander-side: left;
+        position: relative;
+        top: auto;
+        display: grid;
+        grid-template: auto / 22px minmax(0, 1fr);
+        align-items: center;
+        min-height: 24px;
+        margin: 0;
+        padding: 1px 4px 1px 18px;
+        border: 0;
+        font: inherit;
+        box-sizing: border-box;
+    }
+    .desk_side_item_box > .desk_side_item_head::after {
+        left: 3px !important;
+        top: calc(12px - var(--m-ex) / 2) !important;
+        pointer-events: auto;
+    }
+    .desk_side_item_box > .desk_side_item_head::after { z-index: 2; }
+    // One guide axis passes through the centre of each 9px expansion box.
+    .desk_side_page .desk_side_item_sub > li > .desk_side_item > .desk_side_item_box::before {
+        content: ""; position: absolute; left: 7px; top: 0; bottom: 0; width: 1px; height: auto;
+        z-index: 1; pointer-events: none;
+        background: repeating-linear-gradient(180deg, var(--m-dot) 0 1px, transparent 1px 2px);
+    }
+    .desk_side_page .desk_side_item_sub > li:last-child > .desk_side_item > .desk_side_item_box::before { bottom: auto; height: 12px; }
+    .desk_side_page .desk_side_item_sub > li > .desk_side_item > .desk_side_item_box > .desk_side_item_head::before {
+        content: ""; display: block; position: absolute; inset: auto; left: 7px; top: 12px;
+        width: 11px; height: 1px; margin: 0; border: 0; z-index: 1; pointer-events: none;
+        background: repeating-linear-gradient(90deg, var(--m-dot) 0 1px, transparent 1px 2px);
+    }
+    .desk_side_item_head > .desk_side_item_icon { grid-area: 1 / 1; font-size: 20px; height: auto; line-height: 1; margin: 0; }
+    .desk_side_item_head > .desk_side_item_name { grid-area: 1 / 2; font: inherit; font-weight: bold; margin: 0; }
+    .desk_side_item_head > :is(.desk_side_item_code, .desk_side_item_date) { grid-column: 2; font-size: 11px; }
+    .desk_side_item_box > :is(.desk_side_item_info, .desk_side_item_body, .desk_side_item_tool) { position: static; margin: 0; }
+    .desk_side_item_box > .desk_side_item_sub { margin: 0 0 0 15px; padding: 0; border-left: 0; }
+    .desk_side_item_box:not([open]) > :not(summary) { display: none; }
+
+    /* XP thumbnails are reserved for media. Other files retain their real type icon. */
+    .desk_wbox_body_folder { background: var(--xe-content); color: var(--xe-ink); font-family: var(--xp-ui); }
+    .desk_folder_grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); grid-auto-rows: 112px; gap: 8px; }
+    .desk_folder_tile {
+        padding: 5px;
+        gap: 4px;
+        border: 1px solid transparent;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        color: var(--m-file-ink);
+        font: 12px/1.3 var(--xp-ui);
+        align-items: center;
+        text-align: center;
+        &:hover:enabled { background: var(--m-menu-bg); border-color: var(--m-menu-line); }
+        &[aria-selected="true"], &[data-selected] { background: #316ac5; color: #fff; border-color: #1647a4; }
+    }
+    .desk_folder_preview { height: 68px; aspect-ratio: auto; border-radius: 0; background: transparent; }
+    .desk_folder_preview > :is(.desk_folder_text, .desk_folder_card, .desk_folder_cover, .desk_folder_more) { display: none; }
+    .desk_folder_preview > .desk_folder_glyph { display: none !important; }
+    .desk_folder_preview:not(:has(> img))::before { content: attr(data-icon); content: attr(data-icon) / ""; font-family: Jasouza, sans-serif; font-size: 40px; line-height: 1; }
+    .desk_folder_tile .desk_folder_glyph { position: static; font-size: 40px; line-height: 1; filter: none; }
+    .desk_folder_glyph::before { display: none; }
+    .desk_folder_name { display: block; width: 100%; max-height: 2.6em; color: inherit; text-align: center; overflow-wrap: anywhere; }
+
+    .desk_side_head { grid-template-columns: 60px minmax(0, 1fr) 28px; }
+    .desk_side_head > .desk_side_icon { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; font-size: 36px; line-height: 1; box-sizing: border-box; }
+    .desk_side_head > .desk_side_mode {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        min-width: 24px;
+        min-height: 24px;
+        padding: 2px;
+        color: #fff;
+        background: var(--xp-btn);
+        border: 1px solid #fff;
+        border-radius: 3px;
+        box-shadow: inset 1px 1px #ffffff70;
+        opacity: 1;
+        > svg { display: none; }
+        &::before { content: ""; width: 13px; height: 12px; box-sizing: border-box; border: 1px solid currentColor; background: linear-gradient(currentColor, currentColor) 0 1px / 100% 2px no-repeat; }
+        &[aria-pressed="true"] { box-shadow: inset 1px 1px #00357e; background: #1855b4; }
+    }
+    .desk_menu_options,
+    .desk_files_bar,
+    .desk_side_item_tool {
+        color: var(--m-menu-ink);
+        background: var(--m-menu-bg);
+        border: 1px solid var(--m-menu-line);
+        font-family: var(--xp-ui);
+        --line: var(--m-menu-line);
+    }
+    .desk_files_bar :is(button, legend), .desk_side_item_tool button { color: var(--m-menu-ink); background: transparent; border-color: var(--m-menu-line); text-shadow: none; }
+    .desk_files_bar button:hover:enabled, .desk_side_item_tool button:hover:enabled { background: #ffffff80; }
+    .desk_side :is(.desk_files_buttons, .desk_side_item_tool) > button:disabled { color: var(--m-menu-ink); opacity: .5; }
+    .desk_files_bar .desk_files_icon { font-size: 22px; }
+    .desk_menu_options .desk_option_caption { color: var(--m-menu-ink); opacity: 1; border-color: var(--m-menu-line); }
+    .desk_menu_options .desk_option_buttons > button { color: var(--m-menu-ink); background: transparent; border: 0; padding: 3px 8px; line-height: 1.2; }
+    .desk_menu_options .desk_option_buttons > button:disabled { color: var(--m-menu-ink); opacity: .5; }
+    .desk_menu_options .desk_option_buttons > button:hover:enabled { background: #ffffff70; }
+
+    // Native 16px toolbar images; no font fallback, interpolation or double button face.
+    .desk_wbox_head .desk_wbox_head_navigation > button.desk_wbox_head_tool {
+        display: grid;
+        place-items: center;
+        border: 1px solid transparent;
+        border-radius: 2px;
+        background: transparent;
+        box-shadow: none;
+        &:disabled { filter: grayscale(1); }
+    }
+    .desk_wbox_head :is(.desk_wbox_head_navigation > button.desk_wbox_head_tool, .desk_wbox_head_fullscreen, .desk_wbox_head_download) > span {
+        display: block;
+        width: 16px;
+        height: 16px;
+        font-size: 0;
+        line-height: 0;
+        background: var(--m-toolbar-image) center / 16px 16px no-repeat;
+    }
+    @each $action, $image in ("previous": "Back_small", "forward": "Forward_small", "refresh": "Refresh_small", "fullscreen": "Full_Screen_small") {
+        .desk_wbox_head_#{$action} { --m-toolbar-image: url("winxp/toolbar/png/#{$image}.png"); }
+    }
+    .desk_wbox_head_download { --m-toolbar-image: url("winxp/icons/shdocvw.dll_14_113.ico.png"); }
+    @each $action, $image in ("copy": "Copy_small", "cut": "Cut_small", "paste": "Paste_small", "delete": "Delete_small") {
+        .desk_side button[data-act="#{$action}"] > .desk_files_icon {
+            display: block;
+            width: 20px;
+            height: 20px;
+            font-size: 0;
+            background: url("winxp/toolbar/png/#{$image}.png") center / 16px 16px no-repeat;
+        }
+    }
+    .desk_wbox_head_drop > summary {
+        width: 18px;
+        min-width: 18px;
+        padding: 0;
+        font-size: 0;
+        line-height: 0;
+        background: repeating-linear-gradient(90deg, transparent 0 3px, #ffffffb0 3px 4px, #003f9e 4px 5px) center / 10px 16px no-repeat !important;
+        cursor: var(--m-cur-grab);
+        > span { visibility: hidden; }
+    }
+}
+
+// Windows High Contrast removes background images. Keep the accessible glyph fallback visible.
+@media (forced-colors: active) {
+    :root[data-theme="memory"] .desk_wbox_head_drop > summary { font: 20px/1 Jasouza, sans-serif; background: none !important; }
+    :root[data-theme="memory"] .desk_wbox_head :is(.desk_wbox_head_navigation > button.desk_wbox_head_tool, .desk_wbox_head_fullscreen, .desk_wbox_head_download) > span,
+    :root[data-theme="memory"] .desk_side button[data-act] > .desk_files_icon {
+        font-size: 20px;
+        line-height: 1;
+        width: 20px;
+        height: 20px;
+    }
+}
+
+:root[data-theme="memory"][data-mode="dark"] { --m-menu-bg: #343e50; --m-menu-ink: #f2f5fb; --m-menu-line: #718198; --m-file-ink: #ececec; --m-scroll-face: #767676; --m-scroll-edge: #aaa; }
+@media (prefers-color-scheme: dark) {
+    :root[data-theme="memory"]:not([data-mode="light"]) { --m-menu-bg: #343e50; --m-menu-ink: #f2f5fb; --m-menu-line: #718198; --m-file-ink: #ececec; --m-scroll-face: #767676; --m-scroll-edge: #aaa; }
+}
+
+/* Paint the arrow buttons themselves, rather than relying on a transparent native button. */
+html[data-theme="memory"] {
+    --m-scroll-face: #c5d5fc;
+    --m-scroll-edge: #7c9fd3;
+    --m-scroll-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath fill='%234d6185' d='M4 10l4-4 4 4z'/%3E%3C/svg%3E");
+    --m-scroll-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath fill='%234d6185' d='M4 6l4 4 4-4z'/%3E%3C/svg%3E");
+    --m-scroll-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath fill='%234d6185' d='M10 4l-4 4 4 4z'/%3E%3C/svg%3E");
+    --m-scroll-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath fill='%234d6185' d='M6 4l4 4-4 4z'/%3E%3C/svg%3E");
+    &::-webkit-scrollbar-button, & ::-webkit-scrollbar-button { display: none; }
+    &::-webkit-scrollbar-button:vertical:decrement, & ::-webkit-scrollbar-button:vertical:decrement,
+    &::-webkit-scrollbar-button:vertical:increment, & ::-webkit-scrollbar-button:vertical:increment,
+    &::-webkit-scrollbar-button:horizontal:decrement, & ::-webkit-scrollbar-button:horizontal:decrement,
+    &::-webkit-scrollbar-button:horizontal:increment, & ::-webkit-scrollbar-button:horizontal:increment {
+        display: block;
+        width: 17px;
+        height: 17px;
+        box-sizing: border-box;
+        border: 1px solid var(--m-scroll-edge);
+        border-radius: 2px;
+        background: var(--m-scroll-up) center / 17px 17px no-repeat, linear-gradient(135deg, #f0f5ff, var(--m-scroll-face));
+    }
+    &::-webkit-scrollbar-button:vertical:increment, & ::-webkit-scrollbar-button:vertical:increment { background-image: var(--m-scroll-down), linear-gradient(135deg, #f0f5ff, var(--m-scroll-face)); }
+    &::-webkit-scrollbar-button:horizontal:decrement, & ::-webkit-scrollbar-button:horizontal:decrement { background-image: var(--m-scroll-left), linear-gradient(135deg, #f0f5ff, var(--m-scroll-face)); }
+    &::-webkit-scrollbar-button:horizontal:increment, & ::-webkit-scrollbar-button:horizontal:increment { background-image: var(--m-scroll-right), linear-gradient(135deg, #f0f5ff, var(--m-scroll-face)); }
+    &::-webkit-scrollbar-button:start:increment, & ::-webkit-scrollbar-button:start:increment,
+    &::-webkit-scrollbar-button:end:decrement, & ::-webkit-scrollbar-button:end:decrement { display: none; }
+}

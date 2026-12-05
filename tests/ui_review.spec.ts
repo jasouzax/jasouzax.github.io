@@ -22,6 +22,7 @@ for (const theme of ["default", "memory"]) {
         await page.route("**/api/_/auth/host", route => route.fulfill({ status: 401, json: { error: { message: "Review credentials rejected" } } }))
         await page.route("**/review-source.txt", route => route.fulfill({ contentType: "text/plain", body: "Review source" }))
         await page.goto("/desk")
+        await page.locator("#head_account > summary").focus(); await page.locator("#head_account > summary").press("Enter"); await page.locator('[data-sign="host"]').click()
         const login = page.getByRole("dialog", { name: "Login with username" }); await expect(login).toBeVisible()
         for (const name of ["Username", "Password"]) expect((await login.getByLabel(name, { exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(40)
         const close = login.getByRole("button", { name: "Close", exact: true }); expect((await close.boundingBox())!.width).toBeGreaterThanOrEqual(32)

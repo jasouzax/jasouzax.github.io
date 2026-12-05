@@ -13,19 +13,19 @@
 - [x] Compile theme SCSS/XML into scoped, hashed, lazily loaded CSS (2.5)
 - [x] Inline shared geometry and mode-aware shimmer; load named themes without blocking first paint, with readable no-JavaScript and failure fallbacks (1.9)
 - [x] Diagonal SPA wipes through skeletons, preserve the signature node, isolate named skins with rollback on a failed theme change
-- [x] Default and Memory themes exist
-- [?] Both themes respond live to light/dark, reduced motion, higher/lower contrast, reduced transparency and forced colors; `tests/media_preferences.spec.ts` checks the matrix, focus and restoration. Physical assistive-technology/WCAG acceptance remains open.
+- [x] Default, Memory and Fresh themes exist
+- [?] All three themes respond live to light/dark, reduced motion, higher/lower contrast, reduced transparency and forced colors; `tests/media_preferences.spec.ts` checks the matrix, focus and restoration. Physical assistive-technology/WCAG acceptance remains open.
 - [x] Port monochrome/COLRv0 fonts to TypeScript with native Node compression (2.6)
   - [x] Independently decode TTF, WOFF, WOFF2, COLR and CPAL; verify BMP/astral mappings, metrics and reproducibility
 - [x] Remove obsolete Python icon assembly scripts; keep all authored outlines in theme XML
 - [x] ~~Retain the Python font compiler~~ superseded by the Node-only requirement
 - [ ] Replace the legacy theme background trees/renderers with the shared fixed canvas/slots contract (2.4.2)
 - [ ] COLRv1 gradients, OpenType-SVG/bitmap glyphs and contextual alternates (`calt`) — unimplemented, outside finalization
-- [ ] Further themes: Frutiger Aero, Punk, later vaporwave, inkblot, art nouveau
+- [ ] Further themes: Punk, later vaporwave, inkblot, art nouveau
 
 ## Contract
 
-Media preferences share `content/theme/preferences.scss`, included after each skin's rules. The overrides preserve text/focus colors when lowering decorative contrast, remove glass under reduced transparency, and use system colors/controls under forced colors. Decorative background images disappear in forced colors; Material glyph controls retain their icon font. Both background scripts stop continuous motion in forced colors as well as reduced motion. The inline loading skeleton has matching motion, transparency and forced-color fallbacks. Run `npx playwright test --config tests/preferences_browser.config.ts` after a build to check live changes for both skins.
+Media preferences share `content/theme/preferences.scss`, included after each skin's rules. The overrides preserve text/focus colors when lowering decorative contrast, remove glass under reduced transparency, and use system colors/controls under forced colors. Decorative background images disappear in forced colors; Material glyph controls retain their icon font. Default and Memory background scripts stop continuous motion in forced colors as well as reduced motion. The inline loading skeleton has matching motion, transparency and forced-color fallbacks. Run `npx playwright test --config tests/preferences_browser.config.ts` after a build to check live changes for all three skins.
 
 *This is the target contract; a described capability is not a claim that it has shipped. The status list above is authoritative.*
 
@@ -50,7 +50,7 @@ Media preferences share `content/theme/preferences.scss`, included after each sk
 
 SCSS receives the compiler's virtual module `jazu:api` (palette variables, `mode_light`, `mode_dark`, `mode_auto` mixins, and the generated expertise state data). A theme script exports `mount(root, options)` receiving the shared canvas and slots and returning `fade_in`, `fade_out`, `pause`, `resume`, `dispose`; it draws and animates but never creates DOM. Every theme's CSS shows a CSS-only approximation of its background; the script replaces it.
 
-Planned themes (the system is designed for any number): **Default** (sci-fi, clean, vectorized, dithering, contour map, rotating globe, glass), **Memory** (weirdcore/dreamcore, nostalgic operating-system look, ransom-note text), **Frutiger Aero**, **Punk**, and later vaporwave, inkblot and art nouveau. Themes use original assets only.
+Existing and planned themes (the system is designed for any number): **Default** (sci-fi, clean, vectorized, dithering, contour map, rotating globe, glass), **Memory** (weirdcore/dreamcore, nostalgic operating-system look, ransom-note text), **Fresh** (Frutiger Aero / Windows 7 glass, layered aqua landscape artwork and system text), **Punk**, and later vaporwave, inkblot and art nouveau. Themes use original assets only.
 
 ### 2.4.2 Slots and shared canvas
 

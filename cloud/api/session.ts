@@ -13,7 +13,7 @@ export async function session_route(request: Request, env: Work_Env): Promise<Re
     const host = host_user(env)
     const access = host || new URL(request.url).searchParams.get("fresh") === "1" ? null : await read_access(request, env)
     const session = access ?? await read_session(request, env)
-    const response = Response.json({ user: session ? { email: session.email, name: session.name, picture: session.picture, role: session.role, ...(session.step_up ? { step_up: true } : {}) } : null, csrf: session?.csrf ?? "", google_enabled: !host && Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), ...(host ? { host_login: true } : {}), owner_claim: Boolean(session && await owner_claim_available(env)) }, { headers: { "cache-control": "no-store", "referrer-policy": "no-referrer", vary: "Cookie" } })
+    const response = Response.json({ user: session ? { email: session.email, name: session.name, picture: session.picture, role: session.role, ...(session.step_up ? { step_up: true } : {}) } : null, csrf: session?.csrf ?? "", google_enabled: !host && Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), ...(host ? { host_login: true, host_login_required: env.HOST_LOGIN_REQUIRED === "1" } : {}), owner_claim: Boolean(session && await owner_claim_available(env)) }, { headers: { "cache-control": "no-store", "referrer-policy": "no-referrer", vary: "Cookie" } })
     const token = session_token(request)
     if (session && token && !host) response.headers.set("set-cookie", cookie(session_cookie, token, session_lifetime / 1000))
     if (session && !access && !host) {

@@ -6,6 +6,7 @@ import { attach_host } from "./host/ipc.ts"
 import { X509Certificate } from "node:crypto"
 import { open_browser } from "./browser.ts"
 import { browser_text } from "./browser/text.ts"
+import { host_login_required } from "../../shared/host/login.ts"
 
 export function launch_gui(address: string, directory: string): void {
     // Electron emits ready after the ESM entry finishes; awaiting it in the entry would deadlock startup.
@@ -30,6 +31,11 @@ export async function start_gui(address: string, directory: string): Promise<voi
             if (new URL(window.webContents.getURL()).origin !== url.origin) return
             void window.webContents.executeJavaScript(`(() => { const details = document.createElement('details'); details.id = 'jazu-lan-certificate'; const summary = document.createElement('summary'); summary.textContent = 'LAN certificate'; const value = document.createElement('code'); value.textContent = ${JSON.stringify(fingerprint)}; details.append(summary, value); document.body.append(details); })()`)
         })
+    }
+    if (host_login_required(true, process.geteuid?.())) {
+        const response = await window.webContents.session.fetch(`${url.origin}/api/_/session?fresh=1`, { credentials: "include", cache: "no-store", signal: AbortSignal.timeout(5000) })
+        const discovery = response.ok ? await response.json() as { host_login?: boolean, host_login_required?: boolean } : null
+        if (!discovery?.host_login || !discovery.host_login_required) throw new Error("A root desktop requires the authenticated local host service")
     }
     attach_host(window, url.origin, directory)
     const labels=browser_text(app.getLocale())

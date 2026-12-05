@@ -1,5 +1,9 @@
 // Shared accessible controls, applied after each theme's paint and component rules.
 :where(button, a, summary, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--focus, var(--accent, currentColor)) !important; outline-offset: 2px; }
+// This file follows each skin's preference mixin; preserve its stronger system focus ring.
+@media (forced-colors: active) {
+    :where(button, a, summary, input, select, textarea, [tabindex]):focus-visible { outline: 3px solid Highlight !important; }
+}
 .desk_wbox_head :focus-visible, .desk_wbox_body_text :focus-visible { outline-offset: -2px; }
 .desk_wbox_head_breadcrumbs > button { box-sizing: border-box; min-inline-size: 1.5rem; min-block-size: 1.5rem; padding-inline: .15em; }
 .desk_computes_menu .desk_outlined_control > :is(input, select):focus-visible { outline: none !important; }

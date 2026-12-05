@@ -3,7 +3,7 @@
  * Short-lived Drive access lives in memory; guest keys remain local until Google sign-in saves them to Drive or encrypted client recovery storage.
  */
 import { dialog_close_button } from "../site/dialog.ts"
-export type Auth_State = { user: { email: string, name: string, picture?: string, role: "owner" | "client", step_up?: boolean } | null, csrf: string, google_enabled: boolean, host_login?: boolean, owner_claim?: boolean }
+export type Auth_State = { user: { email: string, name: string, picture?: string, role: "owner" | "client", step_up?: boolean } | null, csrf: string, google_enabled: boolean, host_login?: boolean, host_login_required?: boolean, owner_claim?: boolean }
 let current: Auth_State | null = null
 let pending: Promise<Auth_State> | null = null
 let revision = 0
@@ -30,7 +30,15 @@ function paint(): void {
         const button = document.querySelector<HTMLElement>(`[data-sign="${action}"]`)
         if (button?.parentElement && (current?.host_login || action === "google" && !current?.google_enabled)) button.parentElement.hidden = true
     }
-    if (current?.host_login && !signed_in) open_host_login()
+    const root = document.documentElement
+    const gated = root.hasAttribute("data-host-login-gate") || Boolean(!signed_in && current?.host_login && current.host_login_required && document.querySelector(".desk"))
+    if (gated) {
+        if (signed_in) { location.reload(); return }
+        root.setAttribute("data-host-login-gate", "")
+        // Also remove the outgoing desktop on logout; the next successful login loads a fresh document.
+        document.getElementById("main-content")?.replaceChildren()
+        open_host_login()
+    }
     if (!signed_in) {
         const panel = document.querySelector<HTMLElement>("[data-passkey-panel]")
         if (panel) { panel.hidden = true; panel.replaceChildren() }
@@ -53,7 +61,7 @@ function paint(): void {
 
 function clear_identity(google_enabled: boolean): void {
     revision++
-    current = { user: null, csrf: "", google_enabled, ...(current?.host_login ? { host_login: true } : {}) }
+    current = { user: null, csrf: "", google_enabled, ...(current?.host_login ? { host_login: true, host_login_required: current.host_login_required } : {}) }
     pending = Promise.resolve(current)
     try { for (const key of Object.keys(sessionStorage)) if (key.startsWith("jazu_work_")) sessionStorage.removeItem(key) } catch {}
     paint()
@@ -118,14 +126,16 @@ function open_host_login(): void {
         return field
     }
     const header = document.createElement("div"); header.className = "desk_dialog_header"
-    const close = dialog_close_button(text.host_close, () => dialog.close()); header.append(title, close); form.append(header)
+    const locked = () => document.documentElement.hasAttribute("data-host-login-gate")
+    const close = dialog_close_button(text.host_close, () => { if (!locked()) dialog.close() }); header.append(title); if (!locked()) header.append(close); form.append(header)
+    dialog.addEventListener("cancel", event => { if (locked()) event.preventDefault() })
     const username = input("host_username", "text", "username"), password = input("host_password", "password", "current-password")
     const remember_label = document.createElement("label"), remember = document.createElement("input")
     remember.type = "checkbox"; remember_label.append(remember, document.createTextNode(text.host_remember))
     const submit = document.createElement("button"), actions = document.createElement("div")
     submit.type = "submit"; submit.textContent = text.host_submit; actions.className = "desk_dialog_actions"; actions.append(submit)
     dialog.addEventListener("close", () => { password.value = ""; dialog.remove() }, { once: true })
-    dialog.addEventListener("click", event => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close() } })
+    dialog.addEventListener("click", event => { if (!locked() && event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close() } })
     form.append(remember_label, status, actions); dialog.append(form); document.body.append(dialog)
     form.addEventListener("submit", event => {
         event.preventDefault(); if (submit.disabled) return
@@ -141,6 +151,7 @@ function open_host_login(): void {
 }
 
 export function init_sign(): void {
+    if (document.documentElement.hasAttribute("data-host-login-gate")) open_host_login()
     const completed = (data: { type?: string, error?: string }) => {
         if (data?.type !== "jazu:oauth") return
         clearInterval(login_timer); login_window = null
@@ -170,7 +181,7 @@ export function init_sign(): void {
         const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-sign]")
         if (!button) return
         event.preventDefault()
-        if (button.dataset.sign === "host") { open_host_login(); return }
+        if (button.dataset.sign === "host") { document.getElementById("head_account")?.removeAttribute("open"); open_host_login(); return }
         if (button.dataset.sign === "google" || button.dataset.sign === "drive") {
             try { google_sign_in(button.dataset.sign === "drive") }
             catch (error) { const notice = document.createElement("p"); notice.setAttribute("role", "alert"); notice.textContent = (error as Error).message; button.after(notice) }

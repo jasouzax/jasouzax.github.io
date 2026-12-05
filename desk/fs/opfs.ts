@@ -537,7 +537,8 @@ function on_click(event: MouseEvent): void {
     const rect = head.getBoundingClientRect()
     const box = head.parentElement as HTMLDetailsElement
     const was_open = box.open
-    const chevron = node.kind === "dir" && event.clientX >= rect.right - 24 && event.detail !== 0
+    const expander_left = getComputedStyle(head).getPropertyValue("--tree-expander-side").trim() === "left"
+    const chevron = node.kind === "dir" && (expander_left ? event.clientX <= rect.left + 18 : event.clientX >= rect.right - 24) && event.detail !== 0
     if (!modified && !chevron && event.detail === 1) first_click = { path: node.path, x: event.clientX, y: event.clientY }
     event.preventDefault()
     if (tree.draft) {

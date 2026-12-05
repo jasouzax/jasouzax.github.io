@@ -1,0 +1,155 @@
+/*
+ * Memory theme: Windows XP cursor set.
+ *   Entities: --m-cur-* custom properties (one per cursor role), the m_busy / m_progress keyframes, and the selector map that applies them.
+ *   Responsibility: replace every browser cursor keyword used in the Memory desk with the XP bitmap from winxp/cursor and winxp/anicursor.
+ *   Limits: loaded last in memory.xml so it wins ties against the shared sheets; the shared layout layer is unlayered-weaker and needs no override.
+ *   Each value ends in the native keyword so a failed image load still shows the right cursor.
+ *   Images render at half their bitmap dimensions via 2x density; hotspots use the same half scale.
+ */
+
+:root[data-theme="memory"] {
+    --m-cur-arrow: image-set(url("winxp/cursor/arrow_l.png") 2x) 0 0, default;
+    --m-cur-hand: image-set(url("winxp/cursor/harrow.png") 2x) 6 0, pointer;
+    --m-cur-grab: image-set(url("winxp/cursor/hmove.png") 2x) 8 9, grab;
+    --m-cur-text: image-set(url("winxp/cursor/beam_rl.png") 2x) 7 8, text;
+    --m-cur-cross: image-set(url("winxp/cursor/cross_rl.png") 2x) 8 8, crosshair;
+    --m-cur-move: image-set(url("winxp/cursor/move_l.png") 2x) 8 8, move;
+    --m-cur-help: image-set(url("winxp/cursor/help_l.png") 2x) 0 0, help;
+    --m-cur-no: image-set(url("winxp/cursor/no_l.png") 2x) 8 8, not-allowed;
+    --m-cur-ns: image-set(url("winxp/cursor/size4_l.png") 2x) 7 8, ns-resize;
+    --m-cur-ew: image-set(url("winxp/cursor/size3_l.png") 2x) 8 8, ew-resize;
+    --m-cur-nwse: image-set(url("winxp/cursor/size2_l.png") 2x) 8 8, nwse-resize;
+    --m-cur-nesw: image-set(url("winxp/cursor/size1_l.png") 2x) 8 8, nesw-resize;
+    --m-cur-busy: image-set(url("winxp/anicursor/hourglas-00.png") 2x) 8 8, wait;
+    --m-cur-progress: image-set(url("winxp/anicursor/appstart-00.png") 2x) 0 0, progress;
+}
+
+/* Hourglass and arrow+hourglass animate by swapping the cursor image; browsers without cursor animation keep the first frame. */
+@keyframes m_busy {
+    0% { cursor: image-set(url("winxp/anicursor/hourglas-00.png") 2x) 8 8, wait; }
+    6.667% { cursor: image-set(url("winxp/anicursor/hourglas-01.png") 2x) 8 8, wait; }
+    13.333% { cursor: image-set(url("winxp/anicursor/hourglas-02.png") 2x) 8 8, wait; }
+    20% { cursor: image-set(url("winxp/anicursor/hourglas-03.png") 2x) 8 8, wait; }
+    26.667% { cursor: image-set(url("winxp/anicursor/hourglas-04.png") 2x) 8 8, wait; }
+    33.333% { cursor: image-set(url("winxp/anicursor/hourglas-05.png") 2x) 8 8, wait; }
+    40% { cursor: image-set(url("winxp/anicursor/hourglas-06.png") 2x) 8 8, wait; }
+    46.667% { cursor: image-set(url("winxp/anicursor/hourglas-07.png") 2x) 8 8, wait; }
+    53.333% { cursor: image-set(url("winxp/anicursor/hourglas-08.png") 2x) 8 8, wait; }
+    60% { cursor: image-set(url("winxp/anicursor/hourglas-09.png") 2x) 8 8, wait; }
+    66.667% { cursor: image-set(url("winxp/anicursor/hourglas-10.png") 2x) 8 8, wait; }
+    73.333% { cursor: image-set(url("winxp/anicursor/hourglas-11.png") 2x) 8 8, wait; }
+    80% { cursor: image-set(url("winxp/anicursor/hourglas-12.png") 2x) 8 8, wait; }
+    86.667% { cursor: image-set(url("winxp/anicursor/hourglas-13.png") 2x) 8 8, wait; }
+    93.333% { cursor: image-set(url("winxp/anicursor/hourglas-14.png") 2x) 8 8, wait; }
+}
+
+@keyframes m_progress {
+    0% { cursor: image-set(url("winxp/anicursor/appstart-00.png") 2x) 0 0, progress; }
+    10% { cursor: image-set(url("winxp/anicursor/appstart-01.png") 2x) 0 0, progress; }
+    20% { cursor: image-set(url("winxp/anicursor/appstart-02.png") 2x) 0 0, progress; }
+    30% { cursor: image-set(url("winxp/anicursor/appstart-03.png") 2x) 0 0, progress; }
+    40% { cursor: image-set(url("winxp/anicursor/appstart-04.png") 2x) 0 0, progress; }
+    50% { cursor: image-set(url("winxp/anicursor/appstart-05.png") 2x) 0 0, progress; }
+    60% { cursor: image-set(url("winxp/anicursor/appstart-06.png") 2x) 0 0, progress; }
+    70% { cursor: image-set(url("winxp/anicursor/appstart-07.png") 2x) 0 0, progress; }
+    80% { cursor: image-set(url("winxp/anicursor/appstart-08.png") 2x) 0 0, progress; }
+    90% { cursor: image-set(url("winxp/anicursor/appstart-09.png") 2x) 0 0, progress; }
+}
+
+:root[data-theme="memory"] {
+    /* links and controls: the XP pointing hand; :where keeps this beatable by the specific rules below */
+    :where(a[href], button, summary, label[for], select, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"],
+        input:is([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="color"])) {
+        cursor: var(--m-cur-hand);
+    }
+
+    /* text entry, including contenteditable surfaces that would otherwise inherit the arrow */
+    :where(textarea, [contenteditable]:not([contenteditable="false"]),
+        input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="color"], [type="image"])) {
+        cursor: var(--m-cur-text);
+    }
+
+    /* draggable things and the floaters: the XP open hand */
+    [draggable="true"],
+    .desk_side_item_head[draggable="true"],
+    .desk_map_surface,
+    .desk_wbox_body_wysg_dot_rot {
+        cursor: var(--m-cur-grab);
+    }
+
+    /* unavailable controls */
+    :is(button, input, select, textarea, [aria-disabled="true"]):is(:disabled, [aria-disabled="true"]) {
+        cursor: var(--m-cur-no);
+    }
+
+    /* a busy dialog keeps its buttons disabled and says so with the hourglass */
+    .desk_dialog_actions > button:disabled,
+    [aria-busy="true"] {
+        cursor: var(--m-cur-busy);
+
+        @media (prefers-reduced-motion: no-preference) {
+            animation: m_busy 1s steps(1, end) infinite;
+        }
+    }
+
+    [aria-busy="true"]:not(button) {
+        cursor: var(--m-cur-progress);
+
+        @media (prefers-reduced-motion: no-preference) {
+            animation: m_progress .8s steps(1, end) infinite;
+        }
+    }
+
+    /* window and column resizing */
+    .desk_gap_col {
+        cursor: var(--m-cur-ew);
+    }
+
+    .desk_gap_row {
+        cursor: var(--m-cur-ns);
+    }
+
+    .desk_gap_corner,
+    .desk_map_resize,
+    .desk_wbox_body_wysg_dot_nw,
+    .desk_wbox_body_wysg_dot_se {
+        cursor: var(--m-cur-nwse);
+    }
+
+    .desk_wbox_body_wysg_dot_ne,
+    .desk_wbox_body_wysg_dot_sw {
+        cursor: var(--m-cur-nesw);
+    }
+
+    .desk_wbox_body_wysg_dot_n,
+    .desk_wbox_body_wysg_dot_s {
+        cursor: var(--m-cur-ns);
+    }
+
+    .desk_wbox_body_wysg_dot_e,
+    .desk_wbox_body_wysg_dot_w {
+        cursor: var(--m-cur-ew);
+    }
+
+    /* map boards */
+    .desk_map_view[data-map-drawing] .desk_map_surface,
+    .desk_map_port {
+        cursor: var(--m-cur-cross);
+    }
+
+    .desk_map_edge_handle,
+    .desk_map_decoration,
+    .desk_map_decoration_text::before {
+        cursor: var(--m-cur-move);
+    }
+
+    .desk_map_configuration {
+        cursor: var(--m-cur-arrow);
+    }
+}
+
+/* document-wide states set on <html> while a drag is in flight; they must beat every element rule */
+:root[data-theme="memory"].desk_resizing_col, :root[data-theme="memory"].desk_resizing_col * { cursor: var(--m-cur-ew) !important; }
+:root[data-theme="memory"].desk_resizing_row, :root[data-theme="memory"].desk_resizing_row * { cursor: var(--m-cur-ns) !important; }
+:root[data-theme="memory"].desk_resizing_corner, :root[data-theme="memory"].desk_resizing_corner * { cursor: var(--m-cur-nwse) !important; }
+:root[data-theme="memory"].desk_dragging, :root[data-theme="memory"].desk_dragging * { cursor: var(--m-cur-grab) !important; }
