@@ -2,7 +2,7 @@ import { computes_storage_name } from "../../fs/storage.ts"
 /** Durable compute catalog. Provider tokens are never stored here. */
 import { memory_directory, named_directory, type memory_handle } from "../../fs/memory.ts"
 import type { dir_handle, file_handle } from "../../fs/opfs.ts"
-export type Saved_Compute = { id: string, name: string, kind: "wasm" | "filesystem" | "folder" | "drive", handle?: dir_handle, folder?: string, email?: string, order: number, mount_point?: string, computers?: string[], grouping?: "computers" | "filesystem" }
+export type Saved_Compute = { id: string, name: string, kind: "wasm" | "filesystem" | "folder" | "drive", handle?: dir_handle, folder?: string, email?: string, order: number, mount_point?: string, mount_auto?: boolean, computers?: string[], grouping?: "computers" | "filesystem" }
 async function database(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open("jazu_computes", 1)

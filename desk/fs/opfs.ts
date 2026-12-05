@@ -330,6 +330,8 @@ function render_node(node: fs_node, current: tree_state): HTMLElement {
     return article
 }
 
+export function is_shared_filesystem(): boolean { return !remote_active }
+
 export function fs_root(): fs_node | null {
     return shared_root
 }
@@ -366,9 +368,10 @@ function note(message: string): void {
 // OPFS and a picked folder are both FileSystemDirectoryHandles. The DOM types in this project's TypeScript lib predate parts of the API, so the
 // bits used here are described locally.
 
-type writable_stream = { write(data: Blob | string): Promise<void>, close(): Promise<void> }
-export type file_handle = { kind: "file", name: string, getFile(): Promise<File>, createWritable?: () => Promise<writable_stream>, move?: (name: string) => Promise<void> }
+type writable_stream = { write(data: Blob | string): Promise<void>, close(): Promise<void>, abort?(): Promise<void> }
+export type file_handle = { kind: "file", name: string, getFile(): Promise<File>, createWritable?: (options?: { mode?: "exclusive", keepExistingData?: boolean }) => Promise<writable_stream>, move?: (name: string) => Promise<void> }
 export type dir_handle = {
+    volatile?: boolean
     kind: "directory"
     name: string
     values(): AsyncIterable<file_handle | dir_handle>
