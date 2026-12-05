@@ -6,18 +6,20 @@ import { account_identity } from "../../fs/account.ts"
 import { subscribe_processes } from "../../kernel/process.ts"
 import { map_image_icon } from "../../../shared/content/tags/map.ts"
 import { place_nodes, zoom_at, type Map_Graph, type Map_Node } from "./model.ts"
-import { cell, snap, connector, path_data, move_segment, type Point } from "./geometry.ts"
-import { empty_document, type Map_Document, type Decoration } from "./document.ts"
+import { cell, snap, connector_cell, snap_connector, connector, path_data, move_segment, move_endpoint, elbow_bounds, orthogonal, resize_rectangle, type Point } from "./geometry.ts"
+import { empty_document, decoration_color, next_endpoint_style, type Map_Document, type Decoration } from "./document.ts"
 import { map_storage, type Map_Storage } from "./storage.ts"
 import { read_positions } from "./positions.ts"
 import { directory_graph, preview_file, root_layout } from "./directory.ts"
+import { place_directory } from "./placement.ts"
 import { directory_preview, read_directory_preview, type Directory_Preview } from "./previews.ts"
+import { elbow_drawing, elbow_path } from "./elbow.ts"
 import { connect_flow, process_connections, disconnect_processes } from "./connections.ts"
 
 const svg_ns = "http://www.w3.org/2000/svg"
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, name = "", value = ""): HTMLElementTagNameMap[K] { const node = document.createElement(tag); node.className = name; node.textContent = value; return node }
 function svg<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<string, string>): SVGElementTagNameMap[K] { const node = document.createElementNS(svg_ns, tag); for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value); return node }
-const paths: Record<string, string> = { out: "M5 12h14", in: "M5 12h14M12 5v14", reset: "M3 10a9 9 0 1 1 2 8M3 3v7h7", text: "M4 5h16M12 5v15M8 20h8", rectangle: "M3 5h18v14H3z", image: "M3 3h18v18H3zM3 16l6-6 5 5 3-3 4 4M15 7h1", delete: "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15", settings: "M4 5h16M4 12h16M4 19h16M8 2v6M16 9v6M9 16v6", eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0", resize: "M8 20l12-12M14 20l6-6" }
+const paths: Record<string, string> = { out: "M5 12h14", in: "M5 12h14M12 5v14", reset: "M3 10a9 9 0 1 1 2 8M3 3v7h7", text: "M4 5h16M12 5v15M8 20h8", elbow: "M3 5h9v14h9M17 15l4 4-4 4", rectangle: "M3 5h18v14H3z", image: "M3 3h18v18H3zM3 16l6-6 5 5 3-3 4 4M15 7h1", delete: "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15", settings: "M4 5h16M4 12h16M4 19h16M8 2v6M16 9v6M9 16v6", eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0", resize: "M8 20l12-12M14 20l6-6" }
 type Sized = Map_Node & { x: number, y: number, width: number, height: number }
 type Hooks = { graph(map: HTMLElement, page: HTMLElement): Map_Graph }
 
@@ -25,15 +27,15 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     const side = desk.querySelector<HTMLElement>(".desk_side")!, toggle = side?.querySelector<HTMLButtonElement>(".desk_side_mode")
     if (!side || !toggle) return { dispose() {}, mode() {}, refresh() {} }
     const abort = new AbortController(), signal = abort.signal
-    const viewport = el("section", "desk_map_view"), surface = el("div", "desk_map_surface"), canvas = el("div", "desk_map_canvas"), grid = el("div", "desk_map_grid"), tools = el("div", "desk_map_tools"), crumbs = el("nav", "desk_map_breadcrumbs"), status = el("p", "desk_map_status")
+    const viewport = el("section", "desk_map_view"), surface = el("div", "desk_map_surface"), canvas = el("div", "desk_map_canvas"), grid = el("div", "desk_map_grid"), axes = el("div", "desk_map_axes"), tools = el("div", "desk_map_tools"), crumbs = el("nav", "desk_map_breadcrumbs"), status = el("p", "desk_map_status")
     viewport.id = "desk_map_view"; viewport.hidden = true; viewport.setAttribute("aria-label", text("desk_map")); surface.tabIndex = 0; surface.setAttribute("aria-label", text("desk_map")); crumbs.setAttribute("aria-label", text("map_directory")); status.setAttribute("role", "status")
-    surface.append(grid, canvas); viewport.append(surface, crumbs, tools, status); desk.append(viewport); toggle.setAttribute("aria-controls", viewport.id)
+    axes.setAttribute("aria-hidden", "true"); surface.append(grid, axes, canvas); viewport.append(surface, crumbs, tools, status); desk.append(viewport); toggle.setAttribute("aria-controls", viewport.id)
     let map: HTMLElement | null = null, page: HTMLElement | null = null, kind = "generic", readonly = false, loaded = false, serial = 0, graph_key = "", storage: Map_Storage | null = null, document_state = empty_document()
     let view = { x: 0, y: 0, scale: 1 }, file_path = "", desktop_scope = "", desktop_name = "", config = "", selected = "", suppress_click = false
     let files_graph: Map_Graph = { nodes: [], edges: [] }, nodes: Sized[] = [], current_graph: Map_Graph = { nodes: [], edges: [] }, directory_handle: import("../../fs/opfs.ts").dir_handle | undefined
     let saving: Promise<void> = Promise.resolve(), save_timer = 0, fit_pending = false
     const previews = new Map<string, { url: string, mime: string, text?: string }>(), pending_previews = new Set<string>(), directory_previews = new Map<string, Promise<Directory_Preview>>()
-    let drawing = false
+    let drawing: false | "rectangle" | "elbow" | "text" = false
     const directory_key = (path: string) => `${location.pathname}:${page?.dataset.path || page?.dataset.menuName}:${desk.dataset.compute || "vfs"}:${path}`
     const decorative_controls: HTMLElement[] = []
     const report = (error: unknown) => { if (!signal.aborted) status.textContent = error instanceof Error ? error.message : String(error) }
@@ -45,6 +47,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     const transform = () => {
         canvas.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`
         grid.style.backgroundSize = `${cell * view.scale}px ${cell * view.scale}px`; grid.style.backgroundPosition = `${view.x}px ${view.y}px`
+        axes.style.setProperty("--map-origin-x", `${view.x}px`); axes.style.setProperty("--map-origin-y", `${view.y}px`)
     }
     const zoom = (factor: number, x = surface.clientWidth / 2, y = surface.clientHeight / 2) => { view = zoom_at(view, factor, x, y); transform(); save_later() }
     function save_now(): void {
@@ -64,24 +67,27 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     function center(): void { if (["windows", "computes"].includes(kind)) fit_nodes(); else { view = { x: 0, y: 0, scale: 1 }; transform() }; save_later() }
     tool("out", "map_zoom_out", () => zoom(1 / 1.2)); tool("in", "map_zoom_in", () => zoom(1.2)); tool("reset", "map_reset", center)
     const center_point = () => ({ x: snap((surface.clientWidth / 2 - view.x) / view.scale), y: snap((surface.clientHeight / 2 - view.y) / view.scale) })
-    function add_decoration(type: Decoration["kind"], image?: string, bounds?: { x: number, y: number, width: number, height: number }): void {
+    function add_decoration(type: Decoration["kind"], image?: string, bounds?: { x: number, y: number, width: number, height: number, reverse_x?: boolean, reverse_y?: boolean }): void {
         if (readonly || !loaded) return
-        drawing = false; viewport.removeAttribute("data-map-drawing"); tools.querySelector('[data-map-action="rectangle"]')?.setAttribute("aria-pressed", "false")
+        if (type === "image") stop_drawing()
         if (document_state.decorations.length >= 100) return report(new Error(text("map_decoration_limit")))
-        const point = center_point(), decoration: Decoration = { id: crypto.randomUUID(), kind: type, ...point, width: type === "text" ? 160 : 240, height: type === "text" ? 80 : 160, text: type === "text" ? text("map_new_text") : "", color: "#56b7c7", border: "primary", fill: false, ...(image ? { image } : {}), ...bounds }
+        const point = center_point(), decoration: Decoration = { id: crypto.randomUUID(), kind: type, ...point, width: type === "text" ? 160 : 240, height: type === "text" ? 80 : 160, text: type === "text" ? text("map_new_text") : "", color: type === "text" || type === "elbow" ? "primary" : "#56b7c7", border: "primary", fill: false, ...(image ? { image } : {}), ...bounds }
         document_state.decorations.push(decoration); selected = decoration.id; force(); save_now()
         if (type === "text") canvas.querySelector<HTMLTextAreaElement>(`[data-map-decoration="${decoration.id}"] textarea`)?.focus()
     }
-    const rectangle_tool = tool("rectangle", "map_add_rectangle", () => { drawing = !drawing; viewport.toggleAttribute("data-map-drawing", drawing); rectangle_tool.setAttribute("aria-pressed", String(drawing)) })
-    rectangle_tool.setAttribute("aria-pressed", "false")
-    rectangle_tool.addEventListener("pointerup", event => { if (event.pointerType === "touch" || event.pointerType === "pen") { event.preventDefault(); drawing = false; add_decoration("rectangle"); rectangle_tool.dataset.touchCreated = "" } }, { signal })
-    rectangle_tool.addEventListener("click", event => { if (event.detail === 0 && !rectangle_tool.hasAttribute("data-touch-created")) { drawing = false; add_decoration("rectangle"); viewport.removeAttribute("data-map-drawing"); rectangle_tool.setAttribute("aria-pressed", "false"); return }; if (rectangle_tool.hasAttribute("data-touch-created")) { drawing = false; rectangle_tool.removeAttribute("data-touch-created"); viewport.removeAttribute("data-map-drawing"); rectangle_tool.setAttribute("aria-pressed", "false") } }, { signal })
-    decorative_controls.push(rectangle_tool, tool("text", "map_add_text", () => add_decoration("text")))
+    const drawing_tools = new Map<string, HTMLButtonElement>()
+    for (const type of ["rectangle", "elbow", "text"] as const) {
+        const button = tool(type, `map_add_${type}`, () => { const on = drawing !== type; stop_drawing(); drawing = on ? type : false; update_drawing() })
+        button.setAttribute("aria-pressed", "false"); drawing_tools.set(type, button); decorative_controls.push(button)
+    }
+    function update_drawing(): void { viewport.toggleAttribute("data-map-drawing", !!drawing); for (const [type, button] of drawing_tools) button.setAttribute("aria-pressed", String(drawing === type)) }
+    function stop_drawing(): void { if (drag?.draw) { const pointer = drag.pointer; drag = null; if (surface.hasPointerCapture(pointer)) surface.releasePointerCapture(pointer) }; drawing = false; update_drawing(); canvas.querySelector(".desk_map_draft")?.remove() }
+    function color_value(value: string): string { return value === "primary" ? getComputedStyle(viewport).getPropertyValue("--map-primary").trim() : value }
     const image_input = el("input"); image_input.type = "file"; image_input.accept = "image/png,image/jpeg,image/webp,image/gif"; image_input.hidden = true; tools.append(image_input)
     decorative_controls.push(tool("image", "map_add_image", () => image_input.click()))
     image_input.addEventListener("change", () => { const file = image_input.files?.[0]; image_input.value = ""; if (!file) return; if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type) || file.size > 5e6) return report(new Error(text("map_image_limit"))); const reader = new FileReader(); reader.onload = () => { if (!signal.aborted) add_decoration("image", String(reader.result)) }; reader.readAsDataURL(file) }, { signal })
     const color = el("input", "desk_map_color"); color.type = "color"; color.value = "#56b7c7"; color.ariaLabel = text("map_color"); tools.append(color); decorative_controls.push(color)
-    color.addEventListener("input", () => { const item = document_state.decorations.find(item => item.id === selected); if (item) { item.color = color.value; if (item.kind === "rectangle") { item.fill = true; fill.setAttribute("aria-pressed", "true") }; force(); save_later() } }, { signal })
+    color.addEventListener("input", () => { const item = document_state.decorations.find(item => item.id === selected); if (item) { item.color = color.value; item.custom_color = true; if (item.kind === "rectangle") { item.fill = true; fill.setAttribute("aria-pressed", "true") }; force(); save_later() } }, { signal })
     const fill = el("button", "desk_map_fill"); fill.type = "button"; fill.textContent = text("map_fill"); fill.ariaLabel = text("map_fill"); fill.setAttribute("aria-pressed", "false"); tools.append(fill); decorative_controls.push(fill)
     fill.addEventListener("click", () => { const item = document_state.decorations.find(item => item.id === selected); if (item) { item.fill = !item.fill; fill.setAttribute("aria-pressed", String(item.fill)); force(); save_later() } }, { signal })
     const border = el("select", "desk_map_border"); border.ariaLabel = text("map_border"); for (const value of ["primary", "none", "custom"]) border.append(new Option(text(`map_border_${value}`), value)); tools.append(border); decorative_controls.push(border)
@@ -126,7 +132,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         const revision = ++serial
         readonly = !!map?.hasAttribute("data-map-readonly") || ["versions", "people"].includes(kind); controls()
         for (const preview of previews.values()) URL.revokeObjectURL(preview.url); previews.clear(); pending_previews.clear(); directory_previews.clear()
-        loaded = false; storage = null; status.textContent = ""; document_state = empty_document(); view = { x: 0, y: 0, scale: 1 }; graph_key = ""; transform(); breadcrumbs()
+        stop_drawing(); loaded = false; storage = null; status.textContent = ""; document_state = empty_document(); view = { x: 0, y: 0, scale: 1 }; graph_key = ""; transform(); breadcrumbs()
         try {
             await filesystem_initialized(); if (revision !== serial || signal.aborted) return
             directory_handle = undefined
@@ -140,7 +146,8 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
             if (revision !== serial || signal.aborted) return
             if (target.readonly) { readonly = true; controls() }
             if (kind === "files" && file_path === "/" && !readonly) root_layout(stored, files_graph)
-            storage = target; document_state = stored; view = stored.view || view; fit_pending = !stored.view && ["windows", "computes"].includes(kind); loaded = true; transform(); breadcrumbs(); force()
+            const placed = kind === "files" && place_directory(files_graph, stored)
+            storage = target; document_state = stored; view = stored.view || view; fit_pending = !stored.view && ["windows", "computes"].includes(kind); loaded = true; transform(); breadcrumbs(); force(); if (placed) save_now()
         } catch (error) { if (revision === serial && !signal.aborted) { loaded = true; report(error); force() } }
     }
     function graph(): Map_Graph {
@@ -165,7 +172,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         if (!map || !page || viewport.hidden || !loaded) return
         const chosen = document_state.decorations.find(item => item.id === selected)
         fill.disabled = border.disabled = border_color.disabled = !chosen || chosen.kind !== "rectangle" || readonly; color.disabled = !chosen || chosen.kind === "image" || readonly
-        if (chosen) { color.value = chosen.color; fill.setAttribute("aria-pressed", String(!!chosen.fill)); border.value = chosen.border === "none" ? "none" : !chosen.border || chosen.border === "primary" ? "primary" : "custom"; if (border.value === "custom") border_color.value = chosen.border! }
+        if (chosen) { color.value = color_value(chosen.color); fill.setAttribute("aria-pressed", String(!!chosen.fill)); border.value = chosen.border === "none" ? "none" : !chosen.border || chosen.border === "primary" ? "primary" : "custom"; if (border.value === "custom") border_color.value = chosen.border! }
         const graph_value = graph(); current_graph = graph_value
         const key = JSON.stringify([graph_value, document_state.positions, document_state.routes, document_state.decorations, config, selected])
         if (key === graph_key) return
@@ -181,41 +188,53 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         for (const decoration of document_state.decorations) draw_decoration(decoration)
         draw_edges()
         for (const node of nodes) {
-            const card = el("div", "desk_map_node"); card.tabIndex = 0; card.dataset.mapId = node.id; card.dataset.mapNodeKind = node.kind || "resource"; card.toggleAttribute("data-active", !!node.active); card.toggleAttribute("data-hidden-resource", !!node.hidden); card.toggleAttribute("data-map-compact", node.width <= cell)
+            const card = el("div", "desk_map_node"); card.tabIndex = 0; card.ariaLabel = node.name; card.dataset.mapId = node.id; card.dataset.mapNodeKind = node.kind || "resource"; card.toggleAttribute("data-active", !!node.active); card.toggleAttribute("data-hidden-resource", !!node.hidden); card.toggleAttribute("data-map-compact", node.width <= cell && node.height <= cell); card.toggleAttribute("data-map-narrow", node.width <= cell)
             Object.assign(card.style, { left: `${node.x}px`, top: `${node.y}px`, width: `${node.width}px`, height: `${node.height}px` })
-            card.style.setProperty("--map-port-y", `${snap(node.height / 2)}px`)
+            card.style.setProperty("--map-port-y", `${snap_connector(node.height / 2)}px`)
+            const head = el("div", "desk_map_node_head"); card.append(head)
             const icon = el("span", "desk_map_icon"); icon.setAttribute("aria-hidden", "true"); icon.textContent = node.icon || state.data?.icons?.[node.kind === "folder" || node.kind === "desktop" ? "folder" : kind === "computes" ? "compute" : "file"] || ""
-            if (node.icon && map_image_icon(node.icon)) { const image = el("img", "desk_map_icon"); image.src = node.icon; image.alt = ""; card.append(image) } else card.append(icon)
-            const label = el(node.link ? "a" : "span", "desk_map_node_name", node.name); if (label instanceof HTMLAnchorElement) label.href = node.kind === "desktop" ? "#map-desktop" : safe_link(node.link!); label.title = node.name; card.append(label)
-            if (node.info && !["files", "people", "chats", "sessions"].includes(kind)) card.append(el("p", "desk_map_node_info", node.info))
+            if (node.icon && map_image_icon(node.icon)) { const image = el("img", "desk_map_icon"); image.src = node.icon; image.alt = ""; head.append(image) } else head.append(icon)
+            const label = el(node.link ? "a" : "span", "desk_map_node_name", node.name); if (label instanceof HTMLAnchorElement) label.href = node.kind === "desktop" ? "#map-desktop" : safe_link(node.link!); label.title = node.name; head.append(label)
+            if (node.info && !["files", "people", "chats", "sessions"].includes(kind)) head.append(el("p", "desk_map_node_info", node.info))
             if (kind === "files") {
-                const preview = el("button", "desk_map_preview_toggle"); preview.type = "button"; preview.ariaLabel = text("map_preview"); preview.setAttribute("aria-pressed", String(document_state.positions[node.id]?.preview === true)); preview.append(svg("svg", { viewBox: "0 0 24 24", width: "15", height: "15", "aria-hidden": "true" })); preview.firstElementChild!.append(svg("path", { d: paths.eye, fill: "none", stroke: "currentColor", "stroke-width": "1.6" })); card.append(preview)
-                preview.addEventListener("click", () => { const at = document_state.positions[node.id] || { x: node.x, y: node.y }; at.preview = !at.preview; document_state.positions[node.id] = at; force(); save_now() }, { signal })
+                const preview = el("button", "desk_map_preview_toggle"); preview.type = "button"; preview.ariaLabel = text("map_preview"); preview.setAttribute("aria-pressed", String(document_state.positions[node.id]?.preview === true)); preview.append(svg("svg", { viewBox: "0 0 24 24", width: "15", height: "15", "aria-hidden": "true" })); preview.firstElementChild!.append(svg("path", { d: paths.eye, fill: "none", stroke: "currentColor", "stroke-width": "1.6" })); head.append(preview)
+                preview.addEventListener("click", () => { const at = document_state.positions[node.id] || { x: node.x, y: node.y }; at.preview = !at.preview; if (at.preview) at.height = Math.max(at.height || node.height, cell * 3); document_state.positions[node.id] = at; force(); save_now() }, { signal })
                 if (document_state.positions[node.id]?.preview) { card.classList.add("desk_map_has_preview"); if (node.kind === "folder") folder_preview(card, node); else file_preview(card, node) }
             }
             if (kind === "computes") configure(card, node)
             if (!readonly && ["computes", "windows", "overview"].includes(kind) && node.kind !== "desktop") {
                 for (const direction of ["in", "out"]) { const port = el("button", `desk_map_port desk_map_port_${direction}`); port.type = "button"; port.dataset.mapPort = direction; port.ariaLabel = `${node.name} ${direction === "in" ? text("map_input") : text("map_output")}`; card.append(port) }
             }
-            if (!readonly && kind !== "computes") card.append(resizer())
+            if (!readonly && kind !== "computes") head.append(resizer())
             canvas.append(card); if (node.id === focused) card.focus({ preventScroll: true })
         }
         if (fit_pending) { fit_pending = false; fit_nodes() }
     }
     function resizer(): HTMLElement { const handle = el("button", "desk_map_resize"); handle.type = "button"; handle.ariaLabel = text("map_resize"); handle.append(svg("svg", { viewBox: "0 0 24 24", width: "16", height: "16", "aria-hidden": "true" })); handle.firstElementChild!.append(svg("path", { d: paths.resize, stroke: "currentColor", fill: "none" })); return handle }
-    function folder_preview(card: HTMLElement, node: Sized, depth = 0): void {
+    type Subview = { offset: Point, update: (offset: Point) => void, persist: () => void }
+    const subviews = new WeakMap<HTMLElement, Subview>()
+    function folder_preview(card: HTMLElement, node: Sized, depth = 0, owner = document_state, persist = save_now): void {
         if (depth >= 3) return
         const path = node.id.slice(5), revision = serial
         let pending = directory_previews.get(path)
         if (!pending) { pending = read_directory_preview(path, directory_key(path)); directory_previews.set(path, pending) }
         void pending.then(value => {
             if (signal.aborted || revision !== serial || !card.isConnected) return
-            const content = directory_preview(value, node.width, node.height, map?.dataset.mapLayout || "graph"); card.prepend(content)
+            if (value.needs_save && !readonly && !value.storage.readonly) {
+                value.needs_save = false; const snapshot = structuredClone(value.document)
+                saving = saving.catch(() => {}).then(() => value.storage.write(snapshot)).catch(report)
+            }
+            const at = owner.positions[node.id] || { x: node.x, y: node.y, width: node.width, height: node.height }, offset = at.viewport || { x: 0, y: 0 }
+            const content = directory_preview(value, map?.dataset.mapLayout || "graph", offset); card.prepend(content)
+            const subview: Subview = { offset, update(next) { at.viewport = next; owner.positions[node.id] = at; subview.offset = next; (content.firstElementChild as HTMLElement).style.transform = `translate(${next.x}px, ${next.y}px)` }, persist }
+            subviews.set(content, subview)
             for (const child of value.graph.nodes) {
                 const at = value.document.positions[child.id], tile = [...content.querySelectorAll<HTMLElement>("[data-map-open-path]")].find(tile => tile.dataset.mapOpenPath === child.id.slice(5))
                 if (!tile || !at?.preview) continue
                 tile.classList.add("desk_map_has_preview")
-                if (child.kind === "folder") folder_preview(tile, { ...child, x: at.x, y: at.y, width: at.width || 120, height: at.height || 40 }, depth + 1)
+                if (child.kind === "folder") folder_preview(tile, { ...child, x: at.x, y: at.y, width: at.width || 120, height: at.height || 40 }, depth + 1, value.document, () => {
+                    if (!readonly && !value.storage.readonly) { const snapshot = structuredClone(value.document); saving = saving.catch(() => {}).then(() => value.storage.write(snapshot)).catch(report) }
+                })
                 else file_preview(tile, child)
             }
         }).catch(() => {})
@@ -234,7 +253,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         void preview_file(node.id.slice(5)).then(async blob => { if (!blob || signal.aborted || revision !== serial) return; const content = { url: URL.createObjectURL(blob), mime: blob.type, text: /^(text\/|application\/)/.test(blob.type) ? (await blob.slice(0, 32000).text()) : undefined }; if (signal.aborted || revision !== serial) { URL.revokeObjectURL(content.url); return }; previews.set(node.id, content); force() }).catch(() => {})
     }
     function configure(card: HTMLElement, node: Map_Node): void {
-        const button = el("button", "desk_map_configure"); button.type = "button"; button.textContent = text("map_configure"); button.setAttribute("aria-expanded", String(config === node.id)); card.append(button)
+        const button = el("button", "desk_map_configure"); button.type = "button"; button.textContent = text("map_configure"); button.setAttribute("aria-expanded", String(config === node.id)); card.querySelector(".desk_map_node_head")!.append(button)
         button.addEventListener("click", () => {
             config = config === node.id ? "" : node.id
             if (config) source_entry(node.id)?.querySelector<HTMLElement>(":scope > details > summary")?.click()
@@ -250,14 +269,19 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
     }
     function source_entry(id: string): HTMLElement | undefined { return [...(page?.querySelectorAll<HTMLElement>("[data-compute-id], [data-router-id]") || [])].find(entry => `entry:${entry.dataset.computeId || entry.dataset.routerId}` === id) }
     function draw_decoration(item: Decoration): void {
-        const card = el("div", `desk_map_decoration desk_map_decoration_${item.kind}`); card.tabIndex = 0; card.dataset.mapDecoration = item.id; card.toggleAttribute("data-selected", selected === item.id)
-        Object.assign(card.style, { left: `${item.x}px`, top: `${item.y}px`, width: `${item.width}px`, height: `${item.height}px`, "--decoration-color": item.color, "--decoration-border": item.border === "none" ? "transparent" : !item.border || item.border === "primary" ? "var(--map-primary)" : item.border })
-        card.style.setProperty("--decoration-color", item.color); card.style.setProperty("--decoration-border", item.border === "none" ? "transparent" : !item.border || item.border === "primary" ? "var(--map-primary)" : item.border)
-        if (item.fill) card.style.backgroundColor = item.color
+        const card = el("div", `desk_map_decoration desk_map_decoration_${item.kind}`); if (item.kind !== "elbow") card.tabIndex = 0; card.dataset.mapDecoration = item.id; card.toggleAttribute("data-selected", selected === item.id)
+        Object.assign(card.style, { left: `${item.x}px`, top: `${item.y}px`, width: `${item.width}px`, height: `${item.height}px`, "--decoration-color": decoration_color(item), "--decoration-border": item.border === "none" ? "transparent" : !item.border || item.border === "primary" ? "var(--map-primary)" : item.border })
+        card.style.setProperty("--decoration-color", decoration_color(item)); card.style.setProperty("--decoration-border", item.border === "none" ? "transparent" : !item.border || item.border === "primary" ? "var(--map-primary)" : item.border)
+        if (item.fill && item.kind === "rectangle") card.style.backgroundColor = item.color
+        if (item.kind === "elbow") card.append(elbow_drawing(item, readonly ? undefined : { segment: text("map_move_connector"), start: text("map_move_connector_start"), end: text("map_move_connector_end") }))
         if (item.kind === "rectangle" && item.text) card.append(el("span", "desk_map_group_title", item.text))
         if (item.kind === "image" && item.image) { const image = el("img"); image.src = item.image; image.alt = item.text; image.draggable = false; card.append(image) }
         if (item.kind === "text") { const input = el("textarea"); input.value = item.text; input.readOnly = readonly; input.ariaLabel = text("map_annotation"); input.addEventListener("input", () => { item.text = input.value; save_later() }, { signal }); card.append(input) }
-        if (!readonly) card.append(resizer()); canvas.append(card)
+        if (!readonly && item.kind === "rectangle") for (const edge of ["n", "ne", "e", "se", "s", "sw", "w", "nw"]) {
+            const handle = el("button", `desk_map_rectangle_edge desk_map_rectangle_edge_${edge}`); handle.type = "button"; handle.dataset.mapResize = edge; handle.ariaLabel = `${text("map_resize")} (${edge})`; card.append(handle)
+        }
+        else if (!readonly && item.kind !== "elbow") card.append(resizer())
+        canvas.append(card)
     }
     let routes = new Map<string, Point[]>()
     function draw_edges(preview?: { from: string, point: Point }): void {
@@ -268,29 +292,44 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         const by_id = new Map(nodes.map(node => [node.id, node]))
         for (const edge of current_graph.edges) {
             const from = by_id.get(edge.from), to = by_id.get(edge.to); if (!from || !to) continue
-            const id = `${edge.from}\u2192${edge.to}`, points = connector({ x: from.x + from.width, y: from.y + snap(from.height / 2) }, { x: to.x, y: to.y + snap(to.height / 2) }, document_state.routes[id]); routes.set(id, points)
+            const id = `${edge.from}\u2192${edge.to}`, points = connector({ x: from.x + from.width, y: from.y + snap_connector(from.height / 2) }, { x: to.x, y: to.y + snap_connector(to.height / 2) }, document_state.routes[id]); routes.set(id, points)
             edges.append(svg("path", { d: path_data(points), "marker-end": "url(#desk_map_arrow)", "data-map-edge": id }))
             if (edge.text) { const label = svg("text", { x: String(points[0].x + cell), y: String(points[0].y - 6) }); label.textContent = edge.text; edges.append(label) }
             if (!readonly) for (let i = 0; i < points.length - 1; i++) { const a = points[i], b = points[i + 1]; if (a.x === b.x && a.y === b.y) continue; edges.append(svg("path", { d: path_data([a, b]), class: "desk_map_edge_handle", "data-map-route": id, "data-map-segment": String(i), tabindex: "0", role: "slider", "aria-label": text("map_move_connector"), "aria-valuenow": "0" })) }
         }
-        if (preview) { const from = by_id.get(preview.from); if (from) edges.append(svg("path", { d: path_data(connector({ x: from.x + from.width, y: from.y + snap(from.height / 2) }, preview.point)), class: "desk_map_pending_edge" })) }
+        if (preview) { const from = by_id.get(preview.from); if (from) edges.append(svg("path", { d: path_data(connector({ x: from.x + from.width, y: from.y + snap_connector(from.height / 2) }, preview.point)), class: "desk_map_pending_edge" })) }
         canvas.prepend(edges)
     }
-    type Drag = { pointer: number, start: Point, world: Point, pan: Point, node?: string, decoration?: string, resize?: boolean, original?: { x: number, y: number, width: number, height: number }, from?: string, route?: string, segment?: number, points?: Point[], moved: boolean, activate?: boolean, draw?: boolean }
+    type Drag = { pointer: number, start: Point, world: Point, pan: Point, node?: string, decoration?: string, resize?: boolean, edge?: string, subview?: Subview & { open?: HTMLElement }, elbow?: { endpoint?: number, segment?: number }, original?: { x: number, y: number, width: number, height: number }, from?: string, route?: string, segment?: number, points?: Point[], moved: boolean, activate?: boolean, draw?: "rectangle" | "elbow" | "text" }
     let drag: Drag | null = null
-    const world = (event: { clientX: number, clientY: number }): Point => { const rect = surface.getBoundingClientRect(); return { x: snap((event.clientX - rect.left - view.x) / view.scale), y: snap((event.clientY - rect.top - view.y) / view.scale) } }
+    function drawing_bounds(start: Point, end: Point, unit = cell) {
+        return { x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), width: Math.min(4000, Math.max(unit, Math.abs(end.x - start.x))), height: Math.min(4000, Math.max(unit, Math.abs(end.y - start.y))), reverse_x: end.x < start.x, reverse_y: end.y < start.y }
+    }
+    const world = (event: { clientX: number, clientY: number }, fine = false): Point => { const rect = surface.getBoundingClientRect(); const round = fine ? snap_connector : snap; return { x: round((event.clientX - rect.left - view.x) / view.scale), y: round((event.clientY - rect.top - view.y) / view.scale) } }
     surface.addEventListener("pointerdown", event => {
         if (event.button !== 0 || !loaded) return
+        const target = event.target as Element
+        if (target.closest("input, textarea, select, audio, video, .desk_map_configuration")) return
         if (drawing && !readonly) {
-            event.preventDefault(); drag = { pointer: event.pointerId, start: { x: event.clientX, y: event.clientY }, world: world(event), pan: view, moved: false, draw: true }; surface.setPointerCapture(event.pointerId); return
+            surface.focus({ preventScroll: true }); event.preventDefault(); drag = { pointer: event.pointerId, start: { x: event.clientX, y: event.clientY }, world: world(event, drawing === "elbow"), pan: view, moved: false, draw: drawing }; surface.setPointerCapture(event.pointerId); return
         }
-        const target = event.target as Element, port = target.closest<HTMLElement>("[data-map-port]"), handle = target.closest<SVGElement>("[data-map-route]"), card = target.closest<HTMLElement>("[data-map-id]"), decoration = target.closest<HTMLElement>("[data-map-decoration]"), resize = !!target.closest(".desk_map_resize")
+        const pane = target.closest<HTMLElement>(".desk_map_subdesk"), subview = pane && subviews.get(pane)
+        if (subview) {
+            event.preventDefault(); drag = { pointer: event.pointerId, start: { x: event.clientX, y: event.clientY }, world: world(event), pan: view, moved: false, subview: { ...subview, offset: { ...subview.offset }, open: (() => { const child = target.closest<HTMLElement>("[data-map-open-path]"); return child && pane!.contains(child) ? child : undefined })() } }; surface.setPointerCapture(event.pointerId); return
+        }
+        const port = target.closest<HTMLElement>("[data-map-port]"), handle = target.closest<SVGElement>("[data-map-route]"), card = target.closest<HTMLElement>("[data-map-id]"), decoration = target.closest<HTMLElement>("[data-map-decoration]"), resize = !!target.closest(".desk_map_resize, [data-map-resize]")
         if (target.closest("input, textarea, select, audio, video, .desk_map_configuration, [data-map-open-path]") || target.closest("button") && !port && !resize || readonly && (card || decoration || handle)) return
         if (port && port.dataset.mapPort !== "out") return
-        if (decoration) { selected = decoration.dataset.mapDecoration!; const item = document_state.decorations.find(item => item.id === selected); if (item) { color.value = item.color; fill.setAttribute("aria-pressed", String(!!item.fill)); border.value = item.border === "none" ? "none" : !item.border || item.border === "primary" ? "primary" : "custom"; if (border.value === "custom") border_color.value = item.border! } }
+        if (decoration) { selected = decoration.dataset.mapDecoration!; const item = document_state.decorations.find(item => item.id === selected); if (item) { color.value = color_value(item.color); fill.setAttribute("aria-pressed", String(!!item.fill)); border.value = item.border === "none" ? "none" : !item.border || item.border === "primary" ? "primary" : "custom"; if (border.value === "custom") border_color.value = item.border! } }
         const node = nodes.find(node => node.id === card?.dataset.mapId), item = document_state.decorations.find(item => item.id === decoration?.dataset.mapDecoration)
-        drag = { pointer: event.pointerId, start: { x: event.clientX, y: event.clientY }, world: world(event), pan: { x: view.x, y: view.y }, moved: false, node: card?.dataset.mapId, decoration: decoration?.dataset.mapDecoration, resize, original: node || item ? { x: (node || item)!.x, y: (node || item)!.y, width: (node || item)!.width!, height: (node || item)!.height! } : undefined, from: port ? card?.dataset.mapId : undefined, route: handle?.dataset.mapRoute, segment: Number(handle?.dataset.mapSegment), points: handle ? routes.get(handle.dataset.mapRoute!) : undefined }
-        drag.activate = !target.closest("[data-map-open-path]") && !!card?.querySelector("a.desk_map_node_name")?.contains(target)
+        if (item?.kind === "rectangle" && !resize) { event.preventDefault(); force(); return }
+        drag = { pointer: event.pointerId, start: { x: event.clientX, y: event.clientY }, world: world(event), edge: target.closest<HTMLElement>("[data-map-resize]")?.dataset.mapResize, pan: { x: view.x, y: view.y }, moved: false, node: card?.dataset.mapId, decoration: decoration?.dataset.mapDecoration, resize, original: node || item ? { x: (node || item)!.x, y: (node || item)!.y, width: (node || item)!.width!, height: (node || item)!.height! } : undefined, from: port ? card?.dataset.mapId : undefined, route: handle?.dataset.mapRoute, segment: Number(handle?.dataset.mapSegment), points: handle ? routes.get(handle.dataset.mapRoute!) : undefined }
+        const elbow_handle = target.closest<SVGElement>("[data-map-elbow-segment], [data-map-elbow-endpoint]")
+        if (item?.kind === "elbow" && elbow_handle) {
+            drag.elbow = elbow_handle.hasAttribute("data-map-elbow-endpoint") ? { endpoint: elbow_handle.dataset.mapElbowEndpoint === "start" ? 0 : elbow_path(item).length - 1 } : { segment: Number(elbow_handle.dataset.mapElbowSegment) }
+            drag.points = elbow_path(item).map(p => ({ x: p.x + item.x, y: p.y + item.y }))
+        }
+        drag.activate = !target.closest("[data-map-open-path]") && !!card?.querySelector("a.desk_map_node_name") && !!target.closest(".desk_map_node_name, .desk_map_node_head > .desk_map_icon")
         if (!drag.activate) event.preventDefault()
         surface.setPointerCapture(event.pointerId)
     }, { signal })
@@ -300,25 +339,54 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         if (Math.abs(dx) + Math.abs(dy) < 4 && !drag.moved) return
         drag.moved = true
         const delta = { x: dx / view.scale, y: dy / view.scale }
-        if (drag.draw) {
-            let box = canvas.querySelector<HTMLElement>(".desk_map_draft"); if (!box) { box = el("div", "desk_map_decoration desk_map_decoration_rectangle desk_map_draft"); canvas.append(box) }; const point = world(event); Object.assign(box.style, { left: `${Math.min(point.x, drag.world.x)}px`, top: `${Math.min(point.y, drag.world.y)}px`, width: `${Math.max(cell, Math.abs(point.x - drag.world.x))}px`, height: `${Math.max(cell, Math.abs(point.y - drag.world.y))}px` })
+        if (drag.subview) { drag.subview.update({ x: Math.max(-999960, Math.min(999960, snap(drag.subview.offset.x + delta.x))), y: Math.max(-999960, Math.min(999960, snap(drag.subview.offset.y + delta.y))) }) }
+        else if (drag.draw) {
+            canvas.querySelector(".desk_map_draft")?.remove()
+            const point = world(event, drag.draw === "elbow"), draft: Decoration = { id: "draft", kind: drag.draw, ...drawing_bounds(drag.world, point, drag.draw === "elbow" ? connector_cell : cell), text: "", color: drag.draw === "text" || drag.draw === "elbow" ? "primary" : color.value }
+            const box = el("div", `desk_map_decoration desk_map_decoration_${drag.draw} desk_map_draft`)
+            Object.assign(box.style, { left: `${draft.x}px`, top: `${draft.y}px`, width: `${draft.width}px`, height: `${draft.height}px`, "--decoration-color": decoration_color(draft) })
+            if (drag.draw === "elbow") box.append(elbow_drawing(draft))
+            if (drag.draw === "text") box.textContent = text("map_new_text")
+            canvas.append(box)
         }
-        else if (drag.from) draw_edges({ from: drag.from, point: world(event) })
+        else if (drag.from) draw_edges({ from: drag.from, point: world(event, true) })
         else if (drag.route && drag.points) { document_state.routes[drag.route] = move_segment(drag.points, drag.segment!, delta); draw_edges() }
+        else if (drag.elbow && drag.points) {
+            const item = document_state.decorations.find(item => item.id === drag!.decoration)
+            if (item) { edit_elbow(item, drag.points, drag.elbow, delta); force() }
+        }
         else if (drag.original) {
-            const original = drag.original, placement = drag.resize ? { x: original.x, y: original.y, width: Math.min(4000, Math.max(cell, snap(original.width + delta.x))), height: Math.min(4000, Math.max(cell, snap(original.height + delta.y))) } : { ...original, x: snap(original.x + delta.x), y: snap(original.y + delta.y) }
-            if (drag.node) document_state.positions[drag.node] = placement
+            const fine = document_state.decorations.find(item => item.id === drag!.decoration)?.kind === "elbow", round = fine ? snap_connector : snap, unit = fine ? connector_cell : cell
+            const original = drag.original, placement = drag.edge ? resize_rectangle(original, drag.edge, delta) : drag.resize ? { x: original.x, y: original.y, width: Math.min(4000, Math.max(unit, round(original.width + delta.x))), height: Math.min(4000, Math.max(unit, round(original.height + delta.y))) } : { ...original, x: round(original.x + delta.x), y: round(original.y + delta.y) }
+            if (drag.node) document_state.positions[drag.node] = { ...document_state.positions[drag.node], ...placement }
             else { const item = document_state.decorations.find(item => item.id === drag!.decoration); if (item) Object.assign(item, placement) }
             force()
         } else { view.x = drag.pan.x + dx; view.y = drag.pan.y + dy; transform() }
     }, { signal })
+    function cycle_endpoint(item: Decoration, endpoint: "start" | "end"): void {
+        if (endpoint === "start") item.start_style = next_endpoint_style(item.start_style || "none")
+        else item.end_style = next_endpoint_style(item.end_style || "arrow")
+        selected = item.id; save_now(); force()
+    }
+    function edit_elbow(item: Decoration, points: Point[], handle: { endpoint?: number, segment?: number }, delta: Point): void {
+        const edited = handle.endpoint !== undefined ? move_endpoint(points, handle.endpoint, delta) : orthogonal([points[0], ...move_segment(points, handle.segment!, delta), points.at(-1)!])
+        const bounds = elbow_bounds(edited)
+        if (edited.length <= 128 && bounds.width <= 4000 && bounds.height <= 4000 && Math.abs(bounds.x) < 1e6 && Math.abs(bounds.y) < 1e6) Object.assign(item, bounds)
+    }
     function end_drag(event: PointerEvent, cancelled = false): void {
         if (!drag || drag.pointer !== event.pointerId) return
         const finished = drag; drag = null; suppress_click = finished.moved; window.setTimeout(() => { suppress_click = false }, 0)
         if (surface.hasPointerCapture(event.pointerId)) surface.releasePointerCapture(event.pointerId)
         if (finished.draw) {
-            drawing = false; rectangle_tool.setAttribute("aria-pressed", "false"); viewport.removeAttribute("data-map-drawing"); canvas.querySelector(".desk_map_draft")?.remove()
-            if (!cancelled && finished.moved) { const point = world(event); add_decoration("rectangle", undefined, { x: Math.min(point.x, finished.world.x), y: Math.min(point.y, finished.world.y), width: Math.min(4000, Math.max(cell, Math.abs(point.x - finished.world.x))), height: Math.min(4000, Math.max(cell, Math.abs(point.y - finished.world.y))) }) }; return
+            canvas.querySelector(".desk_map_draft")?.remove(); suppress_click = true
+            if (!cancelled) add_decoration(finished.draw, undefined, finished.moved ? drawing_bounds(finished.world, world(event, finished.draw === "elbow"), finished.draw === "elbow" ? connector_cell : cell) : { ...finished.world, width: finished.draw === "text" ? 160 : 240, height: finished.draw === "text" ? 80 : 160 })
+            return
+        }
+        if (finished.subview) { if (finished.moved) finished.subview.persist(); else if (!cancelled) finished.subview.open?.click(); return }
+        if (!cancelled && !finished.moved && finished.elbow?.endpoint !== undefined) {
+            const item = document_state.decorations.find(item => item.id === finished.decoration)
+            if (item) cycle_endpoint(item, finished.elbow.endpoint === 0 ? "start" : "end")
+            suppress_click = true; return
         }
         if (!cancelled && !finished.moved && finished.activate) { [...canvas.querySelectorAll<HTMLElement>("[data-map-id]")].find(card => card.dataset.mapId === finished.node)?.querySelector<HTMLAnchorElement>("a")?.click() }
         if (!cancelled && finished.from) {
@@ -332,7 +400,8 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         if (suppress_click) { event.preventDefault(); event.stopPropagation(); return }
         const nested = (event.target as Element).closest<HTMLElement>("[data-map-open-path]")
         if (nested && kind === "files") { event.preventDefault(); event.stopPropagation(); if (nested.dataset.mapOpenKind === "folder") void navigate(nested.dataset.mapOpenPath!, nested); else { mode(false); const item = state.focused || new_window(); if (item) void open_source(item, `file://${nested.dataset.mapOpenPath}`) }; return }
-        const link = (event.target as Element).closest<HTMLAnchorElement>("a"), id = link?.closest<HTMLElement>("[data-map-id]")?.dataset.mapId, node = nodes.find(node => node.id === id)
+        const target = event.target as Element, icon = target.closest(".desk_map_node_head > .desk_map_icon")
+        const link = target.closest<HTMLAnchorElement>("a") || icon?.parentElement?.querySelector<HTMLAnchorElement>("a.desk_map_node_name"), id = link?.closest<HTMLElement>("[data-map-id]")?.dataset.mapId, node = nodes.find(node => node.id === id)
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
         if (kind === "files" && node?.kind === "folder") { event.preventDefault(); void navigate(node.id.slice(5)); return }
         if (node?.kind === "desktop") { event.preventDefault(); event.stopPropagation(); page!.dispatchEvent(new CustomEvent("jazu:map-open-desktop", { detail: node.id.slice(8) })); return }
@@ -341,14 +410,40 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         else if (/^(?:file:\/\/|pid:|im:)/.test(uri)) { event.preventDefault(); mode(false); const existing = state.windows.find(item => `pid:${item.pid}` === uri); if (existing) { focus_window(existing); return }; const item = state.focused || new_window(); if (item) { focus_window(item); void open_source(item, uri) } }
     }, { signal })
     surface.addEventListener("dragstart", event => event.preventDefault(), { signal })
-    viewport.addEventListener("keydown", event => { if (event.key === "Escape" && drawing) { drawing = false; viewport.removeAttribute("data-map-drawing"); rectangle_tool.setAttribute("aria-pressed", "false") } }, { signal })
+    viewport.addEventListener("keydown", event => { if (event.key === "Escape" && drawing) { stop_drawing() } }, { signal })
     surface.addEventListener("dblclick", event => { if ((event.target as Element).closest("a, button, input, textarea")) return; (event.target as Element).closest<HTMLElement>("[data-map-id]")?.querySelector<HTMLAnchorElement>("a")?.click() }, { signal })
     surface.addEventListener("wheel", event => { const target = event.target as Element, info = target.closest<HTMLElement>(".desk_map_node_info"); if (target.closest("input, textarea, .desk_map_configuration") || info && info.scrollHeight > info.clientHeight) return; event.preventDefault(); const rect = surface.getBoundingClientRect(); zoom(Math.exp(-Math.max(-100, Math.min(100, event.deltaY)) * .002), event.clientX - rect.left, event.clientY - rect.top) }, { signal, passive: false })
     surface.addEventListener("keydown", event => {
         if ((event.target as Element).closest("input, textarea, select")) return
+        const rectangle_edge = (event.target as Element).closest<HTMLElement>("[data-map-resize]")
+        if (rectangle_edge && !readonly && event.key.startsWith("Arrow")) {
+            event.preventDefault(); const id = rectangle_edge.closest<HTMLElement>("[data-map-decoration]")?.dataset.mapDecoration, item = document_state.decorations.find(item => item.id === id), edge = rectangle_edge.dataset.mapResize!
+            if (item?.kind === "rectangle") {
+                selected = item.id; Object.assign(item, resize_rectangle({ x: item.x, y: item.y, width: item.width!, height: item.height! }, edge, { x: event.key === "ArrowLeft" ? -cell : event.key === "ArrowRight" ? cell : 0, y: event.key === "ArrowUp" ? -cell : event.key === "ArrowDown" ? cell : 0 }))
+                force(); save_now(); [...canvas.querySelectorAll<HTMLElement>("[data-map-decoration]")].find(card => card.dataset.mapDecoration === id)?.querySelector<HTMLButtonElement>(`[data-map-resize="${edge}"]`)?.focus()
+            }; return
+        }
+        const elbow = (event.target as Element).closest<SVGElement>("[data-map-elbow-segment], [data-map-elbow-endpoint]")
+        if (elbow?.dataset.mapElbowEndpoint && !readonly && ["Enter", " "].includes(event.key)) {
+            event.preventDefault(); const item = document_state.decorations.find(item => item.id === elbow.closest<HTMLElement>("[data-map-decoration]")?.dataset.mapDecoration)
+            if (item) { const endpoint = elbow.dataset.mapElbowEndpoint as "start" | "end"; cycle_endpoint(item, endpoint); [...canvas.querySelectorAll<HTMLElement>("[data-map-decoration]")].find(card => card.dataset.mapDecoration === item.id)?.querySelector<SVGElement>(`[data-map-elbow-endpoint="${endpoint}"]`)?.focus() }; return
+        }
+        if (elbow && !readonly && event.key.startsWith("Arrow")) {
+            event.preventDefault()
+            const id = elbow.closest<HTMLElement>("[data-map-decoration]")?.dataset.mapDecoration, item = document_state.decorations.find(item => item.id === id)
+            if (item) {
+                selected = item.id
+                const endpoint = elbow.dataset.mapElbowEndpoint, segment = elbow.dataset.mapElbowSegment, points = elbow_path(item)
+                edit_elbow(item, points.map(p => ({ x: p.x + item.x, y: p.y + item.y })), endpoint ? { endpoint: endpoint === "start" ? 0 : points.length - 1 } : { segment: Number(segment) }, { x: event.key === "ArrowLeft" ? -connector_cell : event.key === "ArrowRight" ? connector_cell : 0, y: event.key === "ArrowUp" ? -connector_cell : event.key === "ArrowDown" ? connector_cell : 0 })
+                force(); save_now()
+                const card = [...canvas.querySelectorAll<HTMLElement>("[data-map-decoration]")].find(card => card.dataset.mapDecoration === id)
+                card?.querySelector<SVGElement>(endpoint ? `[data-map-elbow-endpoint="${endpoint}"]` : `[data-map-elbow-segment="${segment}"]`)?.focus()
+            }
+            return
+        }
         const edge = (event.target as Element).closest<SVGElement>("[data-map-route]")
-        if (edge && !readonly && event.key.startsWith("Arrow")) { event.preventDefault(); const id = edge.dataset.mapRoute!, points = routes.get(id); if (points) { document_state.routes[id] = move_segment(points, Number(edge.dataset.mapSegment), { x: event.key === "ArrowLeft" ? -cell : event.key === "ArrowRight" ? cell : 0, y: event.key === "ArrowUp" ? -cell : event.key === "ArrowDown" ? cell : 0 }); draw_edges(); canvas.querySelector<SVGElement>("[data-map-route]")?.focus(); save_now() }; return }
-        if (event.key === "Escape" && drawing) { drawing = false; viewport.removeAttribute("data-map-drawing"); rectangle_tool.setAttribute("aria-pressed", "false"); return }
+        if (edge && !readonly && event.key.startsWith("Arrow")) { event.preventDefault(); const id = edge.dataset.mapRoute!, points = routes.get(id); if (points) { document_state.routes[id] = move_segment(points, Number(edge.dataset.mapSegment), { x: event.key === "ArrowLeft" ? -connector_cell : event.key === "ArrowRight" ? connector_cell : 0, y: event.key === "ArrowUp" ? -connector_cell : event.key === "ArrowDown" ? connector_cell : 0 }); draw_edges(); canvas.querySelector<SVGElement>("[data-map-route]")?.focus(); save_now() }; return }
+        if (event.key === "Escape" && drawing) { stop_drawing(); return }
         if (event.key === "Delete" && selected && !readonly) { event.preventDefault(); document_state.decorations = document_state.decorations.filter(item => item.id !== selected); selected = ""; force(); save_now(); return }
         const card = (event.target as Element).closest<HTMLElement>("[data-map-id]"), node = nodes.find(node => node.id === card?.dataset.mapId)
         if (node && event.shiftKey && event.key.startsWith("Arrow")) { event.preventDefault(); if (readonly) return; const dx = event.key === "ArrowLeft" ? -cell : event.key === "ArrowRight" ? cell : 0, dy = event.key === "ArrowUp" ? -cell : event.key === "ArrowDown" ? cell : 0; document_state.positions[node.id] = { ...document_state.positions[node.id], x: snap(node.x + dx), y: snap(node.y + dy) }; force(); save_now() }

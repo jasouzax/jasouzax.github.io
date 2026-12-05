@@ -1,8 +1,8 @@
-// World-space map geometry. Only the background fades; nodes and controls stay crisp.
+// Fade the complete world surface; sibling breadcrumbs and tools stay crisp.
 .desk_map_view { position: relative; isolation: isolate; background: transparent; backdrop-filter: none; border-radius: .5em; }
-.desk_map_view::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--panel); opacity: .45; mask-image: linear-gradient(transparent, black 3%, black 97%, transparent), linear-gradient(90deg, transparent, black 3%, black 97%, transparent); mask-composite: intersect; }
-.desk_map_surface { flex: 1; position: relative; min-height: 20em; overflow: hidden; touch-action: none; cursor: grab; }
-.desk_map_grid { position: absolute; inset: 0; pointer-events: none; opacity: .24; background-image: linear-gradient(to right, var(--text) 1px, transparent 1px), linear-gradient(to bottom, var(--text) 1px, transparent 1px); mask-image: radial-gradient(ellipse at center, black 55%, transparent 100%); }
+.desk_map_surface::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--panel); opacity: .45; }
+.desk_map_surface { flex: 1; position: relative; min-height: 20em; overflow: hidden; touch-action: none; cursor: grab; isolation: isolate; mask-image: linear-gradient(transparent, black 3%, black 97%, transparent), linear-gradient(90deg, transparent, black 3%, black 97%, transparent); mask-composite: intersect; }
+.desk_map_grid { position: absolute; inset: 0; pointer-events: none; opacity: .24; background-image: linear-gradient(to right, var(--text) 1px, transparent 1px), linear-gradient(to bottom, var(--text) 1px, transparent 1px); }
 .desk_map_tools { position: absolute; inset: auto .75em .75em auto; z-index: 10; display: flex; align-items: center; gap: .25em; padding: .3em; border: 1px solid var(--line); border-radius: .6em; background: var(--panel); box-shadow: 0 3px 14px #0003; }
 .desk_map_tool { display: grid; place-items: center; width: 2em; height: 2em; padding: .3em; border: 0; border-radius: .3em; color: var(--text); background: transparent; }
 .desk_map_tool:hover { color: var(--accent); background: var(--tint-1); }
@@ -14,38 +14,37 @@
 .desk_map_breadcrumbs button:hover { color: var(--accent); text-decoration: underline; }
 .desk_map_status { position: absolute; inset: auto 1em 3.5em; margin: 0; z-index: 10; max-width: 40em; background: var(--panel); border-radius: .3em; padding: .4em; }
 .desk_map_status:empty { display: none; }
-.desk_map_node { display: flex; align-items: center; flex-wrap: wrap; align-content: center; gap: .25em; min-width: 40px; min-height: 40px; padding: .3em .45em; border-color: var(--line); background: var(--panel); font-size: 14px; overflow-wrap: normal; z-index: 2; }
+.desk_map_node { display: block; min-width: 40px; min-height: 40px; padding: 0; border: 0; background: transparent; font-size: 14px; overflow-wrap: normal; z-index: 2; }
+.desk_map_node_head { position: relative; display: flex; align-items: center; gap: .25em; box-sizing: border-box; width: 100%; height: 100%; flex-wrap: wrap; align-content: center; padding: .3em 20px .3em .45em; border: 1px solid var(--line); border-radius: .25em; background: var(--map-node-background); }
+.desk_map_has_preview > .desk_map_node_head { position: absolute; inset: auto 0 0; height: 40px; z-index: 4; }
+.desk_map_node[data-hidden-resource] > .desk_map_node_head { border-style: dashed; }
 .desk_map_node_name { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text); }
 .desk_map_node_info { flex: 1 0 100%; margin: 0; max-height: 2.5em; overflow: hidden; text-overflow: ellipsis; font-size: .78em; opacity: .7; }
-.desk_map_view[data-map-kind="overview"] .desk_map_node_info { height: calc(100% - 1.75em); max-height: none; overflow: auto; white-space: pre-wrap; }
+.desk_map_view[data-map-kind="overview"] .desk_map_node_info { flex: 0 1 auto; width: 100%; max-height: none; overflow: auto; white-space: pre-wrap; }
 .desk_map_icon { flex: 0 0 1.25em; width: 1.25em; height: 1.25em; font-size: 1em; }
 .desk_map_node[data-map-compact] .desk_map_node_name { display: none; }
 .desk_map_preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; border-radius: inherit; }
-.desk_map_view { --map-primary: var(--solid); }
+.desk_map_view { --map-primary: var(--solid); --map-border-radius: .6rem; --map-node-background: var(--panel); }
 .desk_map_view[data-map-drawing] .desk_map_surface { cursor: crosshair; }
-.desk_map_preview_toggle { position: absolute; inset: auto 18px 0 auto; display: grid; place-items: center; box-sizing: border-box; width: 18px; height: 18px; min-width: 18px; min-height: 18px; border: 0; padding: 0; background: transparent; color: var(--text); opacity: .3; z-index: 5; }
+.desk_map_preview_toggle { position: absolute; inset: 0 18px 0 auto; display: grid; place-items: center; box-sizing: border-box; width: 18px; height: 100%; min-width: 18px; min-height: 18px; border: 0; padding: 0; background: transparent; color: var(--text); opacity: .3; z-index: 5; }
 .desk_map_preview_toggle:is([aria-pressed="true"], :hover, :focus-visible) { opacity: 1; }
-.desk_map_view[data-map-kind="files"] .desk_map_node { text-align: start; padding-inline-end: 38px; }
-.desk_map_view[data-map-kind="files"] .desk_map_node[data-map-compact] { padding: 0; }
-.desk_map_node[data-map-compact] > .desk_map_icon { position: absolute; inset: auto auto 2px 2px; }
-.desk_map_node[data-map-compact] > .desk_map_preview_toggle { inset: 0 0 auto auto; }
+.desk_map_view[data-map-kind="files"] .desk_map_node_head { text-align: start; padding-inline-end: 38px; }
+.desk_map_node[data-map-compact] > .desk_map_node_head { padding: 0; }
+.desk_map_node[data-map-compact] > .desk_map_node_head > .desk_map_icon { width: 18px; min-width: 18px; flex-basis: 18px; }
 .desk_map_view[data-map-kind="files"] .desk_map_icon { display: block; min-width: 1.25em; }
-.desk_map_has_preview > .desk_map_node_name { position: absolute; inset: auto 38px 0 22px; background: var(--panel); padding: .15em .3em; font-size: .8em; z-index: 4; }
-.desk_map_has_preview > .desk_map_icon { position: absolute; inset: auto auto 2px 3px; z-index: 4; background: var(--panel); }
-.desk_map_has_preview .desk_map_preview { max-height: calc(100% - 22px); pointer-events: auto; }
-.desk_map_has_preview pre.desk_map_preview { box-sizing: border-box; margin: 0; padding: .4em; overflow: auto; font: 11px/1.4 monospace; text-align: start; white-space: pre; background: var(--panel); color: var(--text); }
-.desk_map_has_preview audio.desk_map_preview { top: 50%; height: 32px; transform: translateY(-50%); }
-.desk_map_subdesk { position: absolute; inset: 0 0 22px; overflow: hidden; border-radius: inherit; background-image: linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to bottom, var(--line) 1px, transparent 1px); background-size: 16px 16px; }
-.desk_map_subdesk_world { position: absolute; inset: 0; transform-origin: 0 0; }
-.desk_map_subdesk_node { position: absolute; display: flex; align-items: center; gap: 6px; box-sizing: border-box; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--text); font-size: 14px; white-space: nowrap; overflow: hidden; z-index: 2; }
-.desk_map_subdesk_node > span:last-child { overflow: hidden; text-overflow: ellipsis; }
-.desk_map_subdesk_node.desk_map_has_preview > .desk_map_node_name { inset-inline-end: 0; }
+.desk_map_has_preview > .desk_map_preview { height: calc(100% - 40px); pointer-events: auto; }
+.desk_map_has_preview > pre.desk_map_preview { box-sizing: border-box; margin: 0; padding: .4em; overflow: auto; font: 11px/1.4 monospace; text-align: start; white-space: pre; background: transparent; color: var(--text); }
+.desk_map_has_preview > audio.desk_map_preview { top: calc(50% - 20px); height: 32px; transform: translateY(-50%); }
+.desk_map_subdesk { position: absolute; inset: 0 0 40px; overflow: hidden; background: transparent; }
+.desk_map_subdesk_world { position: absolute; inset: 0; }
+.desk_map_subdesk_node { position: absolute; box-sizing: border-box; background: transparent; color: var(--text); font-size: 14px; white-space: nowrap; z-index: 2; }
+.desk_map_subdesk_node > .desk_map_node_head { padding-inline-end: .45em; }
 .desk_map_resize { position: absolute; inset: auto 0 0 auto; box-sizing: border-box; width: 18px; height: 18px; min-width: 18px; min-height: 18px; max-width: 18px; max-height: 18px; border: 0; padding: 0; opacity: .35; cursor: nwse-resize; background: transparent; color: var(--text); }
 .desk_map_resize:hover, .desk_map_resize:focus-visible { opacity: 1; }
 .desk_map_port { position: absolute; top: calc(var(--map-port-y, 40px) - 5px); box-sizing: border-box; width: 10px; height: 10px; min-width: 10px; min-height: 10px; max-width: 10px; max-height: 10px; padding: 0; border: 1px solid var(--accent); border-radius: 50%; background: var(--panel); cursor: crosshair; }
 .desk_map_port_in { left: -6px; }.desk_map_port_out { right: -6px; }
 .desk_map_port:hover, .desk_map_port:focus-visible { background: var(--accent); outline: 3px solid var(--tint-1); }
-.desk_map_edges { z-index: 1; color: var(--text); }
+.desk_map_edges { z-index: 1; color: var(--map-primary); }
 .desk_map_edges path { fill: none; stroke: currentColor; stroke-width: 1.5; }
 .desk_map_edge_handle { stroke: transparent !important; stroke-width: 14px !important; pointer-events: stroke; cursor: move; }
 .desk_map_edge_handle:hover, .desk_map_edge_handle:focus { stroke: var(--accent) !important; stroke-width: 4px !important; outline: none; }
@@ -58,7 +57,7 @@
 .desk_map_configuration input[type=checkbox] { width: auto; align-self: start; }
 .desk_map_decoration { position: absolute; box-sizing: border-box; border: 1px solid transparent; cursor: move; z-index: 0; }
 .desk_map_decoration[data-selected] { outline: 1px dashed var(--accent); }
-.desk_map_decoration_rectangle { background: transparent; border: 2px solid var(--decoration-border, var(--map-primary)); border-radius: .6em; }
+.desk_map_decoration_rectangle { background: transparent; border: 2px solid var(--decoration-border, var(--map-primary)); border-radius: var(--map-border-radius); }
 .desk_map_group_title { position: absolute; inset: 6px auto auto 12px; color: var(--map-primary); font-size: 14px; font-weight: bold; white-space: nowrap; }
 .desk_map_fill, .desk_map_border { min-width: 0; max-width: 7em; border: 1px solid var(--line); border-radius: .3em; padding: .25em; color: var(--text); background: var(--panel); font-size: .8em; }
 .desk_map_fill[aria-pressed="true"] { background: var(--solid); color: var(--on-solid); }
@@ -70,3 +69,57 @@
 @keyframes map-enter { from { opacity: .1; translate: 0 12px; scale: .94; } to { opacity: 1; translate: 0; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .desk_map_view[data-map-entering] .desk_map_canvas { animation: none; } }
 @media (orientation: portrait) { .desk_map_tools { max-width: calc(100% - 1.5em); flex-wrap: wrap; } }
+
+// Paint bounds without shifting the world-aligned content by a border pixel.
+.desk_map_node::after, .desk_map_subdesk_node::after { content: ""; position: absolute; inset: 0; box-sizing: border-box; border: 2px solid var(--map-primary); border-radius: inherit; pointer-events: none; z-index: 6; }
+.desk_map_decoration_elbow { border: 0; pointer-events: none; z-index: 1; }
+.desk_map_elbow { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; color: var(--decoration-color); }
+.desk_map_elbow path { fill: none; stroke: currentColor; stroke-width: 2; pointer-events: stroke; cursor: move; }
+.desk_map_decoration_elbow[data-selected] { outline: none; }
+.desk_map_elbow_endpoint { fill: var(--panel); stroke: currentColor; stroke-width: 1.5; pointer-events: all; cursor: move; opacity: 0; }
+.desk_map_elbow_endpoint:is(:hover, :focus-visible, :active) { fill: var(--accent); outline: none; opacity: 1; }
+
+// Tint the body separately so its content (including nested nodes) stays fully opaque.
+:is(.desk_map_node, .desk_map_subdesk_node).desk_map_has_preview:not([data-map-compact])::before { content: ""; position: absolute; inset: 0 0 40px; background: var(--map-node-background); opacity: .25; pointer-events: none; z-index: -1; border-radius: inherit; }
+:is(.desk_map_node, .desk_map_subdesk_node)[data-map-compact] > :not(.desk_map_node_head) { display: none; }
+:is(.desk_map_node, .desk_map_subdesk_node)[data-map-compact] > .desk_map_node_head { height: 100%; padding: 0; }
+:is(.desk_map_node, .desk_map_subdesk_node)[data-map-compact] > .desk_map_node_head > :not(.desk_map_icon, .desk_map_resize) { display: none; }
+
+// A narrow but taller node still has room for a truncated name and both actions.
+:is(.desk_map_node, .desk_map_subdesk_node)[data-map-narrow] > .desk_map_node_head { display: grid; grid-template-columns: 18px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 18px; gap: 0; padding: 0; }
+:is(.desk_map_node, .desk_map_subdesk_node)[data-map-narrow] > .desk_map_node_head > .desk_map_icon { grid-area: 1 / 1; width: 18px; min-width: 18px; }
+:is(.desk_map_node, .desk_map_subdesk_node)[data-map-narrow] > .desk_map_node_head > .desk_map_node_name { grid-area: 1 / 2; width: 100%; }
+:is(.desk_map_node, .desk_map_subdesk_node)[data-map-narrow] .desk_map_preview_toggle { inset: auto auto 0 0; height: 18px; }
+
+:is(.desk_map_node, .desk_map_subdesk_node)[data-map-compact] > .desk_map_node_head { display: block; }
+:is(.desk_map_node, .desk_map_subdesk_node)[data-map-compact] > .desk_map_node_head > .desk_map_icon { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 27px; min-width: 27px; height: 27px; font-size: 21px; line-height: 1; object-fit: contain; }
+
+.desk_map_tool[aria-pressed="true"] { background: var(--solid); color: var(--on-solid); }
+.desk_map_node, .desk_map_subdesk_node { border-radius: var(--map-border-radius); }
+.desk_map_view :is(.desk_map_node, .desk_map_subdesk_node) > .desk_map_node_head { border-width: 2px; border-color: var(--map-primary); border-radius: inherit; }
+.desk_map_subdesk { cursor: grab; }
+.desk_map_subdesk:active { cursor: grabbing; }
+.desk_map_decoration_rectangle { cursor: default; }
+.desk_map_rectangle_edge { position: absolute; display: block; box-sizing: border-box; min-width: 0; min-height: 0; max-width: none; max-height: none; padding: 0; border: 0; background: transparent; z-index: 3; }
+.desk_map_rectangle_edge:is(:focus-visible, :hover) { background: var(--tint-1); }
+.desk_map_rectangle_edge_n, .desk_map_rectangle_edge_s { left: 8px; right: 8px; width: auto; height: 10px; cursor: ns-resize; }
+.desk_map_rectangle_edge_n { top: -5px; }.desk_map_rectangle_edge_s { bottom: -5px; }
+.desk_map_rectangle_edge_e, .desk_map_rectangle_edge_w { top: 8px; bottom: 8px; width: 10px; height: auto; cursor: ew-resize; }
+.desk_map_rectangle_edge_e { right: -5px; }.desk_map_rectangle_edge_w { left: -5px; }
+.desk_map_rectangle_edge_ne, .desk_map_rectangle_edge_se, .desk_map_rectangle_edge_sw, .desk_map_rectangle_edge_nw { width: 14px; height: 14px; }
+.desk_map_rectangle_edge_ne { top: -7px; right: -7px; cursor: nesw-resize; }
+.desk_map_rectangle_edge_se { bottom: -7px; right: -7px; cursor: nwse-resize; }
+.desk_map_rectangle_edge_sw { bottom: -7px; left: -7px; cursor: nesw-resize; }
+.desk_map_rectangle_edge_nw { top: -7px; left: -7px; cursor: nwse-resize; }
+.desk_map_draft.desk_map_decoration_text { border: 1px dashed var(--map-primary); color: var(--decoration-color); }
+
+// Keep the shared head/body seam square while retaining the outer node corners.
+.desk_map_view :is(.desk_map_node, .desk_map_subdesk_node).desk_map_has_preview:not([data-map-compact]) > .desk_map_node_head { border-top-left-radius: 0; border-top-right-radius: 0; }
+:is(.desk_map_node, .desk_map_subdesk_node).desk_map_has_preview:not([data-map-compact])::before,
+.desk_map_has_preview > :is(.desk_map_preview, .desk_map_subdesk) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.desk_map_has_preview > .desk_map_subdesk { border-top-left-radius: inherit; border-top-right-radius: inherit; }
+// A single pair of world-origin axes, above the faint repeating grid and below nodes.
+.desk_map_axes { position: absolute; inset: 0; pointer-events: none; color: var(--map-primary); opacity: .65; }
+.desk_map_axes::before, .desk_map_axes::after { content: ""; position: absolute; background: currentColor; }
+.desk_map_axes::before { left: var(--map-origin-x, 0px); top: 0; bottom: 0; width: 1px; }
+.desk_map_axes::after { top: var(--map-origin-y, 0px); left: 0; right: 0; height: 1px; }

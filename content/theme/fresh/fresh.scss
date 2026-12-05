@@ -223,7 +223,8 @@
     .desk_side_item_tool { color: var(--text); background: var(--panel-2); border-color: var(--edge); }
     .desk_side_item_tool > button { color: var(--text); background: transparent; }
     .desk_map_view { border-radius: 10px; }
-    .desk_map_node, .desk_map_tools, .desk_map_breadcrumbs { color: var(--text); background: var(--surface-strong); border: 1px solid var(--edge); border-radius: 8px; font-family: var(--fresh-ui); box-shadow: var(--shadow); backdrop-filter: blur(12px); }
+    .desk_map_view { --map-node-background: var(--surface-strong); }
+    .desk_map_node_head, .desk_map_tools, .desk_map_breadcrumbs { color: var(--text); background: var(--surface-strong); border: 1px solid var(--edge); border-radius: 8px; font-family: var(--fresh-ui); box-shadow: var(--shadow); backdrop-filter: blur(12px); }
     .desk_map_node_name { color: var(--text); }
     .desk_map_tools button { color: var(--text); border-radius: 5px; }
     .desk_map_tools button:hover { background: var(--tint-2); }

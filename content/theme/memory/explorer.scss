@@ -47,11 +47,12 @@
     .desk_wbox_head { flex: 0 0 auto; }
     .desk_wbox_body_doc { padding: 18px; background: var(--xe-content); color: var(--xe-ink); font: 15px/1.55 var(--xp-ui); }
     .desk_wbox_body_doc > :is(p, ul, ol, blockquote) { max-width: 78ch; }
-    .desk_messages, .desk_save_dialog, .desk_map_node, .desk_map_tools, .desk_map_breadcrumbs { font-family: var(--xp-ui); }
+    .desk_messages, .desk_save_dialog, .desk_map_node_head, .desk_map_tools, .desk_map_breadcrumbs { font-family: var(--xp-ui); }
     .desk_map_icon { font-family: Jasouza, sans-serif; }
     .desk_map_tools { border-radius: 2px; border-color: var(--xe-in); background: var(--xe-face); box-shadow: inset 1px 1px #ffffff80, 1px 2px 4px #0004; }
     .desk_map_tool { border-radius: 2px; color: var(--xe-ink); }
-    .desk_map_node { border-radius: 2px; background: var(--xe-content); color: var(--xe-ink); border-color: var(--xe-in); box-shadow: 1px 1px 2px #0003; }
+    .desk_map_view { --map-node-background: var(--xe-content); }
+    .desk_map_node_head { border-radius: 2px; background: var(--xe-content); color: var(--xe-ink); border-color: var(--xe-in); box-shadow: 1px 1px 2px #0003; }
     body:has(.desk)::before, body:has(.desk)::after { display: none; }
     // The final hero can reach the document's scroll limit before the preceding sticky search row leaves view.
     &:has(#contact:target) .expertise,
