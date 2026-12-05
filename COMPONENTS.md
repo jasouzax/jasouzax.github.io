@@ -524,7 +524,7 @@ The codebase has these directories (each is a component; the generated ones `{co
         - [?] **JSON Web Tokens (JWT)** `obj:/show/security/jwt` - Signed-in users are identified by short-lived JSON Web Tokens so most requests need no database lookup, while revocation, all-device sign-out and account deletion still work.
         - [?] **OAuth 2.0 / OIDC** `obj:/show/security/oidc` - Sign-in options like "Sign in with Google" use OpenID Connect.
         - [/] **CSRF Tokens / Content Security Policy (CSP)** `obj:/show/security/csrf` - Actions that change an account need a CSRF token and an intent confirmation, and a Content Security Policy stops injected scripts from running.
-            > Missing: the stricter CSP stated here is not fully audited.
+            > Missing: eliminating JavaScript `unsafe-eval` and inline-style allowances while retaining compiled runtime loading and terminal rendering.
         - [?] **Cache Busting** `obj:/show/security/cachebust` - Every time static assets are regenerated they get new names so browsers never serve stale assets.
         - [?] **Font Subsetting** `obj:/show/security/fontsub` - Fonts are created specifically for each theme so only the needed unicode characters are contained, preventing wasted space.
     - [?] **Crawlability / SEO** `obj:/show/seo`
