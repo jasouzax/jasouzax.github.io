@@ -14,6 +14,7 @@ import { child_environment, run_command } from "./process.ts"
 import type { Log, Run_Record } from "./pipeline.ts"
 import type { Job } from "./queue.ts"
 import { detach_runtime_dependencies, link_runtime_dependencies } from "./dependencies.ts"
+export type Engine_Runtime = { directory?: string, signal?: AbortSignal }
 
 function git(cwd: string, args: string[], log: Log): Promise<void> {
     return new Promise((resolve, reject) => execFile("git", args, { cwd, windowsHide: true, timeout: 120000, maxBuffer: 1024 * 1024 }, (error, stdout, stderr) => {
@@ -110,18 +111,18 @@ function worker(dir: string, mode: string, payload: unknown, env: NodeJS.Process
     })
 }
 
-export async function fresh_catalog(config: Server_Config, runtime?: { directory: string, signal?: AbortSignal }): Promise<Server_Config> {
+export async function fresh_catalog(config: Server_Config, runtime?: Engine_Runtime): Promise<Server_Config> {
     const output = await worker(runtime?.directory ?? config.site.dir, "catalog", { file: config.file, legacy: JSON.parse(process.env.JAZU_REPOSITORIES_JSON ?? "{}") }, child_environment(config), () => {}, runtime?.signal)
     return JSON.parse(output)
 }
 
-export async function run_job_process(config: Server_Config, job: Job, record: Run_Record, log: Log, server_env: NodeJS.ProcessEnv, runtime?: { directory: string, signal?: AbortSignal }): Promise<void> {
+export async function run_job_process(config: Server_Config, job: Job, record: Run_Record, log: Log, server_env: NodeJS.ProcessEnv, runtime?: Engine_Runtime): Promise<void> {
     const dir = runtime?.directory ?? (job.project === config.site.project && job.commit ? await stage_engine(config, job.commit, log) : config.site.dir)
     const env = { ...child_environment(config), HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK, JAZU_REPOSITORIES_JSON: process.env.JAZU_REPOSITORIES_JSON, ...server_env }
     if (project_branches(config, job.project).length > 1) {
         const capabilities = JSON.parse(await worker(dir, "capabilities", {}, child_environment(config), log, runtime?.signal))
         if (capabilities.branch_pipelines !== true) throw new Error("Engine worker lacks branch pipeline support; merge the staging feature into this branch before deploying it")
     }
-    await worker(dir, "run", { config, job, record, catalog_dir: config.catalog_dir??(runtime ? config.site.dir : dir) }, env, log, runtime?.signal)
+    await worker(dir, "run", { config, job, record, catalog_dir: config.catalog_dir??(runtime?.directory ? config.site.dir : dir) }, env, log, runtime?.signal)
     Object.assign(record, JSON.parse(readFileSync(join(config.state_dir, "runs", `${job.id}.json`), "utf8")))
 }
