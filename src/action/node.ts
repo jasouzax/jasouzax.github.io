@@ -10,6 +10,7 @@ import { roles, select_roles } from "../server/role.ts"
 import type { flags } from "../cli/config.ts"
 import { electron_command } from "../cli/electron.ts"
 import { readFileSync } from "node:fs"
+import { node_lifetime } from "./node/lifetime.ts"
 
 export async function node_command(root: string, flags: flags, requested: string[], ready: () => void = () => {}): Promise<void> {
     const config = await load_config(root, { file: flags.config_file ? String(flags.config_file) : undefined, overrides: flags.config_overrides ? JSON.parse(String(flags.config_overrides)) : undefined })
@@ -35,17 +36,20 @@ export async function node_command(root: string, flags: flags, requested: string
     const descriptor = config.servers.find(node => node.id === id)
     let commit = "unknown"
     try { commit = execFileSync("git", ["rev-parse", "HEAD"], {cwd: fileURLToPath(new URL("../../", import.meta.url)), encoding:"utf8", stdio:["ignore","pipe","ignore"]}).trim() } catch { try { const metadata=JSON.parse(readFileSync(new URL("../../package.json",import.meta.url),"utf8")).jazu_build?.source;validate_source_metadata(metadata);commit=metadata.commit } catch {} }
-    const health = { id, commit, roles: selected, ready: false }, mark_ready = () => { health.ready = true; ready() }
+    const lifetime = node_lifetime()
+    const health = { id, commit, roles: selected, ready: false }, mark_ready = () => { if (!lifetime.stopping) { health.ready = true; ready() } }
     try {
         const http_roles = selected.filter(name => ["repo", "api", "pipeline"].includes(name))
         if (http_roles.length||process.env.JAZU_HTTP_PORT) {
             const port = Number(process.env.JAZU_HTTP_PORT??8788 + Math.min(...http_roles.map(name => roles.findIndex(role => role.name === name))))
             server = (await import("../server/main.ts")).start_listener(root, { ...flags, port: flags.port ?? String(port), ...(descriptor?.deployment || process.env.JAZU_ENGINE_BRANCH ? { engine_branch: descriptor?.deployment?.branch ?? process.env.JAZU_ENGINE_BRANCH! } : {}) }, http_roles, health, environment)
-            await Promise.all([server.listening ? Promise.resolve() : once(server, "listening"), server.api_ready])
+            await Promise.race([Promise.all([server.listening ? Promise.resolve() : once(server, "listening"), server.api_ready]), lifetime.stopped])
+            if (lifetime.stopping) return
         }
         if (descriptor?.serve) {
             const { serve_command } = await import("./serve.ts")
             lan = await serve_command(root, { ...flags, ...config.serve, ...descriptor.serve, ...(descriptor.serve.onion ? {tor:descriptor.serve.onion} : {}), port: String(descriptor.serve.port ?? config.serve.port) })
+            if (lifetime.stopping) return
             console.log(`Node ${id} LAN site: ${lan.url.origin}; cloud data remains separate`)
         }
         if (selected.includes("browser")) {
@@ -56,19 +60,22 @@ export async function node_command(root: string, flags: flags, requested: string
             const child = spawn(command.executable, command.args, { cwd: root, env, stdio: ["ignore", "inherit", "inherit", "ipc"], windowsHide: true })
             browser = child
             child.on("message", (message: any) => { if (message?.type === "ready") mark_ready() })
-            const [code] = await Promise.race([once(child, "exit"), server?.api_failure ?? new Promise<never>(() => {})])
-            if (code !== 0) throw new Error(`Browser role exited ${code}`)
+            const result = await Promise.race([once(child, "exit"), lifetime.stopped, server?.api_failure ?? new Promise<never>(() => {})])
+            if (result && result[0] !== 0) throw new Error(`Browser role exited ${result[0]}`)
         } else {
             channels = (await import("../server/link/main.ts")).start_channels(root, environment)
             mark_ready()
-            await Promise.race([new Promise<void>(resolve => { const stop = () => resolve(); process.once("SIGINT", stop); process.once("SIGTERM", stop) }), channels.failure, server?.api_failure ?? new Promise<never>(() => {})])
+            await Promise.race([lifetime.stopped, channels.failure, server?.api_failure ?? new Promise<never>(() => {})])
         }
     } finally {
+        health.ready = false
+        lifetime.close()
         if (browser && browser.exitCode === null && browser.signalCode === null) {
             const child = browser, exited = once(child, "exit").catch(() => {})
             const timer = setTimeout(() => child.kill("SIGKILL"), 3000)
             child.kill(); await exited; clearTimeout(timer)
         }
-        channels?.close(); await lan?.close(); server?.close(); server?.closeAllConnections()
+        channels?.close()
+        await Promise.all([lan?.close(), server?.stop_runtime()])
     }
 }

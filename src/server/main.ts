@@ -15,7 +15,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Management_Health } from "./repo/index.ts"
 
-export function start_listener(root: string, flags: Record<string, string | boolean>, roles = ["repo", "api", "pipeline"], management?: Management_Health, environment: NodeJS.ProcessEnv = process.env): ReturnType<typeof personal_server> & { api_ready: Promise<void>, api_failure: Promise<never> } {
+export function start_listener(root: string, flags: Record<string, string | boolean>, roles = ["repo", "api", "pipeline"], management?: Management_Health, environment: NodeJS.ProcessEnv = process.env): ReturnType<typeof personal_server> & { api_ready: Promise<void>, api_failure: Promise<never>, stop_runtime(): Promise<void> } {
     const legacy: Record<string, string> = JSON.parse(process.env.JAZU_REPOSITORIES_JSON ?? "{}")
     const file = resolve(root, String(flags.config ?? process.env.JAZU_SERVER_CONFIG ?? "server.json"))
     const config = existsSync(file) ? load_server_config(file, legacy) : undefined
@@ -24,11 +24,22 @@ export function start_listener(root: string, flags: Record<string, string | bool
     const directory = join(config?.state_dir ?? resolve(root, ".server"), "apis"), id = management?.id ?? environment.JAZU_NODE_ID
     const registration = roles.includes("api") && id && environment.JAZU_ORIGIN ? new Api_Registration(directory, id, () => environment.JAZU_ORIGIN!, environment.ORIGIN_HMAC_SECRET!) : undefined
     const apis = roles.includes("api") ? new Api_Manager(directory, fileURLToPath(new URL("./api/child.ts", import.meta.url)), environment, registration) : undefined
-    const server = Object.assign(personal_server({ secret: process.env.ORIGIN_HMAC_SECRET ?? "", repositories: roles.includes("repo") ? repositories : {}, port: Number(flags.port ?? 8788), host: String(flags.host ?? process.env.JAZU_LISTEN_HOST ?? "127.0.0.1"), config, apis, roles, management, engine_branch: String(flags.engine_branch ?? environment.JAZU_ENGINE_BRANCH ?? config?.site.branch ?? "master"), client_homes: join(config?.state_dir ?? resolve(root, ".server"), "client-homes") }), { api_ready: apis?.restore() ?? Promise.resolve(), api_failure: apis?.failure ?? new Promise<never>(() => {}) })
+    let shutdown_task: Promise<void> | undefined
+    const stop_runtime = (): Promise<void> => shutdown_task ??= (async () => {
+        if (management) management.ready = false
+        const closed = new Promise<void>(resolve => server.close(() => resolve()))
+        server.closeAllConnections()
+        await Promise.all([closed, apis?.close()])
+    })()
+    const server = Object.assign(personal_server({ secret: process.env.ORIGIN_HMAC_SECRET ?? "", repositories: roles.includes("repo") ? repositories : {}, port: Number(flags.port ?? 8788), host: String(flags.host ?? process.env.JAZU_LISTEN_HOST ?? "127.0.0.1"), config, apis, roles, management, engine_branch: String(flags.engine_branch ?? environment.JAZU_ENGINE_BRANCH ?? config?.site.branch ?? "master"), client_homes: join(config?.state_dir ?? resolve(root, ".server"), "client-homes") }), { api_ready: apis?.restore() ?? Promise.resolve(), api_failure: apis?.failure ?? new Promise<never>(() => {}), stop_runtime })
     void server.api_ready.catch(error => { console.error(`[api] ${error instanceof Error ? error.message : "API registration failed"}`); process.exitCode = 1; server.close(); server.closeAllConnections() })
     void server.api_failure.catch(error => { if (management) management.ready = false; console.error(`[api] ${error instanceof Error ? error.message : "API registration failed"}`); process.exitCode = 1; server.close(); server.closeAllConnections() })
-    server.on("close", () => apis?.close())
-    for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => apis?.close())
+    const shutdown = () => { void stop_runtime().catch(error => { console.error(`[node] ${error instanceof Error ? error.message : "Shutdown failed"}`); process.exitCode = 1 }) }
+    for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, shutdown)
+    server.on("close", () => {
+        apis?.close()
+        for (const signal of ["SIGINT", "SIGTERM"] as const) process.removeListener(signal, shutdown)
+    })
     if (!config) { console.log(`no ${file}: push and CI/CD are disabled (read-only Git API only)`); return server }
     if (roles.includes("repo")) console.log(`hooks synced for: ${sync_repositories(config).join(", ") || "(no repositories yet)"}`)
     if (!roles.includes("pipeline") || process.env.JAZU_DISABLE_RUNNER === "1") { console.log("repository polling and CI/CD disabled for these roles"); return server }
@@ -41,7 +52,6 @@ export function start_listener(root: string, flags: Record<string, string | bool
     } })
     const watcher = start_site_watcher(config, runner.busy)
     server.on("close", () => { watcher.close(); runner.stop() })
-    for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => { watcher.close(); runner.stop(); process.exit(0) })
     return server
 }
 

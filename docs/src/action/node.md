@@ -2,6 +2,8 @@
 
 `node go NAME` reports a configured node's branch, checkout commit, version, roles, service state and free space. `node update NAME` updates it over SSH. `node update` updates this host using `JAZU_NODE_ID` (or its hostname). The equivalent selection forms are `node go NAME update` and `-ng NAME -nu`.
 
+SIGINT and SIGTERM request shutdown from the owning node, including while its API listener is starting. Shutdown clears management readiness, closes its browser, channels and LAN server, and releases both signal handlers. The repository/pipeline listener closes its own resources without exiting the process that owns it, so other node services can finish their cleanup.
+
 ```powershell
 node src/main.ts node go home
 node src/main.ts node update home
