@@ -127,3 +127,5 @@ Fresh uses a smaller repeating `wave_0` ribbon, moving left at 0.36 pixels per s
 The Fresh homepage composition places a smaller skyline behind a brighter, calm water surface, with a larger cropped foreground globe. Hero text sits higher, contact rows use etched dividers, and the desktop navigation reads as one continuous glass bar. Existing scroll motion, tileable ribbon and reduced-motion behavior remain in place.
 
 Fresh uses normal page scrolling rather than mandatory section snapping. Desktop timeline height subtracts the active header and taskbar; the hero compacts its spacing below 800px viewport height so laptop and zoomed layouts keep their controls visible. Portrait sections can grow naturally. The horizontal project slider retains its own snapping.
+
+Memory Explorer centers its desktop glyph inside a fixed frame, aligns tree expanders and dotted connectors on a shared 7.5px axis, and reserves an 8px taskbar gap after the rounded Start/menu button. The window grip paints one toolbar texture and keeps its text glyph only for forced colors; account actions use transparent Luna menu rows with blue hover/focus feedback.

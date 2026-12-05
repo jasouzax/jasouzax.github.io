@@ -94,6 +94,38 @@ for (const mode of ["light", "dark"] as const) test(`Memory Explorer keeps tree 
         expect(resource.headers()["content-type"]).toContain("image/png")
     }
     await page.screenshot({ path: `.cache/memory-explorer-${mode}.png` })
+    const iconBounds = await page.locator(".desk_side_icon").evaluate(node => {
+        const range = document.createRange(); range.selectNodeContents(node)
+        const glyph = range.getBoundingClientRect(), frame = node.getBoundingClientRect()
+        return { x: Math.abs((glyph.left + glyph.right - frame.left - frame.right) / 2), contained: glyph.left >= frame.left && glyph.right <= frame.right && glyph.top >= frame.top && glyph.bottom <= frame.bottom }
+    })
+    expect(iconBounds.x).toBeLessThan(1); expect(iconBounds.contained).toBe(true)
+    const startGap = await page.evaluate(() => {
+        const start = document.querySelector("#head_menu > summary")!.getBoundingClientRect(), tab = document.querySelector("#head_tabs > a")!.getBoundingClientRect()
+        return tab.left - start.right
+    })
+    expect(startGap).toBeGreaterThanOrEqual(6)
+    await expect(page.locator("#head_menu > summary")).toHaveCSS("border-top-right-radius", "999px")
+    const connector = await child.evaluate(node => {
+        const row = node.getBoundingClientRect(), box = node.parentElement!.getBoundingClientRect()
+        const expansion = getComputedStyle(node, "::after"), guide = getComputedStyle(node.parentElement!, "::before"), arm = getComputedStyle(node, "::before")
+        return { expander: row.left + parseFloat(expansion.left) + parseFloat(expansion.width) / 2, guide: box.left + parseFloat(guide.left) + .5, armY: parseFloat(arm.top), expanderY: parseFloat(expansion.top) + parseFloat(expansion.height) / 2, display: arm.display }
+    })
+    expect(connector.guide).toBeCloseTo(connector.expander, 1)
+    expect(connector.armY).toBeCloseTo(connector.expanderY, 1)
+    expect(connector.display).toBe("block")
+    const grip = page.locator(".desk_wbox_head_drop > summary").first()
+    await expect(grip).toHaveCSS("font-size", "0px")
+    expect(await grip.evaluate(node => getComputedStyle(node).backgroundImage)).toContain("repeating-linear-gradient")
+    await grip.click(); await expect(page.locator(".desk_wbox_head_drop").first()).toHaveAttribute("open", "")
+    await grip.click()
+    await page.locator("#head_account > summary").click()
+    const account = page.locator("#head_account .list_drop_li > button:visible").first()
+    await expect(account).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await account.hover(); await expect(account).toHaveCSS("background-color", "rgb(49, 106, 197)")
+    await expect(account).toHaveCSS("color", "rgb(255, 255, 255)")
+    await page.screenshot({ path: `.cache/memory-controls-fixed-${mode}.png` })
+    await page.locator("#head_account > summary").click()
     await page.evaluate(() => { document.body.style.minHeight = "1800px" })
     await page.screenshot({ path: `.cache/memory-scrollbar-${mode}.png` })
 })

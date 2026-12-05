@@ -4,7 +4,7 @@
     --m-menu-ink: #102b63;
     --m-menu-line: #95b7e0;
     --m-file-ink: #000;
-    --m-startw: 3em;
+    --m-startw: 48px;
     --m-trayw: 9em;
     :is(.desk_side_icon, .desk_side_item_icon, .desk_files_icon, .desk_wbox_head_icon),
     #head .list_summ > span[aria-hidden="true"],
@@ -23,9 +23,11 @@
         color: inherit;
     }
     #head_tabs { padding-left: .5em; }
-    #head_menu ~ #head_tabs { padding-left: var(--m-startw); }
+    #head_menu ~ #head_tabs { padding-left: calc(var(--m-startw) + 8px); }
     #head_menu[hidden] ~ #head_tabs { padding-left: .5em; }
-    #head_menu > .list_summ { width: var(--m-startw); }
+    #head_menu > .list_summ { width: var(--m-startw); padding-inline: 4px 8px; border-radius: 0 999px 999px 0; }
+    #head_account .list_drop_li > button { background: transparent; color: inherit; border: 1px solid transparent; box-shadow: none; font-family: var(--xp-ui); }
+    #head_account .list_drop_li > button:is(:hover, :focus-visible):enabled { background: #316ac5; color: #fff; }
     #head_tray > .list:not(#head_window) > .list_summ { width: 2.5rem; }
     #head_tray > .list:not(#head_window) > .list_summ > span { font-size: 24px; line-height: 1; }
     #head_tabs > a {
@@ -113,12 +115,24 @@
         top: calc(12px - var(--m-ex) / 2) !important;
         pointer-events: auto;
     }
-    .desk_side_item_box > .desk_side_item_head::before { display: none; }
+    .desk_side_item_box > .desk_side_item_head::after { z-index: 2; }
+    // One guide axis passes through the centre of each 9px expansion box.
+    .desk_side_page .desk_side_item_sub > li > .desk_side_item > .desk_side_item_box::before {
+        content: ""; position: absolute; left: 7px; top: 0; bottom: 0; width: 1px; height: auto;
+        z-index: 1; pointer-events: none;
+        background: repeating-linear-gradient(180deg, var(--m-dot) 0 1px, transparent 1px 2px);
+    }
+    .desk_side_page .desk_side_item_sub > li:last-child > .desk_side_item > .desk_side_item_box::before { bottom: auto; height: 12px; }
+    .desk_side_page .desk_side_item_sub > li > .desk_side_item > .desk_side_item_box > .desk_side_item_head::before {
+        content: ""; display: block; position: absolute; inset: auto; left: 7px; top: 12px;
+        width: 11px; height: 1px; margin: 0; border: 0; z-index: 1; pointer-events: none;
+        background: repeating-linear-gradient(90deg, var(--m-dot) 0 1px, transparent 1px 2px);
+    }
     .desk_side_item_head > .desk_side_item_icon { grid-area: 1 / 1; font-size: 20px; height: auto; line-height: 1; margin: 0; }
     .desk_side_item_head > .desk_side_item_name { grid-area: 1 / 2; font: inherit; font-weight: bold; margin: 0; }
     .desk_side_item_head > :is(.desk_side_item_code, .desk_side_item_date) { grid-column: 2; font-size: 11px; }
     .desk_side_item_box > :is(.desk_side_item_info, .desk_side_item_body, .desk_side_item_tool) { position: static; margin: 0; }
-    .desk_side_item_box > .desk_side_item_sub { margin: 0 0 0 15px; padding: 0; border-left: 1px dotted var(--xe-hb); }
+    .desk_side_item_box > .desk_side_item_sub { margin: 0 0 0 15px; padding: 0; border-left: 0; }
     .desk_side_item_box:not([open]) > :not(summary) { display: none; }
 
     /* XP thumbnails are reserved for media. Other files retain their real type icon. */
@@ -147,7 +161,7 @@
     .desk_folder_name { display: block; width: 100%; max-height: 2.6em; color: inherit; text-align: center; overflow-wrap: anywhere; }
 
     .desk_side_head { grid-template-columns: 60px minmax(0, 1fr) 28px; }
-    .desk_side_head > .desk_side_icon { width: 48px; height: 48px; font-size: 48px; line-height: 1; box-sizing: border-box; }
+    .desk_side_head > .desk_side_icon { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; font-size: 36px; line-height: 1; box-sizing: border-box; }
     .desk_side_head > .desk_side_mode {
         display: grid;
         place-items: center;
@@ -218,6 +232,9 @@
     .desk_wbox_head_drop > summary {
         width: 18px;
         min-width: 18px;
+        padding: 0;
+        font-size: 0;
+        line-height: 0;
         background: repeating-linear-gradient(90deg, transparent 0 3px, #ffffffb0 3px 4px, #003f9e 4px 5px) center / 10px 16px no-repeat !important;
         cursor: var(--m-cur-grab);
         > span { visibility: hidden; }
@@ -226,6 +243,7 @@
 
 // Windows High Contrast removes background images. Keep the accessible glyph fallback visible.
 @media (forced-colors: active) {
+    :root[data-theme="memory"] .desk_wbox_head_drop > summary { font: 20px/1 Jasouza, sans-serif; background: none !important; }
     :root[data-theme="memory"] .desk_wbox_head :is(.desk_wbox_head_navigation > button.desk_wbox_head_tool, .desk_wbox_head_fullscreen, .desk_wbox_head_download) > span,
     :root[data-theme="memory"] .desk_side button[data-act] > .desk_files_icon {
         font-size: 20px;
