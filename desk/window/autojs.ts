@@ -1,4 +1,4 @@
-import { session_description } from "./sessions_model.ts"
+import { session_description } from "../server/sessions_model.ts"
 /*
  * The "view" of an application/auto-javascript file: the script's log, and Start / Stop under it (Browsite's script view, as a desk window body).
  *
@@ -12,11 +12,11 @@ import { session_description } from "./sessions_model.ts"
  */
 import type { desk_window } from "../index.ts"
 import { new_window, text } from "../index.ts"
-import { open_source } from "../window/index.ts"
+import { open_source } from "./index.ts"
 import { local_file_path } from "../fs/paths.ts"
-import { owner_link, owner_windows } from "./owner.ts"
-import { window_uri } from "./windows.ts"
-import { Log_Store, count_label, log_stamp, max_log_entries } from "./script_model.ts"
+import { owner_link, owner_windows } from "../server/owner.ts"
+import { window_uri } from "../server/windows.ts"
+import { Log_Store, count_label, log_stamp, max_log_entries } from "../server/script_model.ts"
 import type { Log_Entry } from "../../shared/protocol/wire.ts"
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, class_name: string, content = ""): HTMLElementTagNameMap[K] {
