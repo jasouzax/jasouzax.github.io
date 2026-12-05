@@ -1,5 +1,6 @@
 import { plugin_matches, select_case, select_flow_case, plugin_serves_flow, type plugin_info, type plugin_case } from "../../shared/content/plugin.ts"
 import { flow_kind_of } from "./flow.ts"
+import { load_script } from "./script.ts"
 import type { desk_window, state as desk_state } from "../index.ts"
 import type { register_map_resources } from "../menu/map.ts"
 
@@ -39,7 +40,6 @@ export type plugin_module = {
 }
 
 let registry: Promise<plugin_info[]> | null = null
-const modules = new Map<string, Promise<plugin_module>>()
 const wasm = new Map<string, Promise<WebAssembly.Module>>()
 
 export function plugin_registry(): Promise<plugin_info[]> {
@@ -47,11 +47,6 @@ export function plugin_registry(): Promise<plugin_info[]> {
         if (!response.ok) throw new Error(`Plugins: ${response.status}`)
         return response.json()
     }).catch(error => { registry = null; throw error })
-}
-
-function load_module(url: string): Promise<plugin_module> {
-    if (!modules.has(url)) modules.set(url, import(url))
-    return modules.get(url)!
 }
 
 async function load_wasm(plugin: plugin_info): Promise<WebAssembly.Module> {
@@ -86,7 +81,7 @@ export async function prepare_plugins(item: desk_window, host: plugin_context["h
             const entry = flow_entry ?? ((!kind || kind === "compare") ? (plugin.cases?.length ? select_case(plugin.cases, item) : undefined) : null)
             if (entry === null) continue
             const script = entry?.script ?? plugin.script
-            const module = script ? { ...await load_module(script) } : {}
+            const module = script ? { ...await load_script(script, entry?.script ? entry.script_sha256 : plugin.script_sha256) } : {}
             const context = { item, host, signal, plugin, case: entry, load_wasm: () => load_wasm(plugin) }
             // A script can override the host renderer or only add custom actions.
             if (!module.render && entry?.host) module.render = context => render_host(entry.host!, context)
