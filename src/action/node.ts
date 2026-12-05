@@ -75,6 +75,7 @@ export async function node_command(root: string, flags: flags, requested: string
             const timer = setTimeout(() => child.kill("SIGKILL"), 3000)
             child.kill(); await exited; clearTimeout(timer)
         }
-        channels?.close(); await lan?.close(); server?.close(); server?.closeAllConnections()
+        channels?.close()
+        await Promise.all([lan?.close(), server?.stop_runtime()])
     }
 }

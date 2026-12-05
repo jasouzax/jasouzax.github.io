@@ -4,12 +4,20 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { spawn, execFile } from "node:child_process"
+import { spawn, execFile, type ChildProcess } from "node:child_process"
 import { promisify } from "node:util"
 import { createServer } from "node:http"
 import { once } from "node:events"
 import { createHash } from "node:crypto"
 import { node_health } from "../../../../src/action/node/health.ts"
+
+async function stop_node(child: ChildProcess): Promise<void> {
+    if (child.exitCode !== null || child.signalCode !== null) return
+    const exited = once(child, "exit")
+    const timer = setTimeout(() => child.kill(), 5000)
+    try { child.stdin!.end("stop\n"); const [code] = await exited; assert.equal(code, 0, "The node must finish graceful shutdown") }
+    finally { clearTimeout(timer) }
+}
 
 test("one node serves the LAN while its cloud is unavailable and starts its roles in one process", async () => {
     const root = mkdtempSync(join(tmpdir(), "jazu-node-lan-")), entry = new URL("../../../../src/action/node.ts", import.meta.url).href
@@ -23,16 +31,16 @@ test("one node serves the LAN while its cloud is unavailable and starts its role
     offline.on("upgrade",(_request,socket)=>{upgrades++;socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n")})
     offline.listen(0,"127.0.0.1");await once(offline,"listening")
     const origin=`http://127.0.0.1:${(offline.address() as {port:number}).port}`
-    const program=`import {node_command} from ${JSON.stringify(entry)}; await node_command(${JSON.stringify(root)}, {port:'0'}, ['repo','api'],()=>console.log('NODE_READY')).catch(error=>{console.error(error.message);process.exit(1)});`
+    const program=`import {node_command} from ${JSON.stringify(entry)}; process.stdin.once("data",()=>process.emit("SIGTERM")); await node_command(${JSON.stringify(root)}, {port:'0'}, ['repo','api'],()=>console.log('NODE_READY')).catch(error=>{console.error(error.message);process.exit(1)});`
     const loader = new URL("../../../../node_modules/tsx/dist/loader.mjs",import.meta.url).href
-    const child=spawn(process.execPath,["--import",loader,"--input-type=module","-e",program],{cwd:root,env:{PATH:process.env.PATH,SYSTEMROOT:process.env.SYSTEMROOT,USERPROFILE:process.env.USERPROFILE,HOME:process.env.HOME,JAZU_NODE_ID:"personal",JAZU_ORIGIN:origin,SERVER_AGENT_SECRET:"a".repeat(40),ORIGIN_HMAC_SECRET:"b".repeat(40)},stdio:["ignore","pipe","pipe"],windowsHide:true})
+    const child=spawn(process.execPath,["--import",loader,"--input-type=module","-e",program],{cwd:root,env:{PATH:process.env.PATH,SYSTEMROOT:process.env.SYSTEMROOT,USERPROFILE:process.env.USERPROFILE,HOME:process.env.HOME,JAZU_NODE_ID:"personal",JAZU_ORIGIN:origin,SERVER_AGENT_SECRET:"a".repeat(40),ORIGIN_HMAC_SECRET:"b".repeat(40)},stdio:["pipe","pipe","pipe"],windowsHide:true})
     let output="";child.stdout.on("data",bytes=>{output+=bytes.toString()});child.stderr.on("data",bytes=>{output+=bytes.toString()})
     try {
         await new Promise<void>((resolve,reject)=>{const timer=setTimeout(()=>{clearInterval(poll);reject(Error(output||"node readiness timed out"))},15000);const poll=setInterval(()=>{if(output.includes("NODE_READY")){clearTimeout(timer);clearInterval(poll);resolve()}else if(child.exitCode!==null){clearTimeout(timer);clearInterval(poll);reject(Error(output))}},25)})
         const address=/Node personal LAN site: (http:\/\/[^;]+);/.exec(output)?.[1]
         assert(address,output);assert.equal(await (await fetch(address)).text(),"<h1>Independent LAN website</h1>")
         await new Promise(resolve=>setTimeout(resolve,100));assert.equal(upgrades,1);assert.equal((output.match(/personal node listening/g)||[]).length,1)
-    }finally{if(child.exitCode===null&&child.signalCode===null){const exited=once(child,"exit").catch(()=>{});child.kill();await exited}offline.close();offline.closeAllConnections();rmSync(root,{recursive:true,force:true})}
+    }finally{await stop_node(child);offline.close();offline.closeAllConnections();rmSync(root,{recursive:true,force:true})}
 })
 
 test("per-node Tor settings reach startup and a missing system binary fails without leaving listeners alive", async () => {
@@ -66,13 +74,13 @@ test("a provisioned headless node exposes only signed management health on its a
     reservation.listen(0,"127.0.0.1");await once(reservation,"listening");const port=(reservation.address() as {port:number}).port;await new Promise<void>(resolve=>reservation.close(()=>resolve()))
     writeFileSync(join(root,"config.json"),JSON.stringify({servers:[{id:"personal",roles:[]}]}))
     const entry=new URL("../../../../src/action/node.ts",import.meta.url).href,loader=new URL("../../../../node_modules/tsx/dist/loader.mjs",import.meta.url).href
-    const program=`import {node_command} from ${JSON.stringify(entry)};await node_command(${JSON.stringify(root)},{},[],()=>console.log('NODE_READY'));`
-    const child=spawn(process.execPath,["--import",loader,"--input-type=module","-e",program],{cwd:root,env:{PATH:process.env.PATH,SYSTEMROOT:process.env.SYSTEMROOT,USERPROFILE:process.env.USERPROFILE,HOME:process.env.HOME,JAZU_NODE_ID:"personal",JAZU_HTTP_PORT:String(port),JAZU_ORIGIN:"http://127.0.0.1:9",SERVER_AGENT_SECRET:"a".repeat(40),ORIGIN_HMAC_SECRET:"b".repeat(40)},stdio:["ignore","pipe","pipe"],windowsHide:true})
+    const program=`import {node_command} from ${JSON.stringify(entry)};process.stdin.once("data",()=>process.emit("SIGTERM"));await node_command(${JSON.stringify(root)},{},[],()=>console.log('NODE_READY'));`
+    const child=spawn(process.execPath,["--import",loader,"--input-type=module","-e",program],{cwd:root,env:{PATH:process.env.PATH,SYSTEMROOT:process.env.SYSTEMROOT,USERPROFILE:process.env.USERPROFILE,HOME:process.env.HOME,JAZU_NODE_ID:"personal",JAZU_HTTP_PORT:String(port),JAZU_ORIGIN:"http://127.0.0.1:9",SERVER_AGENT_SECRET:"a".repeat(40),ORIGIN_HMAC_SECRET:"b".repeat(40)},stdio:["pipe","pipe","pipe"],windowsHide:true})
     let output="";child.stdout.on("data",bytes=>{output+=bytes.toString()});child.stderr.on("data",bytes=>{output+=bytes.toString()})
     try{
         const start=Date.now();while(!output.includes("NODE_READY")){if(child.exitCode!==null||Date.now()-start>15000)throw Error(output||"control listener startup timed out");await new Promise(resolve=>setTimeout(resolve,25))}
         const url=`http://127.0.0.1:${port}/health`,node={id:"personal",roles:[]}
         assert(await node_health(node,url,"b".repeat(40)));assert(!await node_health({...node,roles:["repo"]},url,"b".repeat(40)));assert(!await node_health(node,url,"b".repeat(40),{commit:"wrong"}))
         const anonymous=await fetch(url);assert.notEqual(anonymous.status,200);await anonymous.body?.cancel()
-    }finally{if(child.exitCode===null&&child.signalCode===null){const exited=once(child,"exit").catch(()=>{});child.kill();await exited}rmSync(root,{recursive:true,force:true})}
+    }finally{await stop_node(child);rmSync(root,{recursive:true,force:true})}
 })

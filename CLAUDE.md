@@ -256,3 +256,5 @@ Map validation must retain renderer-unused top-level metadata (including root te
 Drawn elbow paths retain explicit points from the actual drag dimensions, including zero horizontal or vertical span. Their minimum 20px hit bounds must not introduce a bend into the painted line. Map saves never create backup directories; conflict checks, writer aborts and account-scoped unsaved recovery remain active.
 
 Recovery cleanup must match a unique save revision, not just snapshot JSON: drawing a bend and immediately straightening it can reproduce identical bytes while intervening writes remain queued.
+
+Node shutdown belongs to `src/action/node.ts`: register signals before listener readiness and remove both handlers in `finally`. `src/server/main.ts` must close its listener/runner on signals without calling `process.exit`, which would skip cleanup of the node's other services. Its close event releases the listener's signal handlers.
