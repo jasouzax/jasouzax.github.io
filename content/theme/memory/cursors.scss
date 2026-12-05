@@ -1,6 +1,6 @@
 /*
  * Memory theme: Windows XP cursor set.
- *   Entities: --m-cur-* custom properties (one per cursor role), the m_busy / m_progress keyframes, and the selector map that applies them.
+ *   Entities: --m-cur-* custom properties (one per cursor role), static busy/progress cursors, and the selector map that applies them.
  *   Responsibility: replace every browser cursor keyword used in the Memory desk with the XP bitmap from winxp/cursor and winxp/anicursor.
  *   Limits: loaded last in memory.xml so it wins ties against the shared sheets; the shared layout layer is unlayered-weaker and needs no override.
  *   Each value ends in the native keyword so a failed image load still shows the right cursor.
@@ -22,38 +22,6 @@
     --m-cur-nesw: image-set(url("winxp/cursor/size1_l.png") 2x) 8 8, nesw-resize;
     --m-cur-busy: image-set(url("winxp/anicursor/hourglas-00.png") 2x) 8 8, wait;
     --m-cur-progress: image-set(url("winxp/anicursor/appstart-00.png") 2x) 0 0, progress;
-}
-
-/* Hourglass and arrow+hourglass animate by swapping the cursor image; browsers without cursor animation keep the first frame. */
-@keyframes m_busy {
-    0% { cursor: image-set(url("winxp/anicursor/hourglas-00.png") 2x) 8 8, wait; }
-    6.667% { cursor: image-set(url("winxp/anicursor/hourglas-01.png") 2x) 8 8, wait; }
-    13.333% { cursor: image-set(url("winxp/anicursor/hourglas-02.png") 2x) 8 8, wait; }
-    20% { cursor: image-set(url("winxp/anicursor/hourglas-03.png") 2x) 8 8, wait; }
-    26.667% { cursor: image-set(url("winxp/anicursor/hourglas-04.png") 2x) 8 8, wait; }
-    33.333% { cursor: image-set(url("winxp/anicursor/hourglas-05.png") 2x) 8 8, wait; }
-    40% { cursor: image-set(url("winxp/anicursor/hourglas-06.png") 2x) 8 8, wait; }
-    46.667% { cursor: image-set(url("winxp/anicursor/hourglas-07.png") 2x) 8 8, wait; }
-    53.333% { cursor: image-set(url("winxp/anicursor/hourglas-08.png") 2x) 8 8, wait; }
-    60% { cursor: image-set(url("winxp/anicursor/hourglas-09.png") 2x) 8 8, wait; }
-    66.667% { cursor: image-set(url("winxp/anicursor/hourglas-10.png") 2x) 8 8, wait; }
-    73.333% { cursor: image-set(url("winxp/anicursor/hourglas-11.png") 2x) 8 8, wait; }
-    80% { cursor: image-set(url("winxp/anicursor/hourglas-12.png") 2x) 8 8, wait; }
-    86.667% { cursor: image-set(url("winxp/anicursor/hourglas-13.png") 2x) 8 8, wait; }
-    93.333% { cursor: image-set(url("winxp/anicursor/hourglas-14.png") 2x) 8 8, wait; }
-}
-
-@keyframes m_progress {
-    0% { cursor: image-set(url("winxp/anicursor/appstart-00.png") 2x) 0 0, progress; }
-    10% { cursor: image-set(url("winxp/anicursor/appstart-01.png") 2x) 0 0, progress; }
-    20% { cursor: image-set(url("winxp/anicursor/appstart-02.png") 2x) 0 0, progress; }
-    30% { cursor: image-set(url("winxp/anicursor/appstart-03.png") 2x) 0 0, progress; }
-    40% { cursor: image-set(url("winxp/anicursor/appstart-04.png") 2x) 0 0, progress; }
-    50% { cursor: image-set(url("winxp/anicursor/appstart-05.png") 2x) 0 0, progress; }
-    60% { cursor: image-set(url("winxp/anicursor/appstart-06.png") 2x) 0 0, progress; }
-    70% { cursor: image-set(url("winxp/anicursor/appstart-07.png") 2x) 0 0, progress; }
-    80% { cursor: image-set(url("winxp/anicursor/appstart-08.png") 2x) 0 0, progress; }
-    90% { cursor: image-set(url("winxp/anicursor/appstart-09.png") 2x) 0 0, progress; }
 }
 
 :root[data-theme="memory"] {
@@ -86,18 +54,10 @@
     .desk_dialog_actions > button:disabled,
     [aria-busy="true"] {
         cursor: var(--m-cur-busy);
-
-        @media (prefers-reduced-motion: no-preference) {
-            animation: m_busy 1s steps(1, end) infinite;
-        }
     }
 
     [aria-busy="true"]:not(button) {
         cursor: var(--m-cur-progress);
-
-        @media (prefers-reduced-motion: no-preference) {
-            animation: m_progress .8s steps(1, end) infinite;
-        }
     }
 
     /* window and column resizing */
