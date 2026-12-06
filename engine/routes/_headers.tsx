@@ -1,6 +1,7 @@
 /* Generate static-host response headers and the website content security policy. */
 import { jsx, fragment } from "../../shared/vnode/vnode.tsx"
 import { validate_serve } from "../../shared/nodes.ts"
+import { mutable_asset_paths } from "../../shared/http/assets.ts"
 
 export function headers_file(inline_hashes: string[], style_hashes: string[] = [], base_url = "", onion?: string): string {
     if (onion) validate_serve({ onion })
@@ -55,12 +56,7 @@ export function headers_file(inline_hashes: string[], style_hashes: string[] = [
         "  Cache-Control: no-store",
         "/assets/*",
         "  Cache-Control: public, max-age=31536000, immutable",
-        "/assets/wasm/manifest.json",
-        "  Cache-Control: no-cache",
-        "/assets/pdfjs.json",
-        "  Cache-Control: no-cache",
-        "/assets/plugins.json",
-        "  Cache-Control: no-cache",
+        ...mutable_asset_paths.flatMap(path => [path, "  Cache-Control: no-cache"]),
         ...text("/manifest.json", "application/manifest+json; charset=utf-8", 3600),
         ...text("/manifest.webmanifest", "application/manifest+json; charset=utf-8", 3600),
         ...text("/service-worker.js", "text/javascript; charset=utf-8", 0),

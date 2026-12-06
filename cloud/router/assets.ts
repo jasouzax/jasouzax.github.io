@@ -1,12 +1,13 @@
 /* Serve hashed object storage with ranges and conditional requests. */
 import type { worker_env } from "./index.ts"
+import { asset_cache_control } from "../../shared/http/assets.ts"
 export async function static_object(request: Request, env: worker_env, key: string): Promise<Response | null> {
     const path = `/${key}`
     const object = await env.ASSETS?.get(key, { range: request.headers, onlyIf: request.headers })
     if (object) {
         const headers = new Headers({ etag: object.httpEtag, "accept-ranges": "bytes", "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": `https://${env.DOMAIN}` })
         object.writeHttpMetadata(headers)
-        if (path === "/assets/wasm/manifest.json") headers.set("cache-control", "no-cache")
+        headers.set("cache-control", asset_cache_control(path))
         if (path.endsWith(".wasm")) headers.set("content-type", "application/wasm")
         if ((path.endsWith(".js") || path.endsWith(".mjs"))) headers.set("content-type", "text/javascript")
         if (path.endsWith(".json")) headers.set("content-type", "application/json")
