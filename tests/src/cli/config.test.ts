@@ -16,6 +16,20 @@ function fixture() {
     const config = (name: string) => JSON.stringify({ site_name: name, base_url: "https://example.com" })
     return { root, home, fallback, put, config, close: () => rmSync(base, { recursive: true, force: true }) }
 }
+test("node loads a stale private site dictionary with warnings and leaves its file unchanged", async t => {
+    const f = fixture(), warning = t.mock.method(console, "warn", () => {})
+    try {
+        const file = join(f.root, "node-site.json")
+        const raw = JSON.stringify({ base_url: "http://localhost:8080", languages: { en: { process_gone: "No process" }, ja: { rireki_title: "履歴書" } } })
+        f.put(file, raw)
+        const loaded = await load_cli_config(parse_cli(["node", "--config", file]), f.root, f.home)
+        assert.equal(loaded.settings.languages.en.rireki_title, "[missing:en:rireki_title]")
+        assert.equal(loaded.settings.languages.ja.process_gone, "[missing:ja:process_gone]")
+        assert.equal(readFileSync(file, "utf8"), raw)
+        assert.equal(warning.mock.callCount(), 1)
+    } finally { f.close() }
+})
+
 test("file precedence applies independently and explicit files do not relocate authored content", async () => {
     const f = fixture()
     try {
