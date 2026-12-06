@@ -2,7 +2,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { history_tree, history_graph } from "../../../../desk/menu/version/model.ts"
-import { history_commits, history_refs, type History_Commit } from "../../../../shared/repo/history.ts"
+import { history_commits, history_page, history_refs, type History_Commit } from "../../../../shared/repo/history.ts"
 
 const oid = (digit: string) => digit.repeat(40)
 const commits: History_Commit[] = [
@@ -22,6 +22,8 @@ test("no-ff merge nests only the merged branch and preserves common mainline ent
     assert.deepEqual(graph.nodes.map(node => node.y), [30, 160, 290, 420])
 })
 test("history validation rejects malformed, duplicate, oversized and date-invalid snapshots", () => {
+    assert.deepEqual(history_page({ commits }), { commits, next: null })
+    for (const next of [123, "HEAD:100", `${oid("f")}:0`, `${oid("f")}:100`]) assert.throws(() => history_page({ commits, next }))
     assert.deepEqual(history_commits({ commits }), commits)
     for (const value of [{ commits: [...commits, commits[0]] }, { commits: [{ ...commits[0], timestamp: Infinity }] }, { commits: [{ ...commits[0], parents: ["invalid"] }] }, { commits: Array(101).fill(commits[0]) }]) assert.throws(() => history_commits(value))
     assert.throws(() => history_refs({ refs: [{ name: "config", hash: oid("f") }] }))

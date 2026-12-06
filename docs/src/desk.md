@@ -75,6 +75,10 @@ Every kernel process publishes stdout/stderr events, including child processes f
 
 `desk_plugins.ts` loads the plugin manifest, picks the first matching plugin/case via `plugin_types.ts`, and asks `desk_view.ts` for the body (`text`, `hex`, `folder`, `media`, `shell`, `markdown`, `default`) or a plugin script's `render`. Plugin scripts can contribute through `host.state.desk` / `host.state.windows`.
 
+## Repository versions
+
+The Versions menu loads history in 100-commit pages. **Load older commits** follows an immutable commit cursor, so a branch advancing during browsing cannot shift the next page. Refresh and branch/tag selection start a new snapshot; failed or invalid continuations preserve loaded entries and remain retryable. Merge groups and the read-only graph include all loaded pages. Select a commit entry, then **Browse files at selected commit** to walk its folders and open pinned file bytes in a desk window. Edits save a copy through the normal destination picker; they never write the historical repository. Symlinks expose their stored text and submodules expose their commit id without following external sources. Tree/JSON responses are bounded to 2 MiB and blobs to 16 MiB. Private Work history remains unfinished.
+
 ## Split conversions
 
 Split a source window, select the child, and open the **Conversion** tab. Choose **Output MIME**, adjust its fields and click **Apply conversion** to rerun. The route appears above the controls. Parent edits automatically regenerate the child; further split descendants receive its new output. The child owns the result, with its own Save destination. Conversion options are included in browser-local desktop groups.

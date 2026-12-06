@@ -9,7 +9,7 @@ import { list_runs } from "../pipeline/runner.ts"
 import type { Server_Config } from "../config/repositories.ts"
 import { is_active, is_public, repository_path } from "../config/repositories.ts"
 import { pipeline_hook } from "../pipeline/hook.ts"
-import { history_limit } from "../../../shared/repo/history.ts"
+import { history_cursor, history_limit } from "../../../shared/repo/history.ts"
 import { public_status_route } from "../render/status.ts"
 import type { Api_Manager } from "../api/manager.ts"
 import { api_transport } from "../api/http.ts"
@@ -25,7 +25,7 @@ export function git_read(repository: string, action: string, url: URL): Response
     const ref = url.searchParams.get("ref") ?? "HEAD"
     const path = url.searchParams.get("path") ?? ""
     if (!/^[a-zA-Z0-9_][a-zA-Z0-9_./-]*$/.test(ref) || ref.includes("..") || path.startsWith("/") || path.includes("\\") || path.split("/").includes("..") || path.includes("\0")) return api_error("bad_ref", "Invalid ref or path", 400)
-    const git = (args: string[], maxBuffer = 2 * 1024 * 1024) => execFileSync("git", ["-C", resolve(repository), ...args], { maxBuffer, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] })
+    const git = (args: string[], maxBuffer = 2 * 1024 * 1024) => execFileSync("git", ["-C", resolve(repository), ...args], { maxBuffer, timeout: 15000, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] })
     try {
         if (action === "refs") {
             const refs = git(["for-each-ref", "--format=%(refname)%00%(objectname)%00%(*objectname)", "refs/heads", "refs/tags"]).toString("utf8").trim().split("\n").filter(Boolean).map(line => {
@@ -34,14 +34,21 @@ export function git_read(repository: string, action: string, url: URL): Response
             return Response.json({ refs })
         }
         if (action === "log") {
-            const commits = git(["log", "--topo-order", "-n", String(history_limit), "--format=%H%x00%P%x00%ct%x00%s", ref, "--", ...(path ? [path] : [])]).toString("utf8").trim().split("\n").filter(Boolean).map(line => {
+            let cursor: ReturnType<typeof history_cursor> | undefined
+            try { if (url.searchParams.has("cursor")) cursor = history_cursor(url.searchParams.get("cursor")!) }
+            catch { return api_error("bad_cursor", "Invalid history cursor", 400) }
+            const revision = cursor?.revision ?? git(["rev-parse", "--verify", `${ref}^{commit}`]).toString("utf8").trim()
+            const offset = cursor?.offset ?? 0
+            const commits = git(["log", "--topo-order", "--skip=" + offset, "-n", String(history_limit + 1), "--format=%H%x00%P%x00%ct%x00%s", revision, "--", ...(path ? [path] : [])]).toString("utf8").trim().split("\n").filter(Boolean).map(line => {
                 const [id, parents, timestamp, subject] = line.split("\0"); return { id, parents: parents ? parents.split(" ") : [], timestamp: Number(timestamp), subject }
             })
-            return Response.json({ commits })
+            const next = commits.length > history_limit ? `${revision}:${offset + history_limit}` : null
+            return Response.json({ commits: commits.slice(0, history_limit), next })
         }
         if (action === "tree") {
-            const entries = git(["ls-tree", "-z", ref, "--", ...(path ? [path] : [])]).toString("utf8").split("\0").filter(Boolean).map(line => {
-                const [metadata, name] = line.split("\t"); const [mode, kind, hash] = metadata.split(" "); return { name, mode, kind, hash }
+            const entries = git(["ls-tree", "-z", path ? `${ref}:${path}` : ref]).toString("utf8").split("\0").filter(Boolean).map(line => {
+                const boundary = line.indexOf("\t"), name = line.slice(boundary + 1)
+                const [mode, kind, hash] = line.slice(0, boundary).split(" "); return { name, mode, kind, hash }
             })
             return Response.json({ entries })
         }

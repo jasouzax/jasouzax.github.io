@@ -1,6 +1,8 @@
-.version_tools { display: flex; align-items: center; gap: .5em; padding: .5em; position: sticky; bottom: 0; background: var(--panel); z-index: 4; }
-.version_tools label { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.version_tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; padding: .5em; position: sticky; bottom: 0; background: var(--panel); z-index: 4; }
+.version_tools label { display: flex; flex-direction: column; flex: 1 1 10em; min-width: 0; }
 .version_tools select { min-width: 0; max-width: 100%; }
-.version_status { margin: .5em; }
+.version_tools button { max-width: 100%; white-space: normal; }
+.version_status { margin: .5em; flex-basis: 100%; }
+.version_files { overflow-wrap: anywhere; }
 .version_commit_id { overflow-wrap: anywhere; }
 .desk_map_view[data-map-readonly] .desk_map_node { cursor: default; }

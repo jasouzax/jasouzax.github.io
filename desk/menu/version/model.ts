@@ -6,7 +6,9 @@ export type Commit_Entry = { commit: History_Commit, children: Commit_Entry[] }
 
 export function history_tree(commits: History_Commit[]): Commit_Entry[] {
     const by_id = new Map(commits.map(commit => [commit.id, commit]))
+    const ancestry = new Map<string, Set<string>>()
     const ancestors = (id: string): Set<string> => {
+        if (ancestry.has(id)) return ancestry.get(id)!
         const found = new Set<string>(), pending = [id]
         while (pending.length) {
             const next = pending.pop()!
@@ -14,15 +16,20 @@ export function history_tree(commits: History_Commit[]): Commit_Entry[] {
             found.add(next)
             pending.push(...(by_id.get(next)?.parents ?? []))
         }
+        ancestry.set(id, found)
         return found
     }
     const parents = new Map<string, string>()
     for (const merge of [...commits].reverse()) {
         if (merge.parents.length < 2) continue
         const main = ancestors(merge.parents[0])
-        for (const branch of merge.parents.slice(1)) for (const id of ancestors(branch)) {
-            if (!by_id.has(id) || main.has(id) || id === merge.id || parents.has(id) || ancestors(id).has(merge.id)) continue
-            parents.set(id, merge.id)
+        for (const branch of merge.parents.slice(1)) {
+            const branch_ancestors = ancestors(branch)
+            if (branch_ancestors.has(merge.id)) continue
+            for (const id of branch_ancestors) {
+                if (!by_id.has(id) || main.has(id) || id === merge.id || parents.has(id)) continue
+                parents.set(id, merge.id)
+            }
         }
     }
     const entries = new Map(commits.map(commit => [commit.id, { commit, children: [] as Commit_Entry[] }]))

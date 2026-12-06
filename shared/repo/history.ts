@@ -4,6 +4,24 @@ export type History_Ref = { name: string, hash: string, commit?: string }
 export const history_limit = 100
 export const git_oid = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/
 
+// A page always continues from an immutable commit, never a moving branch name.
+export function history_cursor(value: string): { revision: string, offset: number } {
+    const match = /^([a-f0-9]{40}|[a-f0-9]{64}):([1-9][0-9]*)$/.exec(value)
+    if (!match || !Number.isSafeInteger(Number(match[2]))) throw new Error("Invalid repository history cursor")
+    return { revision: match[1], offset: Number(match[2]) }
+}
+
+export function history_page(value: unknown): { commits: History_Commit[], next: string | null } {
+    const commits = history_commits(value)
+    const next = (value as { next?: unknown }).next
+    if (next !== undefined && next !== null && typeof next !== "string") throw new Error("Invalid repository history cursor")
+    if (typeof next === "string") {
+        history_cursor(next)
+        if (commits.length !== history_limit) throw new Error("Invalid repository history page")
+    }
+    return { commits, next: next ?? null }
+}
+
 export function history_commits(value: unknown): History_Commit[] {
     const list = (value as { commits?: unknown })?.commits
     if (!Array.isArray(list) || list.length > history_limit) throw new Error("Invalid repository history")
