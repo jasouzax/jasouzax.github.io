@@ -1,6 +1,6 @@
 # Motion audit and browser measurements
 
-Run `node --import tsx src/tools/main.ts check --strict --report motion` to inspect the freshly compiled skeleton and every theme. The report lists declarations, rather than estimating animation frequency or assuming that a property guarantees GPU promotion. Files, selectors and keyframe names identify each finding.
+Run `node --import tsx src/main.ts test check --strict --report motion` to inspect the freshly compiled skeleton and every theme. The report lists declarations, rather than estimating animation frequency or assuming that a property guarantees GPU promotion. Files, selectors and keyframe names identify each finding.
 
 The authored styles contain 234 transform/opacity/individual-transform declarations, 162 discrete state or timing declarations, and 11 reviewed reveal declarations. No continuous layout property or unresolved dynamic transition remains. Colors, shadows, sizes, positions and text metrics change at state boundaries; movement and fades interpolate transforms or opacity. The caret paints a narrow stripe in a full-width layer and translates that layer, rather than animating `left`. Header glass animates opacity directly.
 
@@ -13,7 +13,7 @@ Two reveal effects retain other properties:
 
 ## Reproducing the browser profile
 
-After `npm run build`, run `npx playwright test --config tests/motion_browser.config.ts`. It saves `.cache/motion-browser-windows.json`. The portable `tests/motion/linux.ts` entry runs the same measurements in an explicitly disposable Linux container with Electron/Xvfb, without host mounts, credentials or a node agent.
+After `npm run make`, run `npx playwright test --config tests/motion_browser.config.ts`. It saves `.cache/motion-browser-windows.json`. The portable `tests/motion/linux.ts` entry runs the same measurements in an explicitly disposable Linux container with Electron/Xvfb, without host mounts, credentials or a node agent.
 
 The profiler retains the published DOM and compiled theme CSS. It captures actual authored hover keyframes, then replays them in alternating one-second loops so a 400 ms trace can measure steady motion. Memory controls with immediate state changes remain static. Each theme is measured in light/dark modes at 1440 and 390 pixels. A separate width-animation control must produce repeated layout, preventing an inactive counter from passing the checks.
 

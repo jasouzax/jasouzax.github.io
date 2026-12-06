@@ -17,10 +17,10 @@ api.post('/', {
 ```
 
 ```sh
-node src/main.ts server api deploy /absolute/path/counter.auto.js
-node src/main.ts server api status
-node src/main.ts server api rollback counter 1
-node src/main.ts server api stop counter 1
+node src/main.ts node custom deploy /absolute/path/counter.auto.js
+node src/main.ts node custom status
+node src/main.ts node custom rollback counter 1
+node src/main.ts node custom stop counter 1
 ```
 
 These commands contact the existing loopback listener on port 8788; `--port` selects another port. They load root `.env` without changing it and HMAC-sign management requests. Deploy runs trusted source with the listener's user/environment. The sample defaults to owner-only access, so anonymous requests receive 404. Custom endpoints use the owner's dedicated API origin: `https://api.{domain}`, or `https://api-staging.jasouza.com` on staging. Website versioned paths redirect there; platform authentication and management remain on the website. Successful JSON has `{ data, meta: { request_id } }`; failures have `{ error: { code, message }, meta }`.
@@ -41,13 +41,13 @@ const result = await (await fetch(new URL('/api/counter/v1/', access.origin), {
 
 The API origin ignores website cookies. Delegation is bound to that origin and the current owner session; logout revokes it. CORS permits the website without credentialed cookies. `jazu serve` prints a separate API port for local HTTP/TLS and forwards it through Tor when enabled, so local origins stay separate without additional LAN DNS.
 
-For service access, `node src/main.ts server api token` prints a new token and its hash once. Store the plaintext in the calling service and put only the hash plus allowed scopes in the API config. Choose `access: 'token'`, or use tokens to grant scoped operations on a public API. Route `scopes: ['counter:write']` requires those exact token scopes; owners bypass scopes. Tokens do not grant access to an owner-only API. Updating the source and redeploying replaces the active policy; scripts may also remove live `api.config.tokens` entries immediately.
+For service access, `node src/main.ts node custom token` prints a new token and its hash once. Store the plaintext in the calling service and put only the hash plus allowed scopes in the API config. Choose `access: 'token'`, or use tokens to grant scoped operations on a public API. Route `scopes: ['counter:write']` requires those exact token scopes; owners bypass scopes. Tokens do not grant access to an owner-only API. Updating the source and redeploying replaces the active policy; scripts may also remove live `api.config.tokens` entries immediately.
 
 Changing `version` to 2 and deploying keeps v1 available. Versions of an id must be authored in the same directory so they share one store. Starting the listener restores the exact saved source releases, even if authored files changed afterwards. Stopping removes restart intent. Candidate evaluation can perform application side effects, so use deliberate, reversible application migrations; rollback restores code, not database history.
 
 The gateway uses existing `PERSONAL_ORIGIN`, `ORIGIN_HMAC_SECRET` and optional Cloudflare Access credentials. It fetches a safe manifest over signed transport, then sends a signed JSON call with verified owner/subject metadata. Access/token values never enter manifests or public status. The Node server accepts deployment/rollback/stop only from the separate `api-admin` signing context. Deploy the Worker and listener together to enable versioned routes; existing public unversioned API routes have no compatibility alias.
 
-Source map: `shared/api/{types,routes}.ts` defines transport/matching; `server/api/{runtime,store,output}.ts` owns policy/handlers/SQLite; `{child,process,manager}.ts` owns script execution and deployment; `src/server/api/http.ts` owns signed origin ingress; `cloud/gateway.ts` owns edge routing; `src/tools/api.ts` owns local commands. Git and Docker ignore `.jazu-api-*.sqlite*` so store/sidecars are not shipped as authored source.
+Source map: `shared/api/{types,routes}.ts` defines transport/matching; `server/api/{runtime,store,output}.ts` owns policy/handlers/SQLite; `{child,process,manager}.ts` owns script execution and deployment; `src/server/api/http.ts` owns signed origin ingress; `cloud/gateway.ts` owns edge routing; `src/action/operator/api.ts` owns local commands. Git and Docker ignore `.jazu-api-*.sqlite*` so store/sidecars are not shipped as authored source.
 
 ## Live updates and devices
 

@@ -70,6 +70,7 @@ export class Source_Manifest {
                 const restore = (node: xml_node, parent: xml_node | null, depth: number): void => {
                     if (!node || depth > 512 || typeof node.tag !== "string" || typeof node.text !== "string" || !Number.isInteger(node.line) || !node.attrs || typeof node.attrs !== "object" || Array.isArray(node.attrs) || !Object.values(node.attrs).every(value => typeof value === "string") || !Array.isArray(node.children)) throw new Error("Invalid cached XML")
                     node.file = file; node.parent = parent
+                    if (node.parts && (!Array.isArray(node.parts) || node.parts.some(part => typeof part !== "string" && (!Number.isInteger(part) || part < 0 || part >= node.children.length)))) throw new Error("Invalid cached XML mixed content")
                     node.children.forEach(child => restore(child, node, depth + 1))
                 }
                 if (!Array.isArray(roots)) throw new Error("Invalid cached XML")
@@ -81,7 +82,7 @@ export class Source_Manifest {
         this.stats.parsed++
         // Keep cache trees detached from the mutable model and ignore a concurrent editor save.
         if (entry.stamp === stamp(file)) {
-            const detach = (node: xml_node): unknown => ({ tag: node.tag, attrs: node.attrs, text: node.text, line: node.line, children: node.children.map(detach) })
+            const detach = (node: xml_node): unknown => ({ tag: node.tag, attrs: node.attrs, text: node.text, parts: node.parts, line: node.line, children: node.children.map(detach) })
             entry.tree = JSON.stringify(roots.map(detach))
         }
         return roots

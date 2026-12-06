@@ -1,3 +1,4 @@
+import { hero_html, hero_attributes, safe_hero_link } from "./hero_body.ts"
 import { valid_subdomain_id } from "./ids.ts"
 import type { xml_node } from "./xml.ts"
 import { walk_nodes, where_of } from "./xml.ts"
@@ -109,6 +110,18 @@ export const rules: Record<string, Tag_Rule> = {
 export const root_tags = ["page","theme","project","event","blog","print","plugin"]
 
 function check_node(node: xml_node, diag: diagnostics): void {
+    if (hero_html.has(node.tag)) {
+        let ancestor = node.parent
+        while (ancestor && hero_html.has(ancestor.tag)) ancestor = ancestor.parent
+        if (ancestor?.tag === "hero") {
+            for (const [name, value] of Object.entries(node.attrs)) {
+                if (!hero_attributes(node.tag).includes(name)) report_error(diag, where_of(node), `unsupported hero body attribute "${name}"`)
+                if (name === "href" && !safe_hero_link(value)) report_error(diag, where_of(node), "unsafe hero body link")
+            }
+            for (const child of node.children) if (!hero_html.has(child.tag)) report_error(diag, where_of(child), "hero formatting may contain only reading markup")
+            return
+        }
+    }
     const rule = rules[node.tag]
     if (!rule) {
         report_error(diag, where_of(node), `unknown element <${node.tag}>`)

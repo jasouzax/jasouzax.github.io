@@ -70,7 +70,7 @@ test("Worker gateway and real Node listener use signed envelopes, strip cookies 
             const retired = await runtime.dispatchFetch("https://example.com/api/sample")
             assert.equal(retired.status, 501)
         } finally { await runtime.dispose() }
-        const command = await promisify(execFile)(process.execPath, [resolve("src/tools/main.ts"), "server", "api", "status", "--root", root, "--port", String((server.address() as any).port)], { env: { ...process.env, ORIGIN_HMAC_SECRET: secret }, windowsHide: true })
+        const command = await promisify(execFile)(process.execPath, [resolve("src/main.ts"), "node", "custom", "status", "--root", root, "--port", String((server.address() as any).port)], { env: { ...process.env, ORIGIN_HMAC_SECRET: secret }, windowsHide: true })
         assert.equal(JSON.parse(command.stdout).length, 1)
         assert.equal((await fetch(origin + "/custom-api/_/status", { method: "POST", body: "{}" })).status, 401)
         const management = new Request(origin + "/custom-api/_/stop", { method: "POST", body: JSON.stringify({ id: "sample", version: 1 }) })

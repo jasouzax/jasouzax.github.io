@@ -16,7 +16,7 @@ test("native staging includes runtime code and program artifacts while excluding
         stage_application(source, stage, 123)
         assert(existsSync(join(stage, "shared/content/schema.ts"))); assert(existsSync(join(stage, "node_modules/safe/dist/main.js"))); assert(existsSync(join(stage, "build/tool/tool.wasm")))
         for (const file of [".env", "config.json", "content", "dist", ".cache", "cloud/infra/terraform.tfvars", "cloud/infra/private.tfstate", "cloud/.dev.vars", "node_modules/safe/.env", "node_modules/safe/.npmrc", "src/server/user_data", "build/tool/vendor"]) assert(!existsSync(join(stage, file)), file)
-        const manifest = JSON.parse(readFileSync(join(stage, "package.json"), "utf8")); assert.equal(manifest.main, "src/cli/bootstrap.cjs"); assert.equal(manifest.jazu_build.infra_revision, 123)
+        const manifest = JSON.parse(readFileSync(join(stage, "package.json"), "utf8")); assert.equal(manifest.main, "src/cli/bootstrap.cjs"); assert.equal(manifest.jazu_build.infra_revision, 123); assert.match(manifest.jazu_build.built_at, /^\d{4}-\d{2}-\d{2}T/)
     } finally { rmSync(root, { recursive: true, force: true }) }
 })
 test("a dependency junction outside node_modules cannot drag unrelated files into the executable", () => {

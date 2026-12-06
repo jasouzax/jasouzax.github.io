@@ -12,8 +12,8 @@ import { node_launch } from "../../action/node/request.ts"
 export function prefixed_output(label: string, write: (value: string) => void): { data: (bytes: Buffer) => void, end: () => void } {
     const decoder = new StringDecoder("utf8")
     let pending = ""
-    const flush = () => { const lines = pending.split(/\r?\n/); pending = lines.pop()!; for (const line of lines) write(`[${label}] ${line}\n`) }
-    return { data(bytes) { pending += decoder.write(bytes); flush() }, end() { pending += decoder.end(); flush(); if (pending) write(`[${label}] ${pending}\n`); pending = "" } }
+    const flush = () => { const lines = pending.split(/\r?\n/); pending = lines.pop()!; for (const line of lines) write(`${label ? `[${label}] ` : ""}${line}\n`) }
+    return { data(bytes) { pending += decoder.write(bytes); flush() }, end() { pending += decoder.end(); flush(); if (pending) write(`${label ? `[${label}] ` : ""}${pending}\n`); pending = "" } }
 }
 export async function stop_tree(pid: number): Promise<void> {
     if (process.platform !== "win32") { try { process.kill(-pid, "SIGTERM") } catch {} return }
@@ -41,7 +41,8 @@ export function process_launcher(invocation: Invocation, loaded: Loaded_Config):
         }
         const child = spawn(process.execPath, [source_entry, "--worker"], { cwd: loaded.root, env: environment, windowsHide: true, detached: process.platform !== "win32", stdio: ["ignore", log ?? "pipe", log ?? "pipe", "ipc"] })
         if (log !== undefined) closeSync(log)
-        const output = prefixed_output(node.label, value => process.stdout.write(value)), error = prefixed_output(node.label, value => process.stderr.write(value))
+        const label = invocation.actions.length > 1 ? node.label : ""
+        const output = prefixed_output(label, value => process.stdout.write(value)), error = prefixed_output(label, value => process.stderr.write(value))
         child.stdout?.on("data", output.data); child.stderr?.on("data", error.data)
         child.stdout?.on("end", output.end); child.stderr?.on("end", error.end)
         let became_ready = false, mark_ready!: (info: Ready_Info) => void

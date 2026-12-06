@@ -42,7 +42,7 @@ export function stage_application(source: string, stage: string, revision: numbe
     copyFileSync(join(source, "tsconfig.json"), join(stage, "tsconfig.json"))
     for (const name of ["package-lock.json", "Dockerfile", ".dockerignore"]) if (existsSync(join(source, name))) copyFileSync(join(source, name), join(stage, name))
     const manifest = JSON.parse(readFileSync(join(source, "package.json"), "utf8"))
-    writeFileSync(join(stage, "package.json"), JSON.stringify({ name: "jazu", version: manifest.version, private: true, type: "module", main: "src/cli/bootstrap.cjs", dependencies: manifest.dependencies, optionalDependencies: manifest.optionalDependencies, jazu_build: { infra_revision: revision, ...(source_metadata(source)?{source:source_metadata(source)}:{}) } }, null, 2))
+    writeFileSync(join(stage, "package.json"), JSON.stringify({ name: "jazu", version: manifest.version, private: true, type: "module", main: "src/cli/bootstrap.cjs", dependencies: manifest.dependencies, optionalDependencies: manifest.optionalDependencies, jazu_build: { built_at: new Date().toISOString(), infra_revision: revision, ...(source_metadata(source)?{source:source_metadata(source)}:{}) } }, null, 2))
 }
 export function compile_program(source: string, input: string, output: string, compiler?: string, flags: string[] = []): void {
     const local = join(source, ".cache/toolchain")

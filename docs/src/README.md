@@ -9,10 +9,10 @@ The executable, static site engine, browser workspace and cloud share contracts 
 | Site model, rendering, assets and incremental output | `engine/` | [Engine](engine.md), [web](web.md) |
 | Browser workspace, VFS, workers and programs | `desk/` | [Desk](desk.md), [client](client.md) |
 | Native desktop | `src/gui/` | [GUI](gui.md) |
-| Node roles, transport, API processes and pipelines | `src/server/` | [Server](server.md), [pipeline/Git](node.md) |
-| Worker APIs, auth, hubs and routing | `cloud/` | [Work/auth](../feat/work.md), [infrastructure](../infra.md) |
+| Node roles, transport, API processes and pipelines | `src/server/` | [Server](server.md), [pipeline/Git](../arch/nodes.md) |
+| Worker APIs, auth, hubs and routing | `cloud/` | [Work/auth](../feat/work.md), [infrastructure](../arch/cloudflare.md) |
 | Shared content, protocol, crypto and native host contracts | `shared/` | [Helpers](helper.md), [custom APIs](custom-apis.md) |
-| Operator-only utilities and container publishing | `src/tools/` | [CLI](cli.md), [container](../feat/docker.md) |
+| Operator-only utilities and container publishing | `src/action/` | [CLI](cli.md), [container](../feat/docker.md) |
 
 The root package installs executable dependencies once with `npm ci`. `npm run types` checks TypeScript, `npm test` runs unit/contract tests, and the optional browser/native acceptance scripts are documented beside their code areas. Tests mirror source under `tests/`; GUI and server source use the same package and cannot import one another.
 
@@ -21,3 +21,5 @@ A site owns its working-directory `content/`, `config.json` and private `.env`. 
 Build-time code imports `shared/`; browser, cloud and extension roots import only themselves and shared contracts. Actions load GUI/server runtimes lazily. The registry owns public vocabulary, modifier letters, process dependencies and secret declarations. Public overrides remain in memory; owner identity has a separate explicit CLI reset path.
 
 New UI text belongs in every configured language and in the relevant serialized text-key list. New content vocabulary belongs in `shared/content/tags/`; markup belongs in the matching `engine/tags/` component. Paths, temporary component notes and acceptance states follow `COMPONENTS.md`.
+
+[Action steps](step.md) documents the shared watch and validation-report orchestration. For deployment topology and installation architecture see [Architecture](../arch/README.md). All developer commands start at `node src/main.ts help`.

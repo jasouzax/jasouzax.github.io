@@ -49,3 +49,5 @@ A button. **`text` and `link` are required.**
 ## Related
 
 [Contract](../feat/pages.md) · [print rules](print.md)
+
+A bare `info` or `info=""` uses the mixed body as the description: `<hero name="Privacy" info><p>This is the <b>new</b> privacy page.</p><action text="Home" link="/"/></hero>`. Text and formatting retain source order. A valued `info="Description"` keeps the existing plain-text description. Reading markup supports paragraphs, headings (`h2`–`h6`), lists, blockquotes, safe links, code and simple text decoration. Scripts, event attributes, style attributes, embedded frames and unsafe URL schemes are rejected. Items/actions stay in their dedicated control areas. XML requires closing tags and escaped ampersands.

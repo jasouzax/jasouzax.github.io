@@ -6,6 +6,12 @@ import { process_graph, run_graph, type Process_Node, type Ready_Info } from "..
 
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(done => { resolve = done }); return { promise, resolve } }
 const flush = () => new Promise<void>(resolve => setImmediate(resolve))
+
+test("the scheduler preserves a service supervisor's restart exit status", async () => {
+    const graph = process_graph(parse_cli(["version"]))
+    const result = await run_graph(graph, () => ({ ready: Promise.resolve({}), done: Promise.resolve(75), stop: async () => {} }))
+    assert.equal(result.code, 75)
+})
 function harness() {
     const started: string[] = [], stopped: string[] = [], detached: string[] = []
     const controls = new Map<string, { ready: ReturnType<typeof deferred<Ready_Info>>, done: ReturnType<typeof deferred<number>> }>()

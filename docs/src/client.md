@@ -29,7 +29,7 @@ Plain TypeScript bundled by esbuild into IIFE scripts (classic scripts, not modu
 4. **SPA page swaps** preserve the existing signature SVG. **Theme changes** pass through the neutral layout, remove the previous font stylesheet, and restore the previous theme on failure. Reduced motion and paused motion stop shimmer/wipes. Without JavaScript pages use ordinary stylesheet links.
 5. `html.theme_ready` marks the theme as loaded.
 
-Verify with `npm run build` followed by `npm run test:loading:browser` (needs Playwright's Chromium).
+Verify with `npm run make` followed by `npm run test:loading:browser` (needs Playwright's Chromium).
 
 ## SPA navigation (`spa.ts`)
 

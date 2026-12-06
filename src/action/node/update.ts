@@ -119,7 +119,7 @@ export async function manage_node(request: Managed_Request, run: Command = comma
     const release_reserve = () => { if (reserve && existsSync(reserve)) unlinkSync(reserve); reserve = undefined }
     const site_root = d.site_directory ? realpathSync(d.site_directory) : root
     const sidecar = join(site_root, ".server/node-site.json")
-    const build_site = () => d.site_directory ? run("node", [join(root,"src/main.ts"), "make", "--config", sidecar], site_root) : run("npm", ["run", "build"], root)
+    const build_site = () => d.site_directory ? run("node", [join(root,"src/main.ts"), "make", "--config", sidecar], site_root) : run("npm", ["run", "make"], root)
     let previous_sidecar: Buffer | undefined
     let previous_env: Buffer | undefined, env_changed=false
     const node_env=join(site_root,".env")

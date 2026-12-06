@@ -13,6 +13,6 @@ export function ext_command(root: string): string {
     cpSync(join(installed, "shared", "host"), join(out, "host", "shared"), { recursive: true })
     writeFileSync(join(out, "host", "host.ts"), 'import "./shared/main.ts"\n')
     for (const name of ["frame", "protocol", "pty"]) writeFileSync(join(out, "host", `${name}.ts`), `export * from "./shared/${name}.ts"\n`)
-    console.log(`Extension ready for Load unpacked: ${out}. Native host installation: node ${join(out, "host", "install.ts")}`)
+    console.log(`Extension ready for Load unpacked: ${out}. Native host installation: node src/main.ts build extinstall`)
     return out
 }

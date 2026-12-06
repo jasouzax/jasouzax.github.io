@@ -31,7 +31,7 @@ Node 22.18+ is required (`tests/cloud/router/index.test.ts` uses `node:sqlite`).
 
 ```sh
 npx playwright install chromium
-npm run build
+npm run make
 npm run test:loading:browser     # skeleton / loading lifecycle (serves dist on :8125)
 npm run test:expertise:browser   # expertise slider and fragments
 npm run test:desk:browser        # desk: isolation, terminal, shared FS, programs, FSA (serves on :8124, builds first)
@@ -46,6 +46,6 @@ Output folders are under `.cache/` (ignored).
 
 ## Public test action
 
-`jazu test` runs TypeScript, the complete Node unit suites, content checks and the Components audit. Subcommands are `test ts`, `test engine`, `test content`, `test icon` and `test components [commit]`; unique prefixes work and ambiguous prefixes fail before execution. The action requires the working directory to be the JAZU codebase. Repository-only content checking is also available through `node src/tools/main.ts check`.
+`jazu test` runs TypeScript, the complete Node unit suites, content checks and the Components audit. Subcommands are `test ts`, `test engine`, `test content`, `test icon` and `test components [commit]`; unique prefixes work and ambiguous prefixes fail before execution. The action requires the working directory to be the JAZU codebase. Repository-only content checking is also available through `node src/main.ts test check`.
 
 `src/action/test/components.ts` validates hierarchy states, notes, path existence, URI definitions/references and acceptance ownership. Without a range it checks the last commit; a commit hash checks all subsequent commits through HEAD. Vision changes require a COMPONENTS-only `docs(components):` commit. Normal implementation commits may change only CDD checkboxes and notes. Merge commits inherit their parent history; newly introduced acceptance in merge resolutions still requires the owner. The checker reports issues and never rewrites the board or accepts work.

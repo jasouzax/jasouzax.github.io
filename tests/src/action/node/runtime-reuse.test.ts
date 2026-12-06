@@ -16,7 +16,7 @@ test("runtime reuse checks dependencies, native sources, recipe and every packag
         put("package-lock.json", JSON.stringify({ packages: { "node_modules/electron": { version: "40.0.0" }, "node_modules/example": { version: "1.0.0" } } }))
         put("node_modules/example/package.json", '{"version":"1.0.0"}')
         put("Dockerfile", "ARG NODE_IMAGE=node:24-bookworm-slim\nARG TERRAFORM_IMAGE=hashicorp/terraform:1.17.2\nUSER jazu\n")
-        for (const file of ["src/cli/launcher.c", "src/action/build/native.ts", "src/tools/container/layers.ts", "build/app/app.js"]) put(file, "verified")
+        for (const file of ["src/cli/launcher.c", "src/action/build/native.ts", "src/action/operator/container/layers.ts", "build/app/app.js"]) put(file, "verified")
         const expected = runtime_inputs(root)!, require = createRequire(import.meta.url)
         const check = (electron = "40.0.0") => {
             let result: any

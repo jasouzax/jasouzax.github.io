@@ -31,7 +31,7 @@ function fixture() {
     const put = (name: string, text: string) => { mkdirSync(resolve(root, name, ".."), { recursive: true }); writeFileSync(join(root, name), text) }
     put("config.json", JSON.stringify({ base_url: "https://example.com", languages: { en: {} }, default_language: "en", themes: ["basic"], default_theme: "basic" }))
     put("content/anywhere.xml", `<page path="/" name="Home"><hero name="Published Name"><item print="true" link="mailto:public@example.com" text="public@example.com"/></hero><expertise><skill name="web"/></expertise></page>`)
-    put("content/theme/basic.xml", `<theme name="basic"><style><![CDATA[body {color: black}]]></style></theme>`)
+    put("content/themes/basic.xml", `<theme name="basic"><style><![CDATA[body {color: black}]]></style></theme>`)
     return { root, put, close: () => rmSync(root, { recursive: true, force: true }) }
 }
 
@@ -277,7 +277,7 @@ test("custom font output is deterministic for a pinned build date", async () => 
     const f = fixture()
     const temporary: string[] = []
     try {
-        f.put("content/theme/font.xml", `<theme name="font_test"><font name="test_font" size="60x100"><sym char="a" path="M0 0 L60 0 L30 100 Z"/></font></theme>`)
+        f.put("content/themes/font.xml", `<theme name="font_test"><font name="test_font" size="60x100"><sym char="a" path="M0 0 L60 0 L30 100 Z"/></font></theme>`)
         const model = load_site(f.root, await load_config(f.root), new_diagnostics(), new Date("2026-11-04"))
         const font = model.themes.find(node => node.attrs.name === "font_test")!.children[0]
         const first = build_font(model, font, ["woff2"])
@@ -299,7 +299,7 @@ test("builds repair JSON, invalidate inline layout and article changes, and prun
         f.put("content/blogs/article.md", "# First article")
         f.put("content/other.xml", '<page path="/other" name="Other"><hero name="Other"/><style src="other.css"/></page>')
         f.put("content/other.css", '.page_other { color: red; }')
-        f.put("content/theme/layout.xml", '<theme><style><![CDATA[body { --inline-version: 1; }]]></style></theme>')
+        f.put("content/themes/init/layout.xml", '<theme><style><![CDATA[body { --inline-version: 1; }]]></style></theme>')
         const options = { root: f.root, out: join(f.root, "dist"), mode: "production" as const, force: false, build_date: new Date("2026-11-04"), only_check: false }
         const first = await build_site(options)
         assert.match(readFileSync(join(options.out, "blogs/post/index.html"), "utf8"), /First article/)
@@ -312,10 +312,10 @@ test("builds repair JSON, invalidate inline layout and article changes, and prun
         assert.equal(second.skipped, first.pages)
         assert.equal(second.model.sources!.stats.parsed, 0, "unchanged XML trees come from the source manifest")
         assert(second.model.sources!.stats.reused >= 3)
-        const audit = execFileSync(process.execPath, [resolve("src/tools/main.ts"), "icons", "check", "--root", f.root, "--date", "2026-11-04"], { encoding: "utf8", windowsHide: true })
+        const audit = execFileSync(process.execPath, [resolve("src/main.ts"), "test", "icon", "--root", f.root, "--date", "2026-11-04"], { encoding: "utf8", windowsHide: true })
         assert.match(audit, /icons audit/)
         unlinkSync(join(options.out, "blogs/post/index.json"))
-        f.put("content/theme/layout.xml", '<theme><style><![CDATA[body { --inline-version: 2; }]]></style></theme>')
+        f.put("content/themes/init/layout.xml", '<theme><style><![CDATA[body { --inline-version: 2; }]]></style></theme>')
         const layout_change = await build_site(options)
         assert.equal(layout_change.skipped, 0, "inline layout changes invalidate every HTML page")
         assert.match(readFileSync(join(options.out, "index.html"), "utf8"), /--inline-version:\s*2/)
@@ -379,7 +379,7 @@ test("content folders can be renamed using only XML and config changes", async (
         assert.deepEqual(first.diag.errors, [])
         const icons = ["icon.svg", "favicon.ico", "apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"]
         const before = icons.map(name => readFileSync(join(options.out, name)))
-        for (const [old, next] of [["assets", "signatures"], ["media", "medias"], ["blogs", "articles"], ["theme", "skins"]]) {
+        for (const [old, next] of [["assets", "signatures"], ["media", "medias"], ["blogs", "articles"], ["themes", "skins"]]) {
             renameSync(join(f.root, "content", old), join(f.root, "content", next))
         }
         write_home("medias")
@@ -407,7 +407,7 @@ test("content folders can be renamed using only XML and config changes", async (
             assert.notEqual(next, hash, `${name} changes invalidate page output`)
             hash = next
         }
-        execFileSync(process.execPath, [resolve("src/tools/main.ts"), "pack", "--root", f.root, "--out_file", "source.zip"], { stdio: "pipe", windowsHide: true })
+        execFileSync(process.execPath, [resolve("src/main.ts"), "build", "pack", "--root", f.root, "--out_file", "source.zip"], { stdio: "pipe", windowsHide: true })
         const archive = readFileSync(join(f.root, "source.zip"))
         assert(archive.includes(Buffer.from("content/signatures/mark.svg")))
         assert(archive.includes(Buffer.from("content/articles/article.md")))

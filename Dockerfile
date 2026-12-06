@@ -19,7 +19,7 @@ COPY build/ ./build/
 ARG JAZU_INFRA_REVISION
 RUN node -e 'const fs=require("node:fs"),p=JSON.parse(fs.readFileSync("package.json")),revision=Number(process.env.JAZU_INFRA_REVISION||p.jazu_build?.infra_revision);if(!Number.isSafeInteger(revision)||revision<=0)throw Error("Pass the public cloud commit timestamp as JAZU_INFRA_REVISION");p.jazu_build={...p.jazu_build,infra_revision:revision};fs.writeFileSync("package.json",JSON.stringify(p))'
 RUN node --import tsx --input-type=module -e 'import {native_build} from "./src/action/build/native.ts";import {renameSync} from "node:fs";const application=await native_build("/tmp/native");renameSync(application,"/application")'
-RUN node src/tools/container/layers.ts /application /layers
+RUN node src/main.ts build layers /application /layers
 
 FROM debian:bookworm-slim AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -51,7 +51,7 @@ COPY --from=executable /layers/16/ ./
 COPY --from=executable /layers/17/ ./
 COPY --from=executable /layers/18/ ./
 COPY --from=executable /layers/19/ ./
-COPY --chmod=0755 src/tools/container/xvfb-run.sh /usr/local/bin/xvfb-run
+COPY --chmod=0755 src/action/operator/container/xvfb-run.sh /usr/local/bin/xvfb-run
 RUN ln -s /opt/jazu/jazu /usr/local/bin/jazu \
     && chown root:root runtime/chrome-sandbox && chmod 4755 runtime/chrome-sandbox \
     && mkdir -p /site/code/.server && chown -R jazu:jazu /site

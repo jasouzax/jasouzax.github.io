@@ -1,8 +1,8 @@
 /* Parse every argument before execution; syntax errors contain suggestions, never operand or secret values. */
-import { actions, action_def, completion_words, type Modifier_Def } from "./registry.ts"
+import { actions, action_def, completion_words, type Modifier_Def, value_options, boolean_options } from "./registry.ts"
 
 export class Syntax_Error extends Error { readonly code = 2 }
-export type Action_Request = { action: string, modifiers: string[], operands: string[], values: Record<string, string> }
+export type Action_Request = { action: string, modifiers: string[], operands: string[], values: Record<string, string>, args?: string[] }
 export type Invocation = { actions: Action_Request[], options: { plan: boolean, cli: boolean, detach: boolean, yes: boolean, config?: string, env?: string }, env: Record<string, string>, config: Record<string, string>, electron_args: string[] }
 function distance(left: string, right: string): number {
     let row = Array.from({ length: right.length + 1 }, (_, index) => index)
@@ -40,7 +40,7 @@ export function parse_cli(args: string[]): Invocation {
     }
     for (let index = 0; index < args.length; index++) {
         const arg = args[index]
-        if (arg === "--") { if (pending) throw new Syntax_Error(`A value is required for ${pending.word}`); result.electron_args = args.slice(index + 1); ended = true; break }
+        if (arg === "--") { if (pending) throw new Syntax_Error(`A value is required for ${pending.word}`); if (current && current.action !== "gui") current.args = args.slice(index + 1); else result.electron_args = args.slice(index + 1); ended = true; break }
         if (pending) {
             if (arg.startsWith("-")) throw new Syntax_Error(`A value is required for ${pending.word}`)
             current!.values[pending.word] = arg; pending = undefined; continue
@@ -52,6 +52,12 @@ export function parse_cli(args: string[]): Invocation {
                 const key = term.slice(9)
                 if (!key || key.split(".").some(part => !/^[a-zA-Z0-9_]+$/.test(part) || ["__proto__", "prototype", "constructor"].includes(part))) throw new Syntax_Error("Invalid configuration override path")
                 const [value, next] = take_value(inline, index); result.config[key] = value; index = next; continue
+            }
+            if (current && (value_options.has(term.slice(2)) || boolean_options.has(term.slice(2)))) {
+                const name = term.slice(2)
+                if (value_options.has(name)) { const [value, next] = take_value(inline, index); current.values[name] = value; index = next }
+                else { if (inline !== undefined) throw new Syntax_Error(`${term} takes no value`); current.values[name] = "true" }
+                continue
             }
             const globals: Record<string, keyof Invocation["options"]> = { "-p": "plan", "--plan": "plan", "--cli": "cli", "--detach": "detach", "--yes": "yes", "-fc": "config", "--config": "config", "-fe": "env", "--env": "env" }
             const global = globals[term]
@@ -65,7 +71,7 @@ export function parse_cli(args: string[]): Invocation {
             if (term.startsWith("--")) {
                 const [word, ...parts] = term.slice(2).split("-")
                 if (!actions.some(def => def.word === word)) unexpected(term, completion_words())
-                action = word; modifiers = parts
+                action = word; modifiers = parts.map(part => word === "test" && part === "icons" ? "icon" : part)
                 for (const word of modifiers) if (!action_def(action).modifiers.some(def => def.word === word)) unexpected(term, completion_words().filter(choice => choice.startsWith(`--${action}-`)))
             } else {
                 const def = actions.find(def => def.letter === term[1])
@@ -96,8 +102,9 @@ export function parse_cli(args: string[]): Invocation {
             current = request("node"); result.actions.push(current)
         } else {
             const def = action_def(current.action)
-            const is_operand = current.action === "serve" && /[:.]/.test(arg) || current.action === "test" && current.modifiers.includes("components")
-            if (!flag_form && !is_operand && def.modifiers.length && current.operands.length === 0 && !current.modifiers.some(word => ["go", "new", "update"].includes(word))) pending = add_modifier(word_match(arg, def.modifiers.map(modifier => modifier.word)))
+            const tail = current.modifiers.some(word => ["browser", "compare", "pack", "icons", "artifacts", "staging", "registry", "admin", "custom", "layers", "release", "extinstall", "extremove", "completion", "format"].includes(word))
+            const is_operand = tail || current.action === "serve" && /[:.]/.test(arg) || current.action === "test" && current.modifiers.includes("components")
+            if (!flag_form && !is_operand && def.modifiers.length && current.operands.length === 0 && !current.modifiers.some(word => ["go", "new", "update"].includes(word))) pending = add_modifier(word_match(current.action === "test" && arg === "icons" ? "icon" : arg, def.modifiers.map(modifier => modifier.word)))
             else current.operands.push(arg)
         }
         if (current?.action === "gui") { result.electron_args = args.slice(index + 1); ended = true; break }
@@ -106,12 +113,13 @@ export function parse_cli(args: string[]): Invocation {
     for (const item of result.actions) {
         const def = action_def(item.action)
         let [minimum, maximum] = def.operands
-        if (item.action === "help") {
+        if (item.action === "help" && !item.modifiers.includes("completion")) {
             if (item.modifiers.length) item.operands.push(...item.modifiers.splice(0))
             for (const operand of item.operands) if (!actions.some(action => action.word === operand)) unexpected(operand, actions.map(action => action.word))
         }
         if (item.action === "node") { minimum = item.modifiers.includes("new") || item.modifiers.includes("go") ? 1 : 0; maximum = item.modifiers.includes("new") ? 3 : item.modifiers.includes("go") || item.modifiers.includes("update") ? 1 : 0 }
         if (item.action === "test") { maximum = item.modifiers.includes("components") ? 1 : 0; if (item.modifiers.length > 1) throw new Syntax_Error("Choose one test category per action") }
+        if (item.modifiers.some(word => ["browser", "compare", "pack", "icons", "artifacts", "staging", "registry", "admin", "custom", "layers", "release", "extinstall", "extremove", "completion", "format"].includes(word))) maximum = 20
         if (item.action === "build" && item.modifiers.length > 1) throw new Syntax_Error("Choose one build target per action")
         if (item.action === "serve" && item.operands[0]) {
             const address = /^(\[[a-fA-F\d:]+\]|[^:\s]*):(\d+)$/.exec(item.operands[0])

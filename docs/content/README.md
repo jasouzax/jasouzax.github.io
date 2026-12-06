@@ -21,7 +21,7 @@ The authoritative validator is `shared/content/schema.ts`. These pages describe 
 
 ## 1. Ground rules
 
-- **The content team owns the layout of `content/`.** The engine scans every file under it and decides what a file is by its **root tag** (XML) or **extension**. Folder and file names carry no meaning. `content/blogs/`, `content/theme/`, `content/media/` and `content/assets/` are current conventions only.
+- **The content team owns the layout of `content/`.** The engine scans every file under it and decides what a file is by its **root tag** (XML) or **extension**. Folder and file names carry no meaning. `content/blogs/`, `content/themes/`, `content/media/` and `content/assets/` are current conventions only.
 - **Root tags** an XML file may start with: `page`, `theme`, `project`, `event`, `blog`, `print`, `plugin`. One file may contain several roots, side by side, with no wrapper (the engine wraps the file in a synthetic `<jazu>` element before parsing). Any other root is an error.
 - **Routes come from attributes, not filenames.** `<page path="/">` defines a page; `<project id="x">`, `<event id="x">`, `<blog id="x">` generate `/projects/x`, `/events/x`, `/blogs/x`.
 - **Translations live together.** One file holds one `<page path="…" lang="en">` and one `<page path="…" lang="ja">` for the same route (same for blogs). The default language lives at the plain path, others at `/{lang}/{path}`. Ids, slugs, dates and skills stay identical across languages; only display text is translated. A missing page falls back to the default-language page; a missing UI string falls back to the default language.
@@ -86,7 +86,7 @@ Everything that is not an object (page, project …) is in `config.json`. Top-le
 | `base_url`, `site_name`, `owner` | Site identity used in meta tags, manifest, JSON-LD, `llms.txt` |
 | `languages` | Per-language UI string dictionaries, `config.json.languages.en.<id>` / `.ja.<id>`; keys must match across languages |
 | `default_language`, `default_theme`, `themes` | Language and theme selection (`"themes": "all"` builds every theme) |
-| `icons` | Icon registry: `snake_case` name → private-use codepoint. **Append-only**: never change an existing codepoint. Manage with `node src/main.ts icons list\|add\|check` |
+| `icons` | Icon registry: `snake_case` name → private-use codepoint. **Append-only**: never change an existing codepoint. Manage with `node src/main.ts build icons list\|add` and `node src/main.ts test icon` |
 | `servers` | Public node list: id, roles and optional serve settings; tunnel names are `{id}-server.{domain}` |
 | `serve` | Serving defaults: host, port, static and optional v3 onion address |
 | `deploy` | `pages_project` and `worker_name` for Cloudflare |

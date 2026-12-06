@@ -38,4 +38,4 @@ TypeScript only (no Python). `build_font()` resolves `<sym>` glyphs (`decode_cha
 
 ### Adding or changing a glyph
 
-Edit the theme XML (`content/theme/default/default.xml`): add/modify `<sym char="…" path="…">`. Check it with `npm run check` (glyph coverage) and `npm run icons`. For registry icons first `node src/main.ts icons add <name>`.
+Edit the theme XML (`content/themes/default/default.xml`): add/modify `<sym char="…" path="…">`. Check it with `npm run check` (glyph coverage) and `npm run icons`. For registry icons first `node src/main.ts build icons add <name>`.

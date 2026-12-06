@@ -38,3 +38,5 @@ Booleans: `noindex`, `menu`.
 
 - Language dictionaries: `config.json.languages` ([README §4](README.md#4-configjson-non-content-settings)).
 - Technical contract: [../feat/pages.md](../feat/pages.md).
+
+A hero with bare `info` or `info=""` renders its mixed HTML/text body instead of an attribute description. Example: `<hero name="Privacy" info><p>This is the <b>new</b> privacy page.</p><action text="Home" link="/"/></hero>`. Text and simple reading markup retain source order; paragraphs, headings, lists, safe links, blockquotes and text decoration are allowed. Scripts, event/style attributes and unsafe link schemes are rejected. Items/actions remain in their own control areas. A valued `info="Description"` retains the existing plain-text rendering.

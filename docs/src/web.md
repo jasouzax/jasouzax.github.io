@@ -54,8 +54,8 @@ Each page emits `index.html` and `index.json` (title, head tags marked for swapp
 ## Recipes
 
 - **Add a section type** (a new child of `<page>`): add the tag to `schema.ts`, a `render_*` function (TSX) returning vnodes, call it from `main_content()` in `html_page.tsx`, add its tab in `section_tabs()`, and make its model part of `page_hash` if it depends on other files.
-- **Change header markup:** `html_head.tsx`; themes in `content/theme/**` target the fixed class/ids, so renaming a class means updating every theme SCSS.
+- **Change header markup:** `html_head.tsx`; themes in `content/themes/**` target the fixed class/ids, so renaming a class means updating every theme SCSS.
 - **Add a UI string:** add the key to **every** language in `config.json.languages`; read it with `t(ctx, key)` or `ui_text(model, lang, key)`.
-- **Add an icon:** `node src/main.ts icons add <name>` then draw the glyph in the default theme's icon font (`<sym char="[name]" …>`), then `npm run icons`.
+- **Add an icon:** `node src/main.ts build icons add <name>` then draw the glyph in the default theme's icon font (`<sym char="[name]" …>`), then `npm run icons`.
 
 The account tray starts with the signed-in identity/sign-out row, Delete Account and Passkeys. A separator precedes provider-specific sign-in/Drive controls, then another separates general folder and notification controls. The sign-out row uses the profile image (or account icon), email and a smaller Sign out label. Deletion retains its existing CSRF, confirmation and recent-authentication requirements.

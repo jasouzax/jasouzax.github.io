@@ -16,7 +16,7 @@ function find_file(name: string, explicit: string | undefined, root: string, hom
     return found
 }
 export async function load_cli_config(invocation: Invocation, root = process.cwd(), home = homedir()): Promise<Loaded_Config> {
-    root = resolve(root)
+    root = resolve(String(invocation.actions.find(request => request.values.root)?.values.root ?? root))
     const needs_site = invocation.actions.some(request => !["help", "version", "build"].includes(request.action) && !(request.action === "test" && request.modifiers.some(word => ["ts", "engine", "components"].includes(word))))
     const config_file = needs_site || invocation.options.config ? find_file("config.json", invocation.options.config, root, home) : undefined
     const needs_secrets = invocation.actions.some(request => action_def(request.action).env.length)

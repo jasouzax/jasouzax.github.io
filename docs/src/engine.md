@@ -6,7 +6,7 @@ Project research printing is owned by `engine/tags/print/research.tsx` (public l
 
 ## CLI (`src/cli`, launched by `src/main.ts`)
 
-`src/main.ts` runs the public action grammar through `src/cli`. Repository operator utilities use `node src/tools/main.ts <command>` and dispatch through `src/tools/commands.ts`; both entries register the TypeScript loader. Run the npm scripts for their configured entry points.
+`src/main.ts` runs the public action grammar through `src/cli`. Operator utilities also use `node src/main.ts`; the registry lists every action, and npm shortcuts call that same entry.
 
 `make` is owned by `src/action/make.ts`. Run `node /path/to/jazu/src/main.ts make` from any directory containing `content/` and `config.json`; the result is that directory's `dist/`. Browser runtime sources, WASM packages and PWA sources come from the installed JAZU codebase (`engine/build/source.ts`), while authored resources and the build cache belong to the working directory. Watch observes content/configuration there and engine sources in their installed location.
 
@@ -14,7 +14,7 @@ Flags taking a value: `--out`, `--port`, `--root`, `--date`, `--out_file`, `--ta
 
 | Command | npm script | What it does |
 |---|---|---|
-| `build [--out dist] [--dev] [--force] [--date YYYY-MM-DD]` | `npm run build` | Generate the site. `--date` pins "present"/local-time placeholders and font timestamps for reproducible builds. `--force` ignores page hashes |
+| `build [--out dist] [--dev] [--force] [--date YYYY-MM-DD]` | `npm run make` | Generate the site. `--date` pins "present"/local-time placeholders and font timestamps for reproducible builds. `--force` ignores page hashes |
 | `check [--strict] [--report tiers|motion]` | `npm run check` | Run the pipeline in check-only mode (no icons/covers written) plus link, media, page-rule and SEO checks. Exit 1 on errors, or on warnings with `--strict` |
 | `serve [--port 8080] [--out dist]` | `npm run serve` | **Builds first**, then serves `dist` on `127.0.0.1` with `_headers` applied |
 | `watch` | `npm run watch` | Dev build, then rebuild (debounced 150 ms, serialized) when `content/`, `src/` or `config.json` change. Engine changes need a restart of `watch` |
@@ -22,8 +22,8 @@ Flags taking a value: `--out`, `--port`, `--root`, `--date`, `--out_file`, `--ta
 | `icons [list\|add\|check]` | `npm run icons` | Inspect/extend the icon registry (`add` appends a codepoint) |
 | `graph` | – | Print stable, sorted dependency JSON: page/source edges, localized dictionaries and their default fallback, shared renderer/configuration and menu inputs, default-theme document edges, alternate-theme manifest edges, repository snapshots and transitive resources |
 | `pack [paths…] [--out_file codebase.zip]` | `npm run pack` | Zip the working tree minus everything excluded by `.gitignore` files (own parser, no git needed) and `config.pack.exclude`; extra paths are force-included. **Note it therefore omits `*.wasm`, `*.tar.*`, `.env`, `dist`, `content/media`** |
-| `deploy [--target pages\|worker\|all] [--dry_run]` | `npm run deploy`, `deploy:dry` | Build, stage, run Terraform and the Pages upload. See [node.md](node.md#deploy) |
-| `node [--port 8788]` | `npm run node` | Start the personal node (loads `.env`). See [node.md](node.md#personal-node) |
+| `deploy [--target pages\|worker\|all] [--dry_run]` | `npm run deploy`, `deploy:dry` | Build, stage, run Terraform and the Pages upload. See [node.md](../arch/nodes.md#deploy) |
+| `node [--port 8788]` | `npm run node` | Start the personal node (loads `.env`). See [node.md](../arch/nodes.md#personal-node) |
 
 Not yet implemented (listed in the original spec): `new`, `theme build`, `font build`, `--only`, `graph --format`.
 

@@ -3,7 +3,7 @@
 > Status checklist and technical contract. Overview of all features: [README.md](README.md). Developer entry: [../README.md](../README.md).
 
 - **Code:** `content/work.xml`, `cloud/router/index.ts`, `cloud/db/cloud/db/migrations/0001_work.sql`
-- **Related guides:** [docs/src/node.md](../src/node.md)
+- **Related guides:** [docs/arch/nodes.md](../arch/nodes.md)
 - **Component numbers** such as `1.4` are stable ids used across the docs (index in [README.md](README.md#component-number-index)).
 
 ## Status
@@ -83,7 +83,7 @@ The fallback is server-recoverable encryption, **not E2E encryption**: a D1-only
 
 ### Owner Clients panel
 
-The conversation layout uses a compact service-connection bar and Google sign-in state, centered encryption notice, timestamps above theme-colored incoming/outgoing bubbles, and a bottom composer with an account avatar and accessible Send icon. Only the message history displays a scrollbar; the chat window disables inherited file-viewer scrolling and the growing textarea hides its scrollbar while keeping caret navigation available for long drafts. The avatar opens account actions. The connection indicator describes the messaging service, not the owner's presence. Shared geometry lives in `content/theme/work.scss`; theme paint uses inherited tokens with a Memory variant.
+The conversation layout uses a compact service-connection bar and Google sign-in state, centered encryption notice, timestamps above theme-colored incoming/outgoing bubbles, and a bottom composer with an account avatar and accessible Send icon. Only the message history displays a scrollbar; the chat window disables inherited file-viewer scrolling and the growing textarea hides its scrollbar while keeping caret navigation available for long drafts. The avatar opens account actions. The connection indicator describes the messaging service, not the owner's presence. Shared geometry lives in `content/themes/init/work.scss`; theme paint uses inherited tokens with a Memory variant.
 
 Client and guest entries use the same `article.desk_side_item` / `details.desk_side_item_box` / summary/name/icon/subtree structure as Files, without list elements in the Clients page. Google photo URLs are accepted only from verified identity claims or matching-subject Google userinfo responses, stored in migration 0005's `auth_profiles`, and removed with the website account. Existing sessions backfill their own photo without requiring a new scope or sign-in. Images use a narrow Google-host allowlist, no referrer, and a guest fallback when absent or unavailable.
 

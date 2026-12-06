@@ -16,7 +16,7 @@ This repository is generation 12. Nothing in it is specific to one person: owner
 | **Engine** | A TypeScript CLI that validates content and generates a fully static, multilingual, SEO-complete website with incremental rebuilds. TSX generators produce HTML *and* a compact JSON tree for instant client-side navigation. | `src/` → [engine](docs/src/engine.md), [web generation](docs/src/web.md) |
 | **Themes** | Same DOM, many looks: CSS + generated icon/text fonts + optional canvas script, switched live, with an inline skeleton so no page is ever blank. | [themes](docs/content/theme.md) |
 | **Desk** | A desktop-like workspace in the browser (`/desk`, project and blog desks): tiled windows, file manager, editors, and a real BusyBox shell and C programs compiled to WebAssembly, running over a shared virtual filesystem. A visitor's files never leave their browser. | [desk runtime](docs/src/desk.md) |
-| **Cloud** | Static files on Cloudflare Pages; one Worker routes subdomains, large media (R2) and a versioned JSON API; D1/KV hold data. Everything is provisioned by Terraform. The site keeps working if every owner-run server is offline. | [nodes](docs/src/node.md), [infrastructure](docs/infra.md) |
+| **Cloud** | Static files on Cloudflare Pages; one Worker routes subdomains, large media (R2) and a versioned JSON API; D1/KV hold data. Everything is provisioned by Terraform. The site keeps working if every owner-run server is offline. | [nodes](docs/arch/nodes.md), [infrastructure](docs/arch/cloudflare.md) |
 | **Personal server** | The owner's own machine, running this same repository, reachable only through Cloudflare Tunnel + Zero Trust: repository hub, XML-defined project CI/CD and synchronization, with AI agents planned. | [personal server](docs/feat/personal_server.md) |
 | **Work portal** | `/work`: Google sign-in and direct encrypted text chat with hibernating WebSockets, peer presence and site-wide notifications for Google accounts, with private Drive key storage and a server-recoverable client fallback when Drive is unavailable. Files, dashboards and receipts remain planned. | [work](docs/feat/work.md) |
 
@@ -30,7 +30,7 @@ What works today and what does not is tracked as checkboxes in **[docs/feat/READ
 | Change the code | [docs/src/README.md](docs/src/README.md) |
 | See what is done / ongoing / todo | [docs/feat/README.md](docs/feat/README.md) |
 | Understand the overall development process, placeholders to replace, known limits | [docs/README.md](docs/README.md) |
-| Understand the cloud pieces | [docs/infra.md](docs/infra.md) |
+| Understand system, cloud, local and desktop architecture | [docs/arch/README.md](docs/arch/README.md) |
 | Work as an AI agent in this repo | [CLAUDE.md](CLAUDE.md) |
 
 ---
@@ -46,18 +46,18 @@ npm ci                                # install dependencies
 npm run types                         # optional: TypeScript check
 npm test                              # optional: contract tests
 npm run check                         # optional: validate content (warnings are expected, see below)
-npm run build                         # generate dist/
+npm run make                         # generate dist/
 npm run serve -- --port 8080          # serve dist; build automatically only if dist is absent
 ```
 
-Open <http://127.0.0.1:8080>. `serve` builds only when output is absent; run `build` first after source changes, or use `node src/main.ts make serve --port 8080`. The same commands work in PowerShell, cmd or a POSIX shell.
+Open <http://127.0.0.1:8080>. `serve` builds only when output is absent; run `make` first after source changes, or use `node src/main.ts make serve --port 8080`. The same commands work in PowerShell, cmd or a POSIX shell.
 
 Handy variants:
 
 | Command | Purpose |
 |---|---|
 | `npm run watch` | Rebuild when `content/`, `src/` or `config.json` change (restart after engine changes). Run next to `serve` while editing content |
-| `npm run build -- --date 2026-11-04` | Pin "present" dates and font timestamps for a reproducible build |
+| `npm run make -- --date 2026-11-04` | Pin "present" dates and font timestamps for a reproducible build |
 | `npm run check -- --strict` | Also fail on editorial warnings |
 | `npm run clean` | Remove `dist/` and `.cache/` |
 | `npm run pack` | Write `codebase.zip` for sharing with AI agents (respects `.gitignore`; see the caveat below) |
@@ -66,7 +66,7 @@ Useful URLs: `/` (portfolio), `/desk` (desktop; enter `pid:` in a window's sourc
 
 ### Two things a fresh checkout may be missing
 
-1. **WebAssembly artifacts.** `npm run build` bundles BusyBox, fastfetch, htop and TinyCC for the desk and needs the ignored `build/<package>/` artifacts, including `build/busybox/busybox.wasm`, the worker JavaScript modules and matching source archives. Those file types are git-ignored, so they are **absent from `codebase.zip`**. Restore them from the real repository/backup, or restore the complete build archive on the build server. `npm run pkgbuild` checks these inputs; it does not download the compiled packages.
+1. **WebAssembly artifacts.** `npm run make` bundles BusyBox, fastfetch, htop and TinyCC for the desk and needs the ignored `build/<package>/` artifacts, including `build/busybox/busybox.wasm`, the worker JavaScript modules and matching source archives. Those file types are git-ignored, so they are **absent from `codebase.zip`**. Restore them from the real repository/backup, or restore the complete build archive on the build server. `npm run pkgbuild` checks these inputs; it does not download the compiled packages.
 2. **Media archive.** `content/media/` is git-ignored. Without it the build still runs but `check` reports each missing image/video. Restore the owner's archive there. Never put private documents in public content.
 
 ### Emulated cloud (optional)
@@ -98,7 +98,7 @@ Optionally emulate the personal node's Git read API (**not verified in this envi
 
 ## Host Use
 
-Build the resources and infrastructure and deploy the whole system to Cloudflare, using Terraform. Details of every resource: [docs/infra.md](docs/infra.md).
+Build the resources and infrastructure and deploy the whole system to Cloudflare, using Terraform. Details of every resource: [docs/arch/cloudflare.md](docs/arch/cloudflare.md).
 
 **You need:** a Cloudflare account; a domain whose DNS zone is on Cloudflare; Terraform ≥ 1.6; Node 22.18+ with `npm ci` done; the WASM artifacts and media archive from above; permission to publish the content (see the placeholders in [docs/README.md](docs/README.md#placeholders-the-owner-must-replace)).
 
@@ -157,7 +157,7 @@ The image serves its prebuilt website at `http://localhost:8080`, including prep
 
 Set up the **personal server**: your own machine running an instance of this repository, connected to Cloudflare through a Tunnel protected by Zero Trust, so the public Worker can reach it securely and (later) your Git repository, CI/CD and AI agents can work on it. The public website never depends on it.
 
-**What works now:** the loopback-only node answers HMAC-signed requests for health, read-only Git (`refs`, `tree`, `blob`, `log`) and, with a `server.json`, **git push** (per-user tokens), a static mirror so `git clone {domain}/projects/jazu` is served by Pages, and the **CI/CD pipeline of `jazu`** (push → tests → build → `wrangler pages deploy` only if the site changed). Projects declaring `repo` or `<pipeline>` in content XML are managed independently; entries without either declaration remain archive-only. **Not built yet:** dashboards, AI agents and SSH ([status](docs/feat/personal_server.md), [design](docs/src/node.md#git-hub)). The prior Jazu Git hub and push-triggered CI/CD were verified on the Pi and real Cloudflare deployment (2026-11-12); the generic XML pipelines and repository synchronization were activated on the Pi at `8d39520` (2026-11-12): all 157 tests passed, GitHub synchronized, and Pages/R2 publication succeeded.
+**What works now:** the loopback-only node answers HMAC-signed requests for health, read-only Git (`refs`, `tree`, `blob`, `log`) and, with a `server.json`, **git push** (per-user tokens), a static mirror so `git clone {domain}/projects/jazu` is served by Pages, and the **CI/CD pipeline of `jazu`** (push → tests → build → `wrangler pages deploy` only if the site changed). Projects declaring `repo` or `<pipeline>` in content XML are managed independently; entries without either declaration remain archive-only. **Not built yet:** dashboards, AI agents and SSH ([status](docs/feat/personal_server.md), [design](docs/arch/nodes.md#git-hub)). The prior Jazu Git hub and push-triggered CI/CD were verified on the Pi and real Cloudflare deployment (2026-11-12); the generic XML pipelines and repository synchronization were activated on the Pi at `8d39520` (2026-11-12): all 157 tests passed, GitHub synchronized, and Pages/R2 publication succeeded.
 
 1. **Install** Node.js 22.18+, Git and [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/). Clone this repository (the server is an instance of it) and run `npm ci`.
 2. **Configure `.env`** (copy `.env.example`):
@@ -187,14 +187,14 @@ Set up the **personal server**: your own machine running an instance of this rep
 **Git hub and CI/CD setup** (after steps 1–6 above; `.env` also needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for the deploy step):
 
 ```sh
-node src/main.ts server init                          # writes server.json: set repos_dir, state_dir, site.dir (this checkout, on branch master)
-node src/main.ts server repo init jazu                # bare repo + hooks
-node src/main.ts server user add you --role owner     # prints your token once
+node src/main.ts node admin init                          # writes server.json: set repos_dir, state_dir, site.dir (this checkout, on branch master)
+node src/main.ts node admin repo init jazu                # bare repo + hooks
+node src/main.ts node admin user add you --role owner     # prints your token once
 git remote add server https://you:<token>@<domain>/projects/jazu.git && git push server master
-node src/main.ts server status                       # queue and last runs; `server run` re-runs by hand
+node src/main.ts node admin status                       # queue and last runs; `node admin run` re-runs by hand
 ```
 
-`site.dir` must be a normal clone on `site.checkout_branch` (defaults to the deploy branch; it keeps the git-ignored `build/` artifacts and `content/media`); the pipeline only fast-forwards it. Collaborators: `server user add friend --role write` (branches only; owners merge). Existing archived repositories: put them in `projects` in `server.json` (`path` to a bare repo) and they are mirrored read-only. Managed projects are declared in content XML; the published public catalog informs the Worker.
+`site.dir` must be a normal clone on `site.checkout_branch` (defaults to the deploy branch; it keeps the git-ignored `build/` artifacts and `content/media`); the pipeline only fast-forwards it. Collaborators: `node admin user add friend --role write` (branches only; owners merge). Existing archived repositories: put them in `projects` in `server.json` (`path` to a bare repo) and they are mirrored read-only. Managed projects are declared in content XML; the published public catalog informs the Worker.
 
 **Using the server as the build/deploy machine manually (no pipeline).** The server may also run `git pull && npm ci && npm run deploy -- --target all`. That machine then needs Node, Terraform, `npm ci`, the same `.env`, **and the Terraform state** (use a remote backend).
 
@@ -225,7 +225,7 @@ Setup on the kiosk machine (Debian, no desktop environment: `xinit`/`startx`, an
 
 ```sh
 git clone <your repo> /opt/jazu && cd /opt/jazu
-npm ci && npm run build
+npm ci && npm run make
 npm run extension:install -- --origin http://localhost:8080 --user-data-dir ~/.config/jazu-desk
 cp extension/xinitrc.example ~/.xinitrc     # edit JAZU_DIR / PORT
 startx                                      # or: xinit ~/.xinitrc -- :0 vt1
@@ -259,11 +259,11 @@ node --env-file=.env node_modules/wrangler/bin/wrangler.js deploy --config cloud
 
 Use `ops/jazu-node.service.example` as the systemd service, adjusting the user, checkout and Node paths. The node must run with Node 22.18+; Node 24 is recommended. Keep `build/` WASM artifacts and `content/media/` in the checkout: CI restores these ignored inputs into its isolated clone. Keep `server.json`, `.env` and state private and backed up.
 
-The node listens and orchestrates jobs in one persistent process; catalogs and pipelines execute in fresh child processes. Engine pushes stage their exact commit and use its own schema, dependencies and pipeline implementation before promoting the checkout. A failed catalog reload keeps repository polling alive with the last valid catalog. Runtime changes request exit `75` after the job finishes so systemd loads the updated listener; keep `Restart=on-failure` or `always` enabled. Installing this mechanism initially requires one service restart. See [runtime isolation](docs/src/node.md#per-project-repositories-and-xml-pipelines) for the worker protocol and upgrade limits.
+The node listens and orchestrates jobs in one persistent process; catalogs and pipelines execute in fresh child processes. Engine pushes stage their exact commit and use its own schema, dependencies and pipeline implementation before promoting the checkout. A failed catalog reload keeps repository polling alive with the last valid catalog. Runtime changes request exit `75` after the job finishes so systemd loads the updated listener; keep `Restart=on-failure` or `always` enabled. Installing this mechanism initially requires one service restart. See [runtime isolation](docs/arch/nodes.md#per-project-repositories-and-xml-pipelines) for the worker protocol and upgrade limits.
 
-**Staging:** a project may declare several `<pipeline>` entries with unique branches. The first is primary; Jazu declares `master` and `staging`. Jobs share one deployment checkout, switch branches only after CI passes, and leave the selected branch checked out. Sync/approval/publication state is isolated by branch; staging does not replace the primary Git clone mirror. Use `server run --project jazu --branch staging` or `server status --project jazu --branch staging`. Follow the [post-merge Pi and Cloudflare setup](docs/infra-staging.md) before the first staging push. `npm run tf:staging -- plan` / `apply` automate the separate Pages project, Worker, R2 bucket, DNS, domain association and secrets through [cloud/infra/staging](cloud/infra/staging/README.md), using the existing private `.env` inputs.
+**Staging:** a project may declare several `<pipeline>` entries with unique branches. The first is primary; Jazu declares `master` and `staging`. Jobs share one deployment checkout, switch branches only after CI passes, and leave the selected branch checked out. Sync/approval/publication state is isolated by branch; staging does not replace the primary Git clone mirror. Use `node admin run --project jazu --branch staging` or `node admin status --project jazu --branch staging`. Follow the [post-merge Pi and Cloudflare setup](docs/arch/staging.md) before the first staging push. `npm run tf:staging -- plan` / `apply` automate the separate Pages project, Worker, R2 bucket, DNS, domain association and secrets through [cloud/infra/staging](cloud/infra/staging/README.md), using the existing private `.env` inputs.
 
-**Provider-first clones:** newly deployed Workers receive `PROJECT_CLONE_ORIGINS`, derived from public `<project repo="...">` declarations. Public Git clone/fetch requests use that HTTPS provider (including GitHub) first. Missing repositories, unavailable providers and invalid Git responses fall back to the Pi's Smart HTTP backend. Discovery fallback redirects to a Pi-specific path on the same website so the clone stays on that backend; pack responses stream. Pushes and private reads always use the Pi. Reapply the Worker infrastructure after changing `repo`; the mapping remains in Worker configuration, outside public page payloads. Existing Workers without this binding retain static-mirror reads. See [Git read routing](docs/src/node.md#provider-first-git-reads).
+**Provider-first clones:** newly deployed Workers receive `PROJECT_CLONE_ORIGINS`, derived from public `<project repo="...">` declarations. Public Git clone/fetch requests use that HTTPS provider (including GitHub) first. Missing repositories, unavailable providers and invalid Git responses fall back to the Pi's Smart HTTP backend. Discovery fallback redirects to a Pi-specific path on the same website so the clone stays on that backend; pack responses stream. Pushes and private reads always use the Pi. Reapply the Worker infrastructure after changing `repo`; the mapping remains in Worker configuration, outside public page payloads. Existing Workers without this binding retain static-mirror reads. See [Git read routing](docs/arch/nodes.md#provider-first-git-reads).
 
 For a hub that accepts `git push origin master` while this feature is developed, set `site.branch` to `master` and `site.checkout_branch` to `feature/personal-server`. The hub's bare `master` is seeded from this feature branch; the server's working checkout stays on the feature branch. The GitHub remote remains the source backup and is separate from the personal Git hub.
 
@@ -274,7 +274,7 @@ cd jazu
 git push origin master
 ```
 
-Create tokens on the Pi with `node src/main.ts server user add <name> --role owner` (trusted deployers) or `--role write` (contributors who push review branches). Owners can push master and execute CI code on the Pi. Tokens are separate from SSH passwords and Cloudflare credentials. Restart `jazu-node` after changing collaborators in `server.json`, because the running node keeps its authentication configuration in memory. Store tokens in your Git credential manager. Public clones continue working when the Pi is stopped; pushes and origin-backed APIs return an unavailable response.
+Create tokens on the Pi with `node src/main.ts node admin user add <name> --role owner` (trusted deployers) or `--role write` (contributors who push review branches). Owners can push master and execute CI code on the Pi. Tokens are separate from SSH passwords and Cloudflare credentials. Restart `jazu-node` after changing collaborators in `server.json`, because the running node keeps its authentication configuration in memory. Store tokens in your Git credential manager. Public clones continue working when the Pi is stopped; pushes and origin-backed APIs return an unavailable response.
 
 The production resources provisioned for this branch use Wrangler and the Cloudflare API. Import them into Terraform before using `npm run deploy`; no Terraform state was created by this setup. CI/CD uploads large website assets and oversized historical Git packs to `jazu-assets` before publishing Pages. Clones use Pages plus static R2 objects, and continue working with the Pi offline. Set `JAZU_ASSETS_BUCKET` if using another bucket.
 
@@ -310,12 +310,14 @@ Other providers can use their own SSH URLs or HTTPS credential helper. The servi
 After committing and installing the reviewed implementation, restart `jazu-node`. The runner reloads project declarations from its approved engine checkout between jobs. Deploy the updated Worker configuration once so `PUBLIC_PROJECTS_MANIFEST=/projects/git.json` enables automatic discovery of future public project mirrors. Pipeline and repo metadata are excluded from page payloads, and private projects are excluded from the public catalog.
 
 ```sh
-node src/main.ts server status                    # all active projects
-node src/main.ts server status --project example
-node src/main.ts server run --project example    # retry its current deploy-branch tip
+node src/main.ts node admin status                    # all active projects
+node src/main.ts node admin status --project example
+node src/main.ts node admin run --project example    # retry its current deploy-branch tip
 journalctl -u jazu-node -f
 ```
 
 Detailed logs remain in `<state_dir>/runs/`. Non-engine project sync/approval/publication state is under `<state_dir>/projects/<id>/`. Production activation was verified on 2026-11-12 at `8d39520`: the Pi checkout, personal Git hub, and GitHub `master` agree; all 157 tests passed and Pages/R2 publication succeeded. The node is enabled at boot.
 
 API migration: fixed endpoints now use `/api/_/{id}` and session discovery is `/api/_/session`. Before deploying this revision, register `https://<domain>/api/_/auth/google/callback` in the Google OAuth client (including staging if used) and update external system-API callers. Deploy the rebuilt site, Worker and agent together; legacy API URLs have no aliases.
+
+Developer commands all start at `node src/main.ts help`. `npm run make` generates the website; `npm run build` packages the executable; `npm run extension` builds the extension. `test` and `build` are source-only. See the [complete CLI reference](docs/src/cli.md#developer-and-operator-commands).

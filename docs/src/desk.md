@@ -24,8 +24,8 @@ For executable examples, supported languages, image commands, SQLite and reprodu
 
 Detailed, authoritative notes that live next to the code (read them before changing the shell or ports):
 
-- [`src/desk/README.md`](../../src/desk/README.md) — BusyBox ash port, runtime boundary, rebuilding, current limits, verification.
-- [`src/desk/programs/README.md`](../../src/desk/programs/README.md) — fastfetch, htop, TinyCC, users/`su`, WSL rebuild.
+- [`src/desk/README.md`](desk-commands.md) — BusyBox ash port, runtime boundary, rebuilding, current limits, verification.
+- [`src/desk/programs/README.md`](desk-commands.md) — fastfetch, htop, TinyCC, users/`su`, WSL rebuild.
 - [`content/plugins/README.md`](../../content/plugins/README.md) — plugin cases and scripts.
 
 ## Runtime architecture (summary)
@@ -101,7 +101,7 @@ Supported tools:
 
 ## <a id="artifacts"></a>Build artifacts (important)
 
-`npm run build` **requires prebuilt WebAssembly artifacts** that are ignored by `.gitignore` (`*.wasm`, `*.tar.bz2`, `*.tar.gz`) and therefore also omitted by `npm run pack` / `codebase.zip`:
+`npm run make` **requires prebuilt WebAssembly artifacts** that are ignored by `.gitignore` (`*.wasm`, `*.tar.bz2`, `*.tar.gz`) and therefore also omitted by `npm run pack` / `codebase.zip`:
 
 | Path | Needed file |
 |---|---|

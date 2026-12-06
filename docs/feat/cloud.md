@@ -3,7 +3,7 @@
 > Status checklist and technical contract. Overview of all features: [README.md](README.md). Developer entry: [../README.md](../README.md).
 
 - **Code:** `cloud/router/index.ts`, `src/action/cloud/deploy.ts`, `cloud/security/headers.ts`, `cloud/db/migrate.ts`, `cloud/infra/`, `cloud/db/migrations/`, `cloud/infra/wrangler/local.jsonc`
-- **Related guides:** [docs/src/node.md](../src/node.md), [docs/infra.md](../infra.md)
+- **Related guides:** [docs/arch/nodes.md](../arch/nodes.md), [docs/arch/cloudflare.md](../arch/cloudflare.md)
 - **Component numbers** such as `1.4` are stable ids used across the docs (index in [README.md](README.md#component-number-index)).
 
 ## Status
