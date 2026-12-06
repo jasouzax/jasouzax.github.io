@@ -4,21 +4,21 @@ import { createReadStream } from "node:fs"
 import { mkdir, readFile, writeFile, rename, stat, open, unlink, readdir, statfs, copyFile } from "node:fs/promises"
 import { join } from "node:path"
 import { Readable } from "node:stream"
-import { authorize, parse_basic, type Throttle } from "../git/http.ts"
-import { verify_token, type Server_Config } from "../../config/repositories.ts"
+import type { Throttle } from "../git/http.ts"
+import type { Server_Config } from "../../config/repositories.ts"
+import { registry_authorize, registry_authentication, registry_challenge, registry_error as error, registry_headers as base_headers, repository_name as name_pattern } from "./auth.ts"
 
 const digest_pattern = /^sha256:[a-f0-9]{64}$/
-const name_pattern = /^[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*(?:\/[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*)*$/
 const tag_pattern = /^[a-zA-Z0-9_][a-zA-Z0-9._-]{0,127}$/
 const upload_pattern = /^[a-f0-9]{32}$/
 const types = new Set(["application/vnd.oci.image.manifest.v1+json", "application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.v2+json", "application/vnd.docker.distribution.manifest.list.v2+json"])
 const max_blob = 512 * 1024 * 1024, max_manifest = 4 * 1024 * 1024, lease_ms = 24 * 60 * 60 * 1000
-const base_headers = { "docker-distribution-api-version": "registry/2.0", "x-content-type-options": "nosniff", "cache-control": "no-store" }
 type Descriptor = { digest: string, size: number, mediaType: string }
 type Manifest = { size: number, mediaType: string, subject?: string, artifactType?: string, annotations?: Record<string, string> }
 type Index = { name: string, tags: Record<string, string>, manifests: Record<string, Manifest>, blobs: Record<string, number> }
 type Upload = { user: string, created: number }
 const queues = new Map<string, Promise<unknown>>()
+let reserved_bytes = 0
 
 class Registry_Error extends Error {
     code: string; status: number
@@ -26,7 +26,6 @@ class Registry_Error extends Error {
 }
 const fail = (code: string, message: string, status = 400) => new Registry_Error(code, message, status)
 function response(status = 200, body: BodyInit | null = null, headers: HeadersInit = {}): Response { return new Response(body, { status, headers: { ...base_headers, ...Object.fromEntries(new Headers(headers)) } }) }
-function error(code: string, message: string, status: number): Response { return response(status, JSON.stringify({ errors: [{ code, message }] }), { "content-type": "application/json", ...(status === 401 ? { "www-authenticate": 'Basic realm="jazu registry", charset="UTF-8"' } : {}) }) }
 const hash = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex")
 function repository(root: string, name: string): string { return join(root, hash(name)) }
 async function serial<T>(key: string, action: () => Promise<T>): Promise<T> {
@@ -36,8 +35,11 @@ async function serial<T>(key: string, action: () => Promise<T>): Promise<T> {
 }
 async function json_file(path: string, value: unknown): Promise<void> {
     const temp = `${path}.${randomBytes(8).toString("hex")}.tmp`
-    try { await writeFile(temp, JSON.stringify(value), { flag: "wx", mode: 0o600 }); await rename(temp, path) }
-    finally { await unlink(temp).catch(() => {}) }
+    const text = JSON.stringify(value)
+    await with_space(join(path, ".."), Buffer.byteLength(text), async () => {
+        try { await writeFile(temp, text, { flag: "wx", mode: 0o600 }); await rename(temp, path) }
+        finally { await unlink(temp).catch(() => {}) }
+    })
 }
 async function index_at(directory: string, name: string): Promise<Index> {
     try {
@@ -56,7 +58,11 @@ async function persist(directory: string, index: Index): Promise<void> {
 }
 async function space(directory: string, bytes = 0): Promise<void> {
     const info = await statfs(directory)
-    if (info.bavail * info.bsize < 256 * 1024 * 1024 + bytes) throw fail("DENIED", "Registry storage reserve reached", 507)
+    if (info.bavail * info.bsize < 256 * 1024 * 1024 + bytes + reserved_bytes) throw fail("DENIED", "Registry storage reserve reached", 507)
+}
+async function with_space<T>(directory: string, bytes: number, action: () => Promise<T>): Promise<T> {
+    await serial("registry:disk-reservations", async () => { await space(directory, bytes); reserved_bytes += bytes })
+    try { return await action() } finally { reserved_bytes -= bytes }
 }
 async function read_body(request: Request, limit: number): Promise<Buffer> {
     if (Number(request.headers.get("content-length")) > limit) throw fail("SIZE_INVALID", "Request is too large", 413)
@@ -77,9 +83,10 @@ async function append(request: Request, path: string): Promise<number> {
         if (request.body) for await (const chunk of Readable.fromWeb(request.body as any)) {
             size += chunk.length
             if (original + size > max_blob) throw fail("SIZE_INVALID", "Blob is too large", 413)
-            await space(join(path, ".."), chunk.length)
-            let offset = 0
-            while (offset < chunk.length) { const written = await file.write(chunk, offset, chunk.length - offset, original + size - chunk.length + offset); if (!written.bytesWritten) throw Error("Registry write stalled"); offset += written.bytesWritten }
+            await with_space(join(path, ".."), chunk.length, async () => {
+                let offset = 0
+                while (offset < chunk.length) { const written = await file.write(chunk, offset, chunk.length - offset, original + size - chunk.length + offset); if (!written.bytesWritten) throw Error("Registry write stalled"); offset += written.bytesWritten }
+            })
         }
         if (request.headers.has("content-length") && Number(request.headers.get("content-length")) !== size || match && Number(match[2]) !== original + size - 1) throw fail("SIZE_INVALID", "Chunk size does not match its headers")
         return original + size
@@ -121,10 +128,11 @@ async function complete(directory: string, index: Index, path: string, digest: s
     try { if ((await stat(destination)).size !== size) throw Error("Stored blob size mismatch") }
     catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
-        await space(directory, size)
         const temporary = `${destination}.${randomBytes(8).toString("hex")}.tmp`
-        try { await copyFile(path, temporary); await rename(temporary, destination) }
-        finally { await unlink(temporary).catch(() => {}) }
+        await with_space(directory, size, async () => {
+            try { await copyFile(path, temporary); await rename(temporary, destination) }
+            finally { await unlink(temporary).catch(() => {}) }
+        })
     }
     index.blobs[digest] = size; await persist(directory, index)
     await unlink(path).catch(() => {}); await unlink(path + ".json").catch(() => {})
@@ -155,23 +163,13 @@ export async function registry_response(request: Request, config: Server_Config,
     const url = new URL(request.url), method = request.method, head = method === "HEAD", read = method === "GET" || head
     const root = join(config.state_dir, "registry")
     try {
-        if (/^\/v2\/?$/.test(url.pathname)) {
-            if (!read) return error("UNSUPPORTED", "Use GET or HEAD", 405)
-            if (request.headers.has("authorization")) {
-                const credentials = parse_basic(request.headers.get("authorization") ?? undefined)
-                if (!credentials || throttle.blocked(credentials.user) || throttle.blocked("*") || !verify_token(config, credentials.user, credentials.token)) {
-                    throttle.fail(credentials?.user ?? "*"); throttle.fail("*")
-                    return error("UNAUTHORIZED", "Registry credentials required", 401)
-                }
-                throttle.clear(credentials.user)
-            }
-            return response(200, head ? null : "{}", { "content-type": "application/json" })
-        }
+        const authentication = registry_authentication(request, config, throttle)
+        if (authentication) return authentication
         const match = /^\/v2\/(.+)\/(blobs\/uploads|blobs|manifests|tags|referrers)\/(.*)$/.exec(url.pathname)
         if (!match || !name_pattern.test(match[1]) || match[1].length > 200) return error("NAME_UNKNOWN", "Unknown repository", 404)
-        const [, name, kind, reference] = match, id = name.split("/")[0]
-        const decision = authorize(config, throttle, id, read && kind !== "blobs/uploads" ? "git-upload-pack" : "git-receive-pack", request.headers.get("authorization") ?? undefined)
-        if (decision.status !== 200) return error(decision.status === 401 ? "UNAUTHORIZED" : "DENIED", decision.message, decision.status)
+        const [, name, kind, reference] = match, write = !read || kind === "blobs/uploads"
+        const decision = registry_authorize(request, config, throttle, name, write)
+        if (decision.status !== 200) return decision.status === 401 ? registry_challenge(request, name, write) : error("DENIED", decision.message, decision.status)
         const directory = repository(root, name)
         return await serial(directory, async () => {
             const index = await index_at(directory, name), location = `/v2/${name}`
@@ -182,7 +180,11 @@ export async function registry_response(request: Request, config: Server_Config,
                     if (digest !== null && !digest_pattern.test(digest)) throw fail("DIGEST_INVALID", "Invalid digest")
                     if (!digest) await read_body(request, 0)
                     const upload = await new_upload(directory, decision.user), path = join(directory, "uploads", upload)
-                    if (digest) { await append(request, path); await complete(directory, index, path, digest); return response(201, null, { location: `${location}/blobs/${digest}`, "docker-content-digest": digest }) }
+                    if (digest) {
+                        try { await append(request, path); await complete(directory, index, path, digest) }
+                        catch (error) { await unlink(path).catch(() => {}); await unlink(path + ".json").catch(() => {}); throw error }
+                        return response(201, null, { location: `${location}/blobs/${digest}`, "docker-content-digest": digest })
+                    }
                     return response(202, null, { location: `${location}/blobs/uploads/${upload}`, "docker-upload-uuid": upload, range: "0-0" })
                 }
                 const path = await upload_at(directory, reference, decision.user), offset = (await stat(path)).size
@@ -218,8 +220,10 @@ export async function registry_response(request: Request, config: Server_Config,
                 await mkdir(join(directory, "manifests"), { recursive: true, mode: 0o700 }); await space(directory, data.length)
                 const path = join(directory, "manifests", digest.slice(7))
                 const temporary = `${path}.${randomBytes(8).toString("hex")}.tmp`
-                try { await writeFile(temporary, data, { flag: "wx", mode: 0o600 }); await rename(temporary, path) }
-                finally { await unlink(temporary).catch(() => {}) }
+                await with_space(directory, data.length, async () => {
+                    try { await writeFile(temporary, data, { flag: "wx", mode: 0o600 }); await rename(temporary, path) }
+                    finally { await unlink(temporary).catch(() => {}) }
+                })
                 index.manifests[digest] = record
                 if (!digest_pattern.test(reference)) index.tags[reference] = digest
                 await persist(directory, index)

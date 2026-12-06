@@ -70,13 +70,23 @@ export function authorize(config: Server_Config, throttle: Throttle, id: string,
         return { status: 401, message: "Invalid credentials" }
     }
     throttle.clear(credentials.user)
+    return authorize_identity(config, id, action, { user: credentials.user, role })
+}
+
+// A verified short-lived registry grant uses the same current project policy as a Git token.
+export function authorize_identity(config: Server_Config, id: string, action: Action, actor: { user: string, role: Role | "anonymous" }): Decision {
+    const entry = config.projects[id], known = Boolean(entry) || id === config.site.project
+    const exists = () => known && existsSync(join(repository_path(config, id), "HEAD"))
+    if (actor.role === "anonymous") return action === "read" && known && is_public(config, id)
+        ? exists() ? { status: 200, ...actor } : { status: 404, message: "Unknown repository" }
+        : { status: 401, message: "Credentials required" }
     if (!exists()) return { status: 404, message: "Unknown repository" }
     const allowed = entry?.collaborators
     const restricted = entry?.visibility === "private" || entry?.confidential
-    if (role !== "owner" && allowed && (restricted || allowed.length) && !allowed.includes(config.collaborators[credentials.user]?.email ?? "")) return restricted && !entry?.confidential ? { status: 404, message: "Unknown repository" } : { status: 403, message: "This token is not a collaborator of this project" }
-    if (!can(role, action)) return { status: 403, message: "This token cannot write" }
+    if (actor.role !== "owner" && allowed && (restricted || allowed.length) && !allowed.includes(config.collaborators[actor.user]?.email ?? "")) return restricted && !entry?.confidential ? { status: 404, message: "Unknown repository" } : { status: 403, message: "This token is not a collaborator of this project" }
+    if (!can(actor.role, action)) return { status: 403, message: "This token cannot write" }
     if (action === "write" && !is_active(config, id)) return { status: 403, message: `${id} is archived and no longer accepts pushes` }
-    return { status: 200, user: credentials.user, role }
+    return { status: 200, ...actor }
 }
 
 // CGI output is `Header: value` lines, a blank line, then the body; `Status:` carries the HTTP status.

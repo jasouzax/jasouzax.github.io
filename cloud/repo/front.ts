@@ -4,6 +4,7 @@ import { valid_subdomain_id } from "../../shared/content/ids.ts"
 import { api_error, sign_origin } from "../security/headers.ts"
 import { public_git_read } from "./fallback.ts"
 import { public_package_read } from "./packages.ts"
+import { personal_registry } from "./registry.ts"
 type fetcher = (request: Request) => Promise<Response>
 
 export function add_access_headers(headers: Headers, env: worker_env): void {
@@ -36,6 +37,7 @@ export async function forward_git(request: Request, env: worker_env, id: string,
 
 async function route_repository(request: Request, env: worker_env, projects: string[], upstream: fetcher = fetch): Promise<Response> {
     const url = new URL(request.url)
+    if (/^\/v2(?:\/|$)/.test(url.pathname)) return personal_registry(request, env, upstream)
     const package_response = await public_package_read(request, env, upstream)
     if (package_response) return package_response
     const smart = /^\/([a-z0-9-]+)(?:\/(_git\/(?:origin|source(?:\/[a-f\d]{64}\/\d{1,2})?)))?\/(info\/refs|git-upload-pack|git-receive-pack)$/.exec(url.pathname)

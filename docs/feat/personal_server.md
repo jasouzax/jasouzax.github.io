@@ -9,6 +9,7 @@
 ## Status
 
 - [?] Named owner pipeline hooks queue exact Git tips through signed origin transport.
+- [?] Personal OCI registry: persistent project-scoped blobs/manifests/tags, chunked resume/cancel, digest checks, ranges, multi-platform indexes, referrers and scoped Docker Bearer grants. Signed Worker transport and a real Docker login/push/private-manifest inspection pass; the legacy registry hostname remains on its existing public R2 backend until cutover.
 
 `[x]` implemented and verified, `[ ]` still to do, `~~struck~~` cancelled or superseded. A checked parent needs all its children checked.
 
@@ -36,6 +37,14 @@
 - [ ] SSH access to the repository hub (not built)
 
 ## Contract
+
+### Personal OCI storage
+
+`src/server/repo/docker/{index,auth}.ts` serves `/v2/*` for the repo role. The first image-name segment identifies a configured project; existing owner/write/read tokens and collaborator restrictions govern access. Docker receives five-minute opaque Bearer grants whose requested scopes are intersected with that policy. Each operation rechecks visibility, activity, token rotation and collaborator rights; grants contain no long-lived token and live only in bounded process memory. The Worker rewrites the token realm to the public HTTPS repository host, signs the origin request, strips cookies, and streams binary bodies. Only anonymous reads may use declared public sources after an origin timeout or server failure. Credentialed requests, writes, authentication failures and missing objects never switch providers.
+
+Storage is under the node's configured state directory, in a registry namespace hashed by repository name. Uploads are limited to 512 MiB, sixteen active sessions per image repository and a 24-hour lifetime; manifests and repository metadata are limited to 4 MiB. Writes keep a 256 MiB free-space reserve. Interrupted chunks roll back to the previous offset, completed blobs are SHA-256 checked, and metadata is replaced atomically. Reads support HEAD, ETags and ranges. Manifests support OCI/Docker schema 2 image and multi-platform types, tag pagination and subject referrers. Deletion removes repository associations; automatic garbage collection and cross-repository blob mounting are not provided. Public and private bytes stay out of the edge cache. This implementation does not claim formal OCI conformance certification; the [distribution specification](https://github.com/opencontainers/distribution-spec/blob/main/spec.md) defines that separate test program.
+
+`tests/src/server/repo/docker/index.test.ts` exercises persisted uploads and interrupted chunks, policy changes, grants and a real signed HTTP listener. `tests/src/server/repo/docker/client.ts` provides an opt-in real Docker proof: it uses isolated synthetic credentials, a unique tiny imported image and a temporary loopback registry, then removes its image and temporary state. The ARM64 server proof includes a private repository. The loopback test's insecure HTTP option is confined to that temporary fixture; deployed origin routing requires HTTPS.
 
 *This is the target contract; a described capability is not a claim that it has shipped. The status list above is authoritative.*
 
