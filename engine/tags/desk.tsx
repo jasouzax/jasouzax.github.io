@@ -24,7 +24,7 @@ const runtime_keys = [
     "desktop_name", "desktop_create", "desktop_save", "desktop_leave", "desktop_open", "desktop_delete", "desktop_refresh", "desktop_temporary", "desktop_saved", "desktop_saving", "desktop_invalid_name", "desktop_exists", "desktop_storage_error", "desktop_conflict", "desktop_unsupported", "desktop_replace_confirm", "desktop_delete_confirm",
     "save_destination", "save_overwrite",
     "audio", "mute",
-    "version_ref", "version_parents", "version_loading", "version_empty", "version_unavailable", "version_commits",
+    "version_ref", "version_parents", "version_loading", "version_empty", "version_unavailable", "version_commits", "version_older",
     "window_hidden", "window_show", "window_hide", "window_unhide", "window_minimized", "windows_empty",
     "sign_out_google",
     "sign_out_google_title",

@@ -3,7 +3,7 @@ import { mount_options } from "./options.ts"
  * Requests omit credentials; offline/error states retain the last visible snapshot without inventing history.
  */
 import { state, text } from "../index.ts"
-import { history_commits, history_refs, history_limit, type History_Commit, type History_Ref } from "../../shared/repo/history.ts"
+import { history_page, history_cursor, history_refs, type History_Commit, type History_Ref } from "../../shared/repo/history.ts"
 import { history_graph, history_tree, type Commit_Entry } from "./version/model.ts"
 import { get_auth } from "../work/sign.ts"
 
@@ -99,25 +99,37 @@ export function init_versions(desk: HTMLElement): () => void {
         select.setAttribute("aria-label", text("version_ref"))
         select.append(new Option("HEAD", "HEAD")); label.append(select)
         const refresh = element("button", "", text("folder_refresh")); refresh.type = "button"
+        const older = element("button", "", text("version_older")); older.type = "button"; older.hidden = true
         const status = element("p", "version_status"); status.setAttribute("role", "status")
-        tools.append(label, refresh)
+        tools.append(label, refresh, older)
         panel.append(list)
         tools.append(status); releases.push(mount_options(panel, tools))
         let refs: History_Ref[] = [], serial = 0, started = false, loaded_ref = ""
+        let snapshot: History_Commit[] = [], next: string | null = null
         let request: AbortController | null = null
-        const load = async (with_refs: boolean) => {
+        const load = async (with_refs: boolean, append = false) => {
+            if (append && (!next || loaded_ref !== select.value)) return
             request?.abort()
             const controller = new AbortController(), ticket = ++serial
             request = controller; requests.add(controller)
             const timer = setTimeout(() => controller.abort(), 12000)
-            refresh.disabled = true; status.textContent = text("version_loading")
+            refresh.disabled = true; older.disabled = true; status.textContent = text("version_loading")
             try {
                 const log = new URL(url), ref_url = new URL(url)
                 ref_url.pathname = ref_url.pathname.replace(/\/log$/, "/refs")
                 const next_refs = with_refs ? history_refs(await read_json(ref_url, controller.signal)) : refs
                 const pinned = next_refs.find(ref => ref.name === select.value)
                 log.searchParams.set("ref", pinned ? pinned.commit ?? pinned.hash : select.value)
-                const commits = history_commits(await read_json(log, controller.signal))
+                if (append) log.searchParams.set("cursor", next!)
+                else log.searchParams.delete("cursor")
+                const page = history_page(await read_json(log, controller.signal))
+                if (append) {
+                    const ids = new Set(snapshot.map(commit => commit.id))
+                    if (page.commits.some(commit => ids.has(commit.id))) throw new Error("Overlapping repository history")
+                    if (page.next && (history_cursor(page.next).revision !== history_cursor(next!).revision
+                        || history_cursor(page.next).offset !== history_cursor(next!).offset + page.commits.length)) throw new Error("Invalid history continuation")
+                }
+                const commits = append ? [...snapshot, ...page.commits] : page.commits
                 if (signal.aborted || ticket !== serial) return
                 refs = next_refs
                 if (with_refs) {
@@ -132,11 +144,13 @@ export function init_versions(desk: HTMLElement): () => void {
                 panel.querySelector(":scope > .desk_map")?.remove()
                 list.after(map_markup(commits, refs, url.href))
                 loaded_ref = select.value
-                status.textContent = commits.length ? `${commits.length}/${history_limit} ${text("version_commits")}` : text("version_empty")
+                snapshot = commits; next = page.next
+                older.hidden = !next
+                status.textContent = commits.length ? `${commits.length} ${text("version_commits")}` : text("version_empty")
             } catch {
                 controller.abort()
                 if (!signal.aborted && ticket === serial) status.textContent = text("version_unavailable") + (loaded_ref ? ` (${loaded_ref})` : "")
-            } finally { clearTimeout(timer); requests.delete(controller); if (ticket === serial) refresh.disabled = false }
+            } finally { clearTimeout(timer); requests.delete(controller); if (ticket === serial) { refresh.disabled = false; older.disabled = loaded_ref !== select.value } }
         }
         const activate = () => {
             const pages = [...panel.parentElement!.querySelectorAll(":scope > .desk_side_page")]
@@ -145,6 +159,7 @@ export function init_versions(desk: HTMLElement): () => void {
         }
         select.addEventListener("change", () => { void load(false) }, { signal })
         refresh.addEventListener("click", () => { void load(true) }, { signal })
+        older.addEventListener("click", () => { void load(false, true) }, { signal })
         desk.addEventListener("toggle", activate, { signal, capture: true })
         desk.addEventListener("click", event => {
             const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#version-commit-"]')

@@ -45,3 +45,48 @@ test("Version displays merge groups, refs and a read-only graph; failed refresh 
     await expect(options.getByRole('status')).toContainText('unavailable')
     await expect(panel.locator('.version_entries > .desk_side_item')).toHaveCount(2)
 })
+
+test("Version appends pinned older pages, retains failed loads and resets on branch selection", async ({ page }) => {
+    const oid = (index: number) => index.toString(16).padStart(40, "0")
+    const commits = Array.from({ length: 102 }, (_, index) => ({ id: oid(102 - index), parents: index < 101 ? [oid(101 - index)] : [], timestamp: 1700000000 - index, subject: `Commit ${102 - index}` }))
+    const cursor = `${commits[0].id}:100`
+    let offline = false, mismatch = false
+    const continuation: string[] = []
+    await page.route('https://repo.jasouza.com/stesis/_/**', async route => {
+        const url = new URL(route.request().url()), headers = { 'access-control-allow-origin': '*' }
+        if (url.pathname.endsWith('/refs')) return route.fulfill({ headers, json: { refs: [{ name: 'refs/heads/older', hash: commits[101].id }] } })
+        if (url.searchParams.has('cursor')) {
+            continuation.push(url.searchParams.get('cursor')!)
+            if (offline) return route.fulfill({ status: 503, headers })
+            return route.fulfill({ headers, json: { commits: mismatch ? [commits[0]] : commits.slice(100), next: null } })
+        }
+        return route.fulfill({ headers, json: url.searchParams.get('ref') === commits[101].id ? { commits: commits.slice(101), next: null } : { commits: commits.slice(0, 100), next: cursor } })
+    })
+    await page.goto('/projects/stesis')
+    const toggle = page.locator('#head_menu')
+    if (await toggle.getAttribute('open') === null) await toggle.locator(':scope > summary').click()
+    await page.locator('.desk_side_tabs_drop > summary').filter({ hasText: /Version$/ }).click()
+    const panel = page.locator('.desk_side_page[data-version-url]'), options = page.locator('.version_tools')
+    const entries = panel.locator('.version_entries .desk_side_item'), older = options.getByRole('button', { name: 'Load older commits', exact: true })
+    await expect(entries).toHaveCount(100)
+    await expect(older).toBeVisible()
+    offline = true
+    await older.click()
+    await expect(options.getByRole('status')).toContainText('unavailable')
+    await expect(entries).toHaveCount(100)
+    offline = false; mismatch = true
+    await older.click()
+    await expect(options.getByRole('status')).toContainText('unavailable')
+    await expect(entries).toHaveCount(100)
+    mismatch = false
+    await older.click()
+    await expect(entries).toHaveCount(102)
+    await expect(older).toBeHidden()
+    expect(continuation).toEqual([cursor, cursor, cursor])
+    await options.getByLabel('Branch or tag').selectOption('refs/heads/older')
+    await expect(entries).toHaveCount(1)
+    await expect(options.getByRole('status')).toHaveText('1 commits')
+    await options.getByRole('button', { name: 'Refresh', exact: true }).click()
+    await expect(entries).toHaveCount(1)
+    await expect(older).toBeHidden()
+})
