@@ -1,0 +1,1193 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./README.md": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./implementation-audit.md": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./ui-review-2026-12-04.md": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./migration.md": {
+      "x": 1240,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./content.md": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./pages.md": {
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./objects.md": {
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./expertise.md": {
+      "x": 1240,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./web.md": {
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./themes.md": {
+      "x": 440,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./motion.md": {
+      "x": 840,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./print.md": {
+      "x": 1240,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./blog-media.md": {
+      "x": 40,
+      "y": 720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./desk.md": {
+      "x": 40,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./filesystem.md": {
+      "x": 440,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./plugins.md": {
+      "x": 840,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./desk_env.md": {
+      "x": 1240,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./pwa.md": {
+      "x": 40,
+      "y": 1080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./cloud.md": {
+      "x": 40,
+      "y": 1280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./personal_server.md": {
+      "x": 440,
+      "y": 1280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./server.md": {
+      "x": 840,
+      "y": 1280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./repositories.md": {
+      "x": 1240,
+      "y": 1280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./work.md": {
+      "x": 40,
+      "y": 1440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./passkeys.md": {
+      "x": 440,
+      "y": 1440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./custom-apis.md": {
+      "x": 840,
+      "y": 1440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./server-rendering.md": {
+      "x": 1240,
+      "y": 1440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./engine.md": {
+      "x": 40,
+      "y": 1640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./docker.md": {
+      "x": 440,
+      "y": 1640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./cicd.md": {
+      "x": 840,
+      "y": 1640,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "feat-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1600,
+      "height": 40,
+      "text": "feat/ · capability contracts and recorded evidence",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "feat/ · capability contracts and recorded evidence",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "feat-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1600,
+      "height": 40,
+      "text": "Start with the feature index. Arrows are suggested reading; consult each page for status and verification.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-panel-evidence",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "feat-group-evidence",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1600,
+      "height": 40,
+      "text": "01  Index and evidence · keep recorded status separate from current verification",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  Index and evidence · keep recorded status separate from current verification",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "feat-about-README.md",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Feature/component status index.\nTop-level checklist and links\nto detailed capability contracts.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-implementation-audit.md",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Dated implementation audit.\nKnown gaps, checks and evidence.\nRead each entry in its context.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-ui-review-2026-12-04.md",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Recorded page/dialog UI sweep.\nDesktop/mobile review coverage\nand pending human acceptance.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-migration.md",
+      "kind": "text",
+      "x": 1240,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Generation migration decisions.\nHistorical changes, constraints\nand reference-only design notes.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-edge-README.md-implementation-audit.md",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-edge-implementation-audit.md-ui-review-2026-12-04.md",
+      "kind": "elbow",
+      "x": 760,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-panel-authored",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "feat-group-authored",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1600,
+      "height": 40,
+      "text": "02  Authored content and object presentation",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "02  Authored content and object presentation",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "feat-about-content.md",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Content files, strings, languages,\nconfiguration and resource rules.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-pages.md",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Pages and hero capability contract;\nURL metadata and page composition.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-objects.md",
+      "kind": "text",
+      "x": 840,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Projects, events and blogs;\nshared object behavior and output.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-expertise.md",
+      "kind": "text",
+      "x": 1240,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Skill filters, slides and timeline;\nsearch and selection behavior.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-edge-content.md-pages.md",
+      "kind": "elbow",
+      "x": 360,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-edge-pages.md-objects.md",
+      "kind": "elbow",
+      "x": 760,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-edge-objects.md-expertise.md",
+      "kind": "elbow",
+      "x": 1160,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-panel-presentation",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 520,
+      "width": 1680,
+      "height": 360,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "feat-group-presentation",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 1600,
+      "height": 40,
+      "text": "03  Static output, themes, motion and print",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "03  Static output, themes, motion and print",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "feat-about-web.md",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Static generation, SEO, security\nand browser page-shell behavior.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-themes.md",
+      "kind": "text",
+      "x": 440,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Themes, fonts, skeleton and slots;\nappearance without DOM mutation.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-motion.md",
+      "kind": "text",
+      "x": 840,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Motion audit and browser profiling.\nReproduction and measurement notes.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-print.md",
+      "kind": "text",
+      "x": 1240,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Print layouts and runtime contract;\nresume, research and paper output.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-blog-media.md",
+      "kind": "text",
+      "x": 40,
+      "y": 760,
+      "width": 320,
+      "height": 120,
+      "text": "Timed scenes and published media.\nPreview, audio and video export.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-edge-web.md-themes.md",
+      "kind": "elbow",
+      "x": 360,
+      "y": 560,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-edge-themes.md-motion.md",
+      "kind": "elbow",
+      "x": 760,
+      "y": 560,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-panel-workspace",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 880,
+      "width": 1680,
+      "height": 360,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "feat-group-workspace",
+      "kind": "text",
+      "x": 40,
+      "y": 880,
+      "width": 1600,
+      "height": 40,
+      "text": "04  Browser workspace and local capabilities",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "04  Browser workspace and local capabilities",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "feat-about-desk.md",
+      "kind": "text",
+      "x": 40,
+      "y": 960,
+      "width": 320,
+      "height": 120,
+      "text": "Menus, windows, maps and runtime.\nWorkspace interaction contract.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-filesystem.md",
+      "kind": "text",
+      "x": 440,
+      "y": 960,
+      "width": 320,
+      "height": 120,
+      "text": "Virtual filesystems and accounts.\nPersistence, mounts and Computes.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-plugins.md",
+      "kind": "text",
+      "x": 840,
+      "y": 960,
+      "width": 320,
+      "height": 120,
+      "text": "Plugin matching and WASM tools.\nBuild/runtime execution contract.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-desk_env.md",
+      "kind": "text",
+      "x": 1240,
+      "y": 960,
+      "width": 320,
+      "height": 120,
+      "text": "Kiosk/extension device shell.\nNative messaging bridge contract.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-pwa.md",
+      "kind": "text",
+      "x": 40,
+      "y": 1120,
+      "width": 320,
+      "height": 120,
+      "text": "Offline public snapshots, install\nand notifications acceptance.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-edge-desk.md-filesystem.md",
+      "kind": "elbow",
+      "x": 360,
+      "y": 920,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-edge-filesystem.md-plugins.md",
+      "kind": "elbow",
+      "x": 760,
+      "y": 920,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-edge-plugins.md-desk_env.md",
+      "kind": "elbow",
+      "x": 1160,
+      "y": 920,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-panel-services",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1240,
+      "width": 1680,
+      "height": 360,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "feat-group-services",
+      "kind": "text",
+      "x": 40,
+      "y": 1240,
+      "width": 1600,
+      "height": 40,
+      "text": "05  Edge routing, nodes and authenticated collaboration",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "05  Edge routing, nodes and authenticated collaboration",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "feat-about-cloud.md",
+      "kind": "text",
+      "x": 40,
+      "y": 1320,
+      "width": 320,
+      "height": 120,
+      "text": "Worker routing, stores, security\nand cloud infrastructure contract.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-personal_server.md",
+      "kind": "text",
+      "x": 440,
+      "y": 1320,
+      "width": 320,
+      "height": 120,
+      "text": "Personal node and OCI storage.\nSigned origin services and status.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-server.md",
+      "kind": "text",
+      "x": 840,
+      "y": 1320,
+      "width": 320,
+      "height": 120,
+      "text": "Remote server desk and Pi agent.\nWindows, scripts, feed and APIs.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-repositories.md",
+      "kind": "text",
+      "x": 1240,
+      "y": 1320,
+      "width": 320,
+      "height": 120,
+      "text": "Repository source catalogs.\nPublic fallback and private sync.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-work.md",
+      "kind": "text",
+      "x": 40,
+      "y": 1480,
+      "width": 320,
+      "height": 120,
+      "text": "Client workspace and messaging.\nIdentity, data and access contract.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-passkeys.md",
+      "kind": "text",
+      "x": 440,
+      "y": 1480,
+      "width": 320,
+      "height": 120,
+      "text": "Optional account passkey policy.\nRegistration and recent proof.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-custom-apis.md",
+      "kind": "text",
+      "x": 840,
+      "y": 1480,
+      "width": 320,
+      "height": 120,
+      "text": "Versioned API phases and backlog.\nJobs, streams, MQTT and transport.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-server-rendering.md",
+      "kind": "text",
+      "x": 1240,
+      "y": 1480,
+      "width": 320,
+      "height": 120,
+      "text": "Public server status snapshots.\nTemplate/data revisions and cache.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-edge-cloud.md-personal_server.md",
+      "kind": "elbow",
+      "x": 360,
+      "y": 1280,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-edge-personal_server.md-server.md",
+      "kind": "elbow",
+      "x": 760,
+      "y": 1280,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-edge-work.md-passkeys.md",
+      "kind": "elbow",
+      "x": 360,
+      "y": 1440,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-panel-delivery",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1600,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "feat-group-delivery",
+      "kind": "text",
+      "x": 40,
+      "y": 1600,
+      "width": 1600,
+      "height": 40,
+      "text": "06  Generation → packaged runtime → branch pipeline",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "06  Generation → packaged runtime → branch pipeline",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "feat-about-engine.md",
+      "kind": "text",
+      "x": 40,
+      "y": 1680,
+      "width": 320,
+      "height": 120,
+      "text": "CLI, model and incremental output.\nGeneration/check capability list.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-docker.md",
+      "kind": "text",
+      "x": 440,
+      "y": 1680,
+      "width": 320,
+      "height": 120,
+      "text": "Compiled app image and layers.\nRuntime layout and recovery.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-about-cicd.md",
+      "kind": "text",
+      "x": 840,
+      "y": 1680,
+      "width": 320,
+      "height": 120,
+      "text": "Signed branch deployment signals.\nExact-commit durable node results.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "feat-edge-engine.md-docker.md",
+      "kind": "elbow",
+      "x": 360,
+      "y": 1640,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-edge-docker.md-cicd.md",
+      "kind": "elbow",
+      "x": 760,
+      "y": 1640,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "feat-reading-note",
+      "kind": "text",
+      "x": 40,
+      "y": 1840,
+      "width": 1600,
+      "height": 80,
+      "text": "No checkmarks are inferred by this map. Read page dates, checklists and linked tests for implementation evidence.\nAuthoring rules: ../content/; implementation guides: ../src/; deployed topology: ../arch/.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}
