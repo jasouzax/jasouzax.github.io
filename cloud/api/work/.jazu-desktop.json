@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./files.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./recovery.ts": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "api-work-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 800,
+      "height": 40,
+      "text": "work/ · confidential node files and external key recovery",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "work/ · confidential node files and external key recovery",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "api-work-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 800,
+      "height": 40,
+      "text": "../work.ts dispatches these helpers after participant/session authorization.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "api-work-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 880,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "api-work-section-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 800,
+      "height": 40,
+      "text": "01  File and recovery-key boundaries",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  File and recovery-key boundaries",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "api-work-about-files.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Pins a client home to one node.\nSigns bounded file operations\nwith server-derived identity.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "api-work-about-recovery.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Immutable sealed recovery keys.\nStorage outside D1 and verified\nGoogle Drive recovery handoff.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "api-work-note",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 800,
+      "height": 80,
+      "text": "File calls use configured node origins; recovery uses authorized Google grants.\nCiphertext/session records stay separate from provider-held recovery material.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

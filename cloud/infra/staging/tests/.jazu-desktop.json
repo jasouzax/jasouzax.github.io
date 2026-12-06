@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./staging.tftest.hcl": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./fixtures": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "infra-staging-tests-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 800,
+      "height": 40,
+      "text": "tests/ · mocked staging isolation",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "tests/ · mocked staging isolation",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "infra-staging-tests-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 800,
+      "height": 40,
+      "text": "Mock resources test staging routing, bindings and preservation.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-staging-tests-panel",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 880,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "infra-staging-tests-section",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 800,
+      "height": 40,
+      "text": "Source entries and related inputs",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Source entries and related inputs",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "infra-staging-tests-about-staging.tftest.hcl",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Preserve migrations, secrets and\nowner identity; staging routes,\nresources and live transports.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-staging-tests-about-fixtures",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Tiny Worker response used as\nsynthetic staging bundle input.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-staging-tests-note",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 800,
+      "height": 80,
+      "text": "Run details: ../README.md. Fixtures are distinct from the real router bundle.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.9
+  }
+}

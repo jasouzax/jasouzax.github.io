@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./headers.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "security-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 800,
+      "height": 40,
+      "text": "security/ · shared edge response and signing policy",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "security/ · shared edge response and signing policy",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "security-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 800,
+      "height": 40,
+      "text": "router, APIs and transports import these shared boundary helpers.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "security-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 880,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "security-section-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 800,
+      "height": 40,
+      "text": "01  Reused policy surface",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  Reused policy surface",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "security-about-headers.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Secure response/header wrapper.\nRe-exports API error/Work paths\nand shared origin sign/verify.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "security-note",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 800,
+      "height": 80,
+      "text": "Worker response headers use shared HTTP policy; signing lives in shared/sign.ts.\nHandlers and the Node runtime own operation-specific authorization.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

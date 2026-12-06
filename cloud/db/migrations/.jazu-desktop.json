@@ -1,0 +1,613 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./0001_work.sql": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./0002_work_chat.sql": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./0003_google_auth.sql": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./0004_guest_messaging.sql": {
+      "x": 1240,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./0005_profile_images.sql": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./0006_unstored_keys.sql": {
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./0007_realtime.sql": {
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./0008_push.sql": {
+      "x": 1240,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./0009_passkeys.sql": {
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./0010_owner_subject.sql": {
+      "x": 440,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./0011_client_homes.sql": {
+      "x": 840,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./0012_api_access.sql": {
+      "x": 1240,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "db-migrations-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1600,
+      "height": 40,
+      "text": "migrations/ · ordered D1 schema history",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "migrations/ · ordered D1 schema history",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "db-migrations-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1600,
+      "height": 40,
+      "text": "Apply in ascending filename order. The runner ledger skips recorded files; arrows show order within each row.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "db-migrations-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "db-migrations-section-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1600,
+      "height": 40,
+      "text": "01  Work and Google identity",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  Work and Google identity",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "db-migrations-about-0001_work.sql",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Initial clients, devices and Work\nproject/account schema.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "db-migrations-about-0002_work_chat.sql",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Work rooms and encrypted-message\nrecords with sequence tracking.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "db-migrations-about-0003_google_auth.sql",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Google users, owner and auth flows;\nhashed sessions and provider grants.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "db-migrations-about-0004_guest_messaging.sql",
+      "kind": "text",
+      "x": 1240,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Guest messaging identities\nand room/key ownership fields.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "db-migrations-edge-0001_work.sql-0002_work_chat.sql",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "db-migrations-edge-0002_work_chat.sql-0003_google_auth.sql",
+      "kind": "elbow",
+      "x": 760,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "db-migrations-edge-0003_google_auth.sql-0004_guest_messaging.sql",
+      "kind": "elbow",
+      "x": 1160,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "db-migrations-panel-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "db-migrations-section-1",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1600,
+      "height": 40,
+      "text": "02  Profiles, recovery and delivery",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "02  Profiles, recovery and delivery",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "db-migrations-about-0005_profile_images.sql",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Profile image records\nbound to Google subject.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "db-migrations-about-0006_unstored_keys.sql",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Recovery-key handoff/promotion\nrecords for client rooms.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "db-migrations-about-0007_realtime.sql",
+      "kind": "text",
+      "x": 840,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Presence, reconnect limits\nand durable realtime outbox.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "db-migrations-about-0008_push.sql",
+      "kind": "text",
+      "x": 1240,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Web Push subscriptions\nand delivery receipt records.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "db-migrations-edge-0005_profile_images.sql-0006_unstored_keys.sql",
+      "kind": "elbow",
+      "x": 360,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "db-migrations-edge-0006_unstored_keys.sql-0007_realtime.sql",
+      "kind": "elbow",
+      "x": 760,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "db-migrations-edge-0007_realtime.sql-0008_push.sql",
+      "kind": "elbow",
+      "x": 1160,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "db-migrations-panel-2",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 520,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "db-migrations-section-2",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 1600,
+      "height": 40,
+      "text": "03  Authentication proof and scoped access",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "03  Authentication proof and scoped access",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "db-migrations-about-0009_passkeys.sql",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Passkey credentials/challenges\nand refresh-session proof fields.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "db-migrations-about-0010_owner_subject.sql",
+      "kind": "text",
+      "x": 440,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Immutable owner claim record\nfor explicit subject ownership.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "db-migrations-about-0011_client_homes.sql",
+      "kind": "text",
+      "x": 840,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Pinned client-home identity\nand pending erasure tracking.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "db-migrations-about-0012_api_access.sql",
+      "kind": "text",
+      "x": 1240,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Scoped API-origin sessions\nand one-use access tickets.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "db-migrations-edge-0009_passkeys.sql-0010_owner_subject.sql",
+      "kind": "elbow",
+      "x": 360,
+      "y": 560,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "db-migrations-edge-0010_owner_subject.sql-0011_client_homes.sql",
+      "kind": "elbow",
+      "x": 760,
+      "y": 560,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "db-migrations-edge-0011_client_homes.sql-0012_api_access.sql",
+      "kind": "elbow",
+      "x": 1160,
+      "y": 560,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "db-migrations-note",
+      "kind": "text",
+      "x": 40,
+      "y": 760,
+      "width": 1600,
+      "height": 80,
+      "text": "These files define schema changes; they are not independent live stores. api/ and room/ use their tables through D1.\n../migrate.ts owns ordered application and records each applied filename.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}

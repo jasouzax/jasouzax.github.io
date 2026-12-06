@@ -1,0 +1,349 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./setup.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./main.tf": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./variables.tf": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./versions.tf": {
+      "x": 1240,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./.terraform": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./.terraform.lock.hcl": {
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./registry.tfplan": {
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./terraform.tfstate": {
+      "x": 1240,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./terraform.tfstate.backup": {
+      "x": 40,
+      "y": 520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./terraform.tfstate.before-20261123": {
+      "x": 440,
+      "y": 520,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "infra-registry-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1600,
+      "height": 40,
+      "text": "registry/ · standalone public OCI infrastructure",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "registry/ · standalone public OCI infrastructure",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "infra-registry-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1600,
+      "height": 40,
+      "text": "This root provisions public registry resources independently from website/staging state.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-registry-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "infra-registry-section-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1600,
+      "height": 40,
+      "text": "01  Independent registry provisioning",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  Independent registry provisioning",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "infra-registry-about-setup.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Builds/provisions public OCI\nregistry and repository bindings.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-registry-about-main.tf",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Registry R2 storage, Worker,\ncustom domains, routes and rules.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-registry-about-variables.tf",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Registry domain, bucket, bundle\nand repository binding inputs.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-registry-about-versions.tf",
+      "kind": "text",
+      "x": 1240,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Registry Terraform/Cloudflare\nprovider requirements.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-registry-edge-setup.ts-main.tf",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "infra-registry-panel-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1680,
+      "height": 360,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "infra-registry-section-1",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1600,
+      "height": 40,
+      "text": "02  Local Terraform artifacts · filenames only",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "02  Local Terraform artifacts · filenames only",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "infra-registry-about-.terraform",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Downloaded provider/module cache.\nLocal Terraform working files.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-registry-about-.terraform.lock.hcl",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Provider dependency lock.\nPins versions and package hashes.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-registry-about-registry.tfplan",
+      "kind": "text",
+      "x": 840,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Saved local Terraform plan.\nGenerated deployment artifact.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-registry-about-terraform.tfstate",
+      "kind": "text",
+      "x": 1240,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Current local Terraform state.\nGenerated resource/state records.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-registry-about-terraform.tfstate.backup",
+      "kind": "text",
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 120,
+      "text": "Retained local state snapshot\nor automatic state backup.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-registry-about-terraform.tfstate.before-20261123",
+      "kind": "text",
+      "x": 440,
+      "y": 560,
+      "width": 320,
+      "height": 120,
+      "text": "Retained local state snapshot\nor automatic state backup.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-registry-note",
+      "kind": "text",
+      "x": 40,
+      "y": 720,
+      "width": 1600,
+      "height": 80,
+      "text": "setup.ts prepares catalog bindings. Runtime repository protocols live under cloud/repo/.\nGenerated plan/state/provider-cache entries are indexed by purpose without inspecting their values.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}
