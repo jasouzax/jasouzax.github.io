@@ -3,80 +3,80 @@
   "positions": {
     "file:./main.ts": {
       "x": 40,
-      "y": 280,
-      "width": 400,
+      "y": 160,
+      "width": 320,
       "height": 40
     },
     "file:./repo": {
-      "x": 640,
-      "y": 280,
-      "width": 400,
-      "height": 40
-    },
-    "file:./config": {
-      "x": 1240,
-      "y": 280,
-      "width": 400,
+      "x": 480,
+      "y": 160,
+      "width": 320,
       "height": 40
     },
     "file:./pipeline": {
-      "x": 40,
-      "y": 680,
-      "width": 400,
-      "height": 40
-    },
-    "file:./api": {
-      "x": 640,
-      "y": 680,
-      "width": 400,
-      "height": 40
-    },
-    "file:./role.ts": {
-      "x": 1240,
-      "y": 680,
-      "width": 400,
+      "x": 920,
+      "y": 160,
+      "width": 320,
       "height": 40
     },
     "file:./browser": {
       "x": 40,
-      "y": 1080,
-      "width": 400,
+      "y": 360,
+      "width": 320,
       "height": 40
     },
     "file:./link": {
-      "x": 640,
-      "y": 1080,
-      "width": 400,
+      "x": 480,
+      "y": 360,
+      "width": 320,
       "height": 40
     },
     "file:./terminal": {
-      "x": 1240,
-      "y": 1080,
-      "width": 400,
+      "x": 920,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./api": {
+      "x": 40,
+      "y": 560,
+      "width": 320,
       "height": 40
     },
     "file:./net": {
-      "x": 40,
-      "y": 1480,
-      "width": 400,
+      "x": 480,
+      "y": 560,
+      "width": 320,
       "height": 40
     },
     "file:./render": {
-      "x": 640,
-      "y": 1480,
-      "width": 400,
+      "x": 920,
+      "y": 560,
+      "width": 320,
       "height": 40
     },
-    "file:./assets": {
-      "x": 1240,
-      "y": 1480,
-      "width": 400,
+    "file:./config": {
+      "x": 40,
+      "y": 760,
+      "width": 240,
+      "height": 40
+    },
+    "file:./role.ts": {
+      "x": 360,
+      "y": 760,
+      "width": 240,
       "height": 40
     },
     "file:./container.ts": {
-      "x": 40,
-      "y": 1880,
-      "width": 400,
+      "x": 680,
+      "y": 760,
+      "width": 240,
+      "height": 40
+    },
+    "file:./assets": {
+      "x": 1000,
+      "y": 760,
+      "width": 240,
       "height": 40
     }
   },
@@ -87,9 +87,9 @@
       "kind": "text",
       "x": 40,
       "y": 0,
-      "width": 1640,
+      "width": 1200,
       "height": 40,
-      "text": "server/ · node services, agents and durable jobs",
+      "text": "server/ · listener, jobs and agent channels",
       "color": "primary",
       "border": "none",
       "background": "none",
@@ -97,19 +97,19 @@
       "align": "nw",
       "runs": [
         {
-          "text": "server/ · node services, agents and durable jobs",
+          "text": "server/ · listener, jobs and agent channels",
           "bold": true
         }
       ]
     },
     {
-      "id": "server-overview",
+      "id": "server-intro",
       "kind": "text",
       "x": 40,
-      "y": 60,
-      "width": 1640,
-      "height": 80,
-      "text": "../action/node.ts selects roles and composes these runtimes. ../cli/run.ts can also start main.ts for node listener.\nHTTP repo/API/pipeline roles run in Node; browser automation runs in Electron; headless channels need neither Electron nor a display.",
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "Node HTTP services; Electron browser agent or headless Worker link. Roles selected by ../action/node.ts.",
       "color": "primary",
       "border": "none",
       "background": "none",
@@ -117,27 +117,45 @@
       "align": "nw"
     },
     {
-      "id": "server-flow",
+      "id": "server-panel-http",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "server-section-http",
       "kind": "text",
       "x": 40,
-      "y": 160,
-      "width": 1640,
-      "height": 80,
-      "text": "Service paths: main.ts → repo/ + api/ + pipeline/; link/main.ts → Agent + terminal/ + net/.\nBrowser path: ../main.ts (JAZU_NODE_PROCESS=1) → browser/main.ts → windows/scripts/APIs + Worker link.",
+      "y": 120,
+      "width": 280,
+      "height": 40,
+      "text": "01  HTTP and durable jobs",
       "color": "#21788c",
       "border": "none",
       "background": "none",
       "fill": false,
-      "align": "nw"
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  HTTP and durable jobs",
+          "bold": true
+        }
+      ]
     },
     {
       "id": "server-about-main.ts",
       "kind": "text",
       "x": 40,
-      "y": 340,
-      "width": 400,
-      "height": 280,
-      "text": "start_listener composes HTTP roles.\nLoads server config, synchronizes\nrepositories, starts API manager and\nregistration, runner/site watchers.\nBuild jobs execute in child processes.\nRuntime updates can exit with code 75.",
+      "y": 200,
+      "width": 320,
+      "height": 80,
+      "text": "Starts selected HTTP roles.\nRestores APIs, repos, runner.\nUpdates can request restart.",
       "color": "primary",
       "border": "none",
       "background": "none",
@@ -147,25 +165,11 @@
     {
       "id": "server-about-repo",
       "kind": "text",
-      "x": 640,
-      "y": 340,
-      "width": 400,
-      "height": 280,
-      "text": "index.ts: personal_server HTTP router.\ngit/: smart HTTP, hooks and mirrors.\ndocker/: registry routing/auth.\nRoutes signed API/Work requests,\npipeline hooks/dispatch and status.\nUses api/, pipeline/, net/, render/.",
-      "color": "primary",
-      "border": "none",
-      "background": "none",
-      "fill": false,
-      "align": "nw"
-    },
-    {
-      "id": "server-about-config",
-      "kind": "text",
-      "x": 1240,
-      "y": 340,
-      "width": 400,
-      "height": 280,
-      "text": "repositories.ts loads server.json:\nprojects, repository paths, branches,\npermissions, tokens and state paths.\nconfig.ts parses the CLI-scoped\nagent environment. Shared by browser\nand headless channel startup.",
+      "x": 480,
+      "y": 200,
+      "width": 320,
+      "height": 80,
+      "text": "Signed HTTP request routing.\nGit / Docker / Work files;\nAPI transport and CI triggers.",
       "color": "primary",
       "border": "none",
       "background": "none",
@@ -175,137 +179,11 @@
     {
       "id": "server-about-pipeline",
       "kind": "text",
-      "x": 40,
-      "y": 740,
-      "width": 400,
-      "height": 280,
-      "text": "queue.ts: durable queue/running/done.\nrunner.ts: claim and drain jobs.\njob_process.ts → job_main.ts: worker.\npipeline.ts: exact-commit CI/deploy.\nhook/dispatch/sync: triggers/upstream.\ncatalog/dependencies: job preparation.",
-      "color": "primary",
-      "border": "none",
-      "background": "none",
-      "fill": false,
-      "align": "nw"
-    },
-    {
-      "id": "server-about-api",
-      "kind": "text",
-      "x": 640,
-      "y": 740,
-      "width": 400,
-      "height": 280,
-      "text": "manager/registration: release control.\nprocess/child/runtime: API processes.\nhttp/client: signed HTTP transport.\nstore/jobs/idempotency: durable state.\nstreams/relay/mqtt/webhook: delivery.\nprototype/spec: authoring and schemas.",
-      "color": "primary",
-      "border": "none",
-      "background": "none",
-      "fill": false,
-      "align": "nw"
-    },
-    {
-      "id": "server-about-role.ts",
-      "kind": "text",
-      "x": 1240,
-      "y": 740,
-      "width": 400,
-      "height": 280,
-      "text": "Re-exports the shared role vocabulary\nfrom ../../shared/protocol/role.ts.\nrole_def validates a role name.\nselect_roles resolves configured or\nexplicit roles for a node. Used by\nCLI grammar and ../action/node.ts.",
-      "color": "primary",
-      "border": "none",
-      "background": "none",
-      "fill": false,
-      "align": "nw"
-    },
-    {
-      "id": "server-about-browser",
-      "kind": "text",
-      "x": 40,
-      "y": 1140,
-      "width": 400,
-      "height": 280,
-      "text": "main.ts: Electron agent composition.\nweb/windows: pages and window state.\nrunner/selector: script execution.\nsites/autostart: site/script lifecycle.\ninput/clipboard/audio: page controls.\nComposes API, PTY and Worker links.",
-      "color": "primary",
-      "border": "none",
-      "background": "none",
-      "fill": false,
-      "align": "nw"
-    },
-    {
-      "id": "server-about-link",
-      "kind": "text",
-      "x": 640,
-      "y": 1140,
-      "width": 400,
-      "height": 280,
-      "text": "main.ts: headless start_channels.\nagent.ts: protocol request dispatch.\nhub.ts/ws.ts: Worker socket lifecycle.\nsign.ts: authenticated upgrades.\nBrowser agent uses the same transport.\nHeadless windows reject browser ops.",
-      "color": "primary",
-      "border": "none",
-      "background": "none",
-      "fill": false,
-      "align": "nw"
-    },
-    {
-      "id": "server-about-terminal",
-      "kind": "text",
-      "x": 1240,
-      "y": 1140,
-      "width": 400,
-      "height": 280,
-      "text": "pty.ts: terminal process primitive.\npty_channel.ts: protocol sessions\nand terminal output/backpressure.\nfs_channel.ts: filesystem operations.\nfastfetch.ts: machine snapshots.\nUsed by agent and service status.",
-      "color": "primary",
-      "border": "none",
-      "background": "none",
-      "fill": false,
-      "align": "nw"
-    },
-    {
-      "id": "server-about-net",
-      "kind": "text",
-      "x": 40,
-      "y": 1540,
-      "width": 400,
-      "height": 280,
-      "text": "homes.ts: managed client-home data.\nwork.ts: signed Work-files HTTP.\nmounts.ts: project and user mounts;\nwatches home identity changes and\nrepublishes agent capabilities.\nShared across headless/browser links.",
-      "color": "primary",
-      "border": "none",
-      "background": "none",
-      "fill": false,
-      "align": "nw"
-    },
-    {
-      "id": "server-about-render",
-      "kind": "text",
-      "x": 640,
-      "y": 1540,
-      "width": 400,
-      "height": 280,
-      "text": "status.ts serves public server status\ntemplate/data responses.\nUses a bounded fastfetch snapshot\nand a stable template revision.\nCalled from repo/index.ts routes.\nNot the authored-site build engine.",
-      "color": "primary",
-      "border": "none",
-      "background": "none",
-      "fill": false,
-      "align": "nw"
-    },
-    {
-      "id": "server-about-assets",
-      "kind": "text",
-      "x": 1240,
-      "y": 1540,
-      "width": 400,
-      "height": 280,
-      "text": "Runtime support files, not TS modules.\npty_shim.py: PTY process support.\nterminal.bashrc: terminal environment.\naudio_capture.html/audio_preload.js:\nbrowser audio capture support.\nLoaded by the matching runtime.",
-      "color": "primary",
-      "border": "none",
-      "background": "none",
-      "fill": false,
-      "align": "nw"
-    },
-    {
-      "id": "server-about-container.ts",
-      "kind": "text",
-      "x": 40,
-      "y": 1940,
-      "width": 400,
-      "height": 280,
-      "text": "personal bootstraps persistent\npersonal-server containers.\nrestore_inputs restores missing\nbuild inputs and content support.\nUses shared catalog/path contracts.\nSeparate from the HTTP listener.",
+      "x": 920,
+      "y": 200,
+      "width": 320,
+      "height": 80,
+      "text": "Hooks → durable queue\n→ runner → fresh job process\n→ exact-commit CI/deploy.",
       "color": "primary",
       "border": "none",
       "background": "none",
@@ -315,10 +193,10 @@
     {
       "id": "server-edge-main.ts-repo",
       "kind": "elbow",
-      "x": 440,
-      "y": 300,
-      "width": 200,
-      "height": 20,
+      "x": 360,
+      "y": 160,
+      "width": 120,
+      "height": 40,
       "text": "",
       "color": "#21788c",
       "border": "none",
@@ -326,11 +204,11 @@
       "points": [
         {
           "x": 0,
-          "y": 0
+          "y": 20
         },
         {
-          "x": 200,
-          "y": 0
+          "x": 120,
+          "y": 20
         }
       ],
       "start_style": "none",
@@ -339,12 +217,124 @@
     {
       "id": "server-label-main.ts-repo",
       "kind": "text",
-      "x": 460,
-      "y": 240,
-      "width": 160,
-      "height": 60,
-      "text": "HTTP listener",
+      "x": 360,
+      "y": 120,
+      "width": 120,
+      "height": 40,
+      "text": "HTTP",
       "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-edge-repo-pipeline",
+      "kind": "elbow",
+      "x": 800,
+      "y": 160,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "server-label-repo-pipeline",
+      "kind": "text",
+      "x": 800,
+      "y": 120,
+      "width": 120,
+      "height": 40,
+      "text": "trigger CI",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-panel-agents",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "server-section-agents",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 280,
+      "height": 40,
+      "text": "02  Worker / agent link",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "02  Worker / agent link",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "server-about-browser",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 80,
+      "text": "Electron windows, scripts,\nsites, input and audio.\nShared agent/PTY transport.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-link",
+      "kind": "text",
+      "x": 480,
+      "y": 400,
+      "width": 320,
+      "height": 80,
+      "text": "Signed Worker WebSocket.\nmain.ts: headless channels.\nBrowser shares transport.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-terminal",
+      "kind": "text",
+      "x": 920,
+      "y": 400,
+      "width": 320,
+      "height": 80,
+      "text": "PTY processes and sessions.\nFilesystem channels;\nfastfetch machine snapshots.",
+      "color": "primary",
       "border": "none",
       "background": "none",
       "fill": false,
@@ -353,10 +343,10 @@
     {
       "id": "server-edge-browser-link",
       "kind": "elbow",
-      "x": 440,
-      "y": 1100,
-      "width": 200,
-      "height": 20,
+      "x": 360,
+      "y": 360,
+      "width": 120,
+      "height": 40,
       "text": "",
       "color": "#21788c",
       "border": "none",
@@ -364,11 +354,11 @@
       "points": [
         {
           "x": 0,
-          "y": 0
+          "y": 20
         },
         {
-          "x": 200,
-          "y": 0
+          "x": 120,
+          "y": 20
         }
       ],
       "start_style": "none",
@@ -377,11 +367,11 @@
     {
       "id": "server-label-browser-link",
       "kind": "text",
-      "x": 460,
-      "y": 1040,
-      "width": 160,
-      "height": 60,
-      "text": "Worker link",
+      "x": 360,
+      "y": 320,
+      "width": 120,
+      "height": 40,
+      "text": "connect",
       "color": "#21788c",
       "border": "none",
       "background": "none",
@@ -391,10 +381,10 @@
     {
       "id": "server-edge-link-terminal",
       "kind": "elbow",
-      "x": 1040,
-      "y": 1100,
-      "width": 200,
-      "height": 20,
+      "x": 800,
+      "y": 360,
+      "width": 120,
+      "height": 40,
       "text": "",
       "color": "#21788c",
       "border": "none",
@@ -402,11 +392,11 @@
       "points": [
         {
           "x": 0,
-          "y": 0
+          "y": 20
         },
         {
-          "x": 200,
-          "y": 0
+          "x": 120,
+          "y": 20
         }
       ],
       "start_style": "none",
@@ -415,11 +405,11 @@
     {
       "id": "server-label-link-terminal",
       "kind": "text",
-      "x": 1060,
-      "y": 1040,
-      "width": 160,
-      "height": 60,
-      "text": "PTY channels",
+      "x": 800,
+      "y": 320,
+      "width": 120,
+      "height": 40,
+      "text": "PTY / files",
       "color": "#21788c",
       "border": "none",
       "background": "none",
@@ -427,13 +417,207 @@
       "align": "nw"
     },
     {
-      "id": "server-boundaries",
+      "id": "server-panel-services",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 520,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "server-section-services",
       "kind": "text",
       "x": 40,
-      "y": 2260,
-      "width": 1640,
-      "height": 180,
-      "text": "Durable CI boundary: listener → queue/runner → job_process → fresh job_main worker → exact-commit project pipeline.\nDurable API boundary: manager → supervised API process → authored script/runtime; state is persisted through API store/jobs.\nNode role selection lives above this folder in ../action/node.ts. GUI desktop shell lives separately in ../gui/.",
+      "y": 520,
+      "width": 280,
+      "height": 40,
+      "text": "03  API, files and status",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "03  API, files and status",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "server-about-api",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 320,
+      "height": 80,
+      "text": "Manager → API child process.\nSQLite, jobs, deduplication.\nStreams, MQTT, webhooks.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-net",
+      "kind": "text",
+      "x": 480,
+      "y": 600,
+      "width": 320,
+      "height": 80,
+      "text": "Work files and client homes.\nPublished project mounts;\nhome changes refresh APIs.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-render",
+      "kind": "text",
+      "x": 920,
+      "y": 600,
+      "width": 320,
+      "height": 80,
+      "text": "Public server snapshot data\nand template revision.\nServed by repo HTTP routes.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-edge-main-api",
+      "kind": "elbow",
+      "x": 0,
+      "y": 160,
+      "width": 40,
+      "height": 420,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 40,
+          "y": 20
+        },
+        {
+          "x": 20,
+          "y": 20
+        },
+        {
+          "x": 20,
+          "y": 420
+        },
+        {
+          "x": 40,
+          "y": 420
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "server-panel-foundation",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 720,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "server-section-foundation",
+      "kind": "text",
+      "x": 40,
+      "y": 720,
+      "width": 280,
+      "height": 40,
+      "text": "04  Configuration",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "04  Configuration",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "server-about-config",
+      "kind": "text",
+      "x": 40,
+      "y": 800,
+      "width": 240,
+      "height": 80,
+      "text": "server.json projects,\npaths, access, tokens\nand agent env settings.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-role.ts",
+      "kind": "text",
+      "x": 360,
+      "y": 800,
+      "width": 240,
+      "height": 80,
+      "text": "Shared role vocabulary.\nValidates names; selects\nthe current node roles.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-container.ts",
+      "kind": "text",
+      "x": 680,
+      "y": 800,
+      "width": 240,
+      "height": 80,
+      "text": "Persistent containers.\nBootstraps servers and\nrestores build inputs.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-assets",
+      "kind": "text",
+      "x": 1000,
+      "y": 800,
+      "width": 240,
+      "height": 80,
+      "text": "PTY shim and bashrc;\nbrowser audio helpers.\nRuntime support files.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-legend",
+      "kind": "text",
+      "x": 40,
+      "y": 960,
+      "width": 1200,
+      "height": 80,
+      "text": "main.ts composes API + repository + pipeline services; repo/ routes also use api/, net/ and render/.\nAgent transport composes browser/link/terminal/net. Durable jobs and APIs run in separate child processes.",
       "color": "primary",
       "border": "none",
       "background": "none",
@@ -444,6 +628,6 @@
   "view": {
     "x": 20,
     "y": 20,
-    "scale": 0.75
+    "scale": 0.9
   }
 }

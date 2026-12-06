@@ -1,1 +1,687 @@
-{"version":1,"positions":{"file:./run.ts":{"x":40,"y":280,"width":400,"height":40},"file:./parse.ts":{"x":640,"y":280,"width":400,"height":40},"file:./registry.ts":{"x":1240,"y":280,"width":400,"height":40},"file:./config.ts":{"x":40,"y":680,"width":400,"height":40},"file:./schedule.ts":{"x":640,"y":680,"width":400,"height":40},"file:./schedule":{"x":1240,"y":680,"width":400,"height":40},"file:./worker.ts":{"x":40,"y":1080,"width":400,"height":40},"file:./source.ts":{"x":640,"y":1080,"width":400,"height":40},"file:./registry":{"x":1240,"y":1080,"width":400,"height":40},"file:./launcher.c":{"x":40,"y":1480,"width":400,"height":40},"file:./bootstrap.cjs":{"x":640,"y":1480,"width":400,"height":40},"file:./native_host.ts":{"x":1240,"y":1480,"width":400,"height":40},"file:./electron.ts":{"x":40,"y":1880,"width":400,"height":40}},"routes":{},"decorations":[{"id":"cli-title","kind":"text","x":40,"y":0,"width":1640,"height":40,"text":"cli/ · command grammar and process orchestration","color":"primary","border":"none","background":"none","fill":false,"align":"nw","runs":[{"text":"cli/ · command grammar and process orchestration","bold":true}],"reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-overview","kind":"text","x":40,"y":60,"width":1640,"height":80,"text":"Owns command parsing, configuration, dependency planning, child processes and action dispatch.\nEvery visible file/folder below is an actual child of cli/. Folder notes explain the implementation inside it.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-flow","kind":"text","x":40,"y":160,"width":1640,"height":80,"text":"Execution: ../main.ts → run_cli → parse/config → process_graph → run_graph → launcher → worker → run_action\nBlue arrows show selected calls or supplied execution callbacks; text names the other dependencies.","color":"#21788c","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-about-run.ts","kind":"text","x":40,"y":340,"width":400,"height":280,"text":"Public entry: run_cli(args).\nresolve_invocation expands all.\nCoordinates config and scheduler.\nrun_action lazily loads ../action/*.\nhelp/version can finish in-process.\nnative-host bypasses scheduling.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-about-parse.ts","kind":"text","x":640,"y":340,"width":400,"height":280,"text":"parse_cli produces an Invocation.\nParses words, modifiers, operands,\noptions, overrides and forwarded args.\nUses registry.ts as its vocabulary.\nSyntax_Error exits with code 2.\nAll arguments parse before execution.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-about-registry.ts","kind":"text","x":1240,"y":340,"width":400,"height":280,"text":"Single command vocabulary.\nActions, modifier letters, operands,\ntask/service kinds, dependencies\nand declared secret environments.\nNode roles come from ../server/role.ts.\nFeeds parser, help and completion.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-about-config.ts","kind":"text","x":40,"y":740,"width":400,"height":280,"text":"load_cli_config finds public config\nand private environment files.\nApplies public overrides in memory.\nrefresh_private_config reloads secrets.\naction_environment scopes each child\nto the selected action declarations.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-about-schedule.ts","kind":"text","x":640,"y":740,"width":400,"height":280,"text":"process_graph creates the action DAG.\nSplits make + watch; orders operations\non selected local or remote nodes.\nrun_graph waits for task completion\nor service readiness; propagates\nfailure, cancellation and detach.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-about-schedule","kind":"text","x":1240,"y":740,"width":400,"height":280,"text":"process.ts supplies process_launcher.\nSpawns ../main.ts in worker mode.\nScopes env, prefixes stdout/stderr,\npasses requests over IPC and receives\nready URL / TLS fingerprint.\nOwns child-tree shutdown and logs.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-about-worker.ts","kind":"text","x":40,"y":1140,"width":400,"height":280,"text":"Child execution entry, selected by\nJAZU_PROCESS_WORKER in ../main.ts.\nReceives one IPC launch payload.\nCalls run.ts → run_action.\nReports service readiness or failure.\nSecrets arrive in env, not IPC data.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-about-source.ts","kind":"text","x":640,"y":1140,"width":400,"height":280,"text":"Detects a source checkout versus\nthe packaged executable.\nrequire_source protects test/build.\nversion_details prints version and\npackaged build/revision metadata.\nUsed by run.ts and source actions.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-about-registry","kind":"text","x":1240,"y":1140,"width":400,"height":280,"text":"completion.ts generates shell\ncompletion for bash, zsh and fish.\nConsumes registry command words.\nReached by run.ts through\nhelp completion <shell>.\nSeparate from command execution.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-about-launcher.c","kind":"text","x":40,"y":1540,"width":400,"height":280,"text":"Native executable launcher.\nLocates the bundled Electron runtime\nand the common source entry.\nEnters Electron Node mode before\nGUI initialization. Preserves CLI\narguments, console and exit status.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-about-bootstrap.cjs","kind":"text","x":640,"y":1540,"width":400,"height":280,"text":"Packaged Electron application entry.\nImports ../main.ts.\nGUI/browser process mode is then\nselected by that shared bootstrap.\nOn startup failure, prints the error\nand exits the Electron app.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-about-native_host.ts","kind":"text","x":1240,"y":1540,"width":400,"height":280,"text":"Browser extension native messaging.\nInstalls/builds extension support\nwhen required, then loads the shared\nnative host implementation.\nStdout is framed protocol only.\nNo action graph or prefixed logs.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-about-electron.ts","kind":"text","x":40,"y":1940,"width":400,"height":280,"text":"electron_command wraps graphical\nprocess launch commands.\nOn Linux, optionally uses xvfb-run\nwhen a virtual display is requested\nand no display is available.\nUsed by GUI and browser actions.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-edge-run.ts-parse.ts","kind":"elbow","x":440,"y":300,"width":200,"height":20,"text":"","color":"#21788c","border":"none","fill":false,"points":[{"x":0,"y":0},{"x":200,"y":0}],"start_style":"none","end_style":"arrow","reverse_x":false,"reverse_y":false},{"id":"cli-label-run.ts-parse.ts","kind":"text","x":460,"y":240,"width":160,"height":60,"text":"parse_cli","color":"#21788c","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-edge-parse.ts-registry.ts","kind":"elbow","x":1040,"y":300,"width":200,"height":20,"text":"","color":"#21788c","border":"none","fill":false,"points":[{"x":0,"y":0},{"x":200,"y":0}],"start_style":"none","end_style":"arrow","reverse_x":false,"reverse_y":false},{"id":"cli-label-parse.ts-registry.ts","kind":"text","x":1060,"y":240,"width":160,"height":60,"text":"vocabulary","color":"#21788c","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-edge-schedule.ts-schedule","kind":"elbow","x":1040,"y":700,"width":200,"height":20,"text":"","color":"#21788c","border":"none","fill":false,"points":[{"x":0,"y":0},{"x":200,"y":0}],"start_style":"none","end_style":"arrow","reverse_x":false,"reverse_y":false},{"id":"cli-label-schedule.ts-schedule","kind":"text","x":1060,"y":640,"width":160,"height":60,"text":"launch callback","color":"#21788c","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"},{"id":"cli-boundaries","kind":"text","x":40,"y":2260,"width":1640,"height":180,"text":"Connections outside this folder: run.ts dispatches ../action/, ../step/watch.ts, and ../server/main.ts for node listener.\nThe launcher re-enters ../main.ts; worker.ts calls back into run.ts. This is a process boundary, not recursive scheduling.\nThe scheduler uses registry dependencies among requested actions; it does not blindly execute every registered action.","color":"primary","border":"none","background":"none","fill":false,"align":"nw","reverse_x":false,"reverse_y":false,"start_style":"none","end_style":"arrow"}],"view":{"x":89.79235481788623,"y":-265.39272531314793,"scale":0.6140480648084864}}
+{
+  "version": 1,
+  "positions": {
+    "file:./run.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./parse.ts": {
+      "x": 480,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./registry.ts": {
+      "x": 920,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./config.ts": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./schedule.ts": {
+      "x": 480,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./schedule": {
+      "x": 920,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./source.ts": {
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./registry": {
+      "x": 480,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./worker.ts": {
+      "x": 920,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./launcher.c": {
+      "x": 40,
+      "y": 760,
+      "width": 240,
+      "height": 40
+    },
+    "file:./bootstrap.cjs": {
+      "x": 360,
+      "y": 760,
+      "width": 240,
+      "height": 40
+    },
+    "file:./electron.ts": {
+      "x": 680,
+      "y": 760,
+      "width": 240,
+      "height": 40
+    },
+    "file:./native_host.ts": {
+      "x": 1000,
+      "y": 760,
+      "width": 240,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "cli-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "cli/ · from command line to running action",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "cli/ · from command line to running action",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "cli-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "Parse → configure → plan → launch worker → dispatch. Arrows show selected calls and process handoffs.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-panel-grammar",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "cli-section-grammar",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 280,
+      "height": 40,
+      "text": "01  Command entry",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  Command entry",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "cli-about-run.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 80,
+      "text": "run_cli runs the command.\nrun_action dispatches work.\nHelp/native-host bypass DAG.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-about-parse.ts",
+      "kind": "text",
+      "x": 480,
+      "y": 200,
+      "width": 320,
+      "height": 80,
+      "text": "Arguments → Invocation.\nValidates words and options,\noperands and tool arguments.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-about-registry.ts",
+      "kind": "text",
+      "x": 920,
+      "y": 200,
+      "width": 320,
+      "height": 80,
+      "text": "Command words and modifiers.\nTask/service dependencies;\nallowed action environments.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-edge-run.ts-parse.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "cli-label-run.ts-parse.ts",
+      "kind": "text",
+      "x": 360,
+      "y": 120,
+      "width": 120,
+      "height": 40,
+      "text": "parse",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-edge-parse.ts-registry.ts",
+      "kind": "elbow",
+      "x": 800,
+      "y": 160,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "cli-label-parse.ts-registry.ts",
+      "kind": "text",
+      "x": 800,
+      "y": 120,
+      "width": 120,
+      "height": 40,
+      "text": "lookup",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-panel-schedule",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "cli-section-schedule",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 280,
+      "height": 40,
+      "text": "02  Plan and launch",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "02  Plan and launch",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "cli-about-config.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 80,
+      "text": "Loads config and private env.\nIn-memory public overrides;\nscoped child environments.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-about-schedule.ts",
+      "kind": "text",
+      "x": 480,
+      "y": 400,
+      "width": 320,
+      "height": 80,
+      "text": "process_graph builds a DAG.\nrun_graph waits: done/ready.\nFailure, cancel and detach.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-about-schedule",
+      "kind": "text",
+      "x": 920,
+      "y": 400,
+      "width": 320,
+      "height": 80,
+      "text": "process.ts: child launcher.\nSpawns ../main.ts workers.\nIPC, logs, tree shutdown.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-edge-schedule.ts-schedule",
+      "kind": "elbow",
+      "x": 800,
+      "y": 360,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "cli-label-schedule.ts-schedule",
+      "kind": "text",
+      "x": 800,
+      "y": 320,
+      "width": 120,
+      "height": 40,
+      "text": "launch",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-edge-run-config",
+      "kind": "elbow",
+      "x": 0,
+      "y": 160,
+      "width": 40,
+      "height": 220,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 40,
+          "y": 20
+        },
+        {
+          "x": 20,
+          "y": 20
+        },
+        {
+          "x": 20,
+          "y": 220
+        },
+        {
+          "x": 40,
+          "y": 220
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "cli-panel-execution",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 520,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "cli-section-execution",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 280,
+      "height": 40,
+      "text": "03  Execute and support",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "03  Execute and support",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "cli-about-source.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 320,
+      "height": 80,
+      "text": "Source/package detection.\nGuards test/build commands.\nVersion and build metadata.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-about-registry",
+      "kind": "text",
+      "x": 480,
+      "y": 600,
+      "width": 320,
+      "height": 80,
+      "text": "completion.ts generates\nbash, zsh, fish completion\nusing registry.ts commands.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-about-worker.ts",
+      "kind": "text",
+      "x": 920,
+      "y": 600,
+      "width": 320,
+      "height": 80,
+      "text": "Receives one request by IPC.\nCalls run.ts → run_action.\nReports readiness and exit.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-edge-worker-spawn",
+      "kind": "elbow",
+      "x": 1240,
+      "y": 360,
+      "width": 40,
+      "height": 220,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 20,
+          "y": 20
+        },
+        {
+          "x": 20,
+          "y": 220
+        },
+        {
+          "x": 0,
+          "y": 220
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "cli-worker-handoff",
+      "kind": "text",
+      "x": 920,
+      "y": 680,
+      "width": 320,
+      "height": 40,
+      "text": "worker → run_action → ../action/",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-panel-adapters",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 720,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "cli-section-adapters",
+      "kind": "text",
+      "x": 40,
+      "y": 720,
+      "width": 280,
+      "height": 40,
+      "text": "04  Startup and adapters",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "04  Startup and adapters",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "cli-about-launcher.c",
+      "kind": "text",
+      "x": 40,
+      "y": 800,
+      "width": 240,
+      "height": 80,
+      "text": "Native CLI launcher.\nElectron Node mode →\n../main.ts.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-about-bootstrap.cjs",
+      "kind": "text",
+      "x": 360,
+      "y": 800,
+      "width": 240,
+      "height": 80,
+      "text": "Packaged Electron entry.\nImports ../main.ts for\nGUI/browser modes.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-about-electron.ts",
+      "kind": "text",
+      "x": 680,
+      "y": 800,
+      "width": 240,
+      "height": 80,
+      "text": "Graphical launcher.\nOptional Linux xvfb-run.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-about-native_host.ts",
+      "kind": "text",
+      "x": 1000,
+      "y": 800,
+      "width": 240,
+      "height": 80,
+      "text": "Extension messaging.\nFramed stdout; bypasses\nscheduler.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-legend",
+      "kind": "text",
+      "x": 40,
+      "y": 960,
+      "width": 1200,
+      "height": 80,
+      "text": "IPC boundary: launcher → ../main.ts → worker.ts; worker calls run_action without scheduling another graph.\nrun.ts also selects ../step/watch.ts and ../server/main.ts (node listener). Config is supplied to the launcher.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "cli-edge-run-plan",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 120,
+      "height": 240,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 40,
+          "y": 20
+        },
+        {
+          "x": 40,
+          "y": 220
+        },
+        {
+          "x": 120,
+          "y": 220
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "cli-plan-label",
+      "kind": "text",
+      "x": 360,
+      "y": 280,
+      "width": 120,
+      "height": 40,
+      "text": "plan",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.9
+  }
+}
