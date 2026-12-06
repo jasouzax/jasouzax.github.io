@@ -104,6 +104,28 @@ For converters, `options` is a JSON array of fields with `key`, `label`, `value`
 
 Route search prefers direct edges, then the shortest chain, and terminates cycles. Existing built-in edges take precedence on ties; custom ties follow XML order. Plugin-level MIME/path/mode triggers match the original source window. Converted bytes follow unsaved source edits, reject stale or aborted results, and retain the existing split mirror/compare behavior. Merely listing formats does not execute converter-only scripts: generated export metadata keeps them lazy, and the selected route verifies each script before execution. Invalid declarations fail content compilation; failures during conversion leave the source intact.
 
+### Projected comparisons
+
+A comparison case can export `async compare(context)` instead of `render`. Its `mime` and `child_mime` describe formats the comparator consumes. If the original pair does not fit, the runtime searches registered conversion routes for both resources, choosing the fewest total conversion steps and preserving case order on ties. URL, file and mode rules still apply. Existing render-only comparison cases retain their direct matching behavior.
+
+```xml
+<plugin id="plain_compare" version="1" flow="compare">
+    <case file mime="text/plain" child_file child_view child_mime="text/plain" script="plain_compare.js"/>
+</plugin>
+```
+
+```js
+export async function compare({ left, right, signal }) {
+    const values = await Promise.all([left.text(), right.text()])
+    signal.throwIfAborted()
+    const output = document.createElement("pre")
+    output.textContent = values.join("\n---\n")
+    return output
+}
+```
+
+The context also includes `left_mime`, `right_mime` and the usual plugin context. Return an `HTMLElement`; projections are temporary Blobs and never replace the source files. Changes to either unsaved draft restart the comparison. Each run receives its own cancellation signal, and late results cannot replace newer output. Use that signal to release subscriptions or other resources created by the comparator. Mirrors continue sharing the original document through the existing ordinary viewers, with independent view/edit state.
+
 ## Related
 
 [Contract and status](../feat/plugins.md) · [desk](desk.md) · [WASM toolchain](../src/desk.md)

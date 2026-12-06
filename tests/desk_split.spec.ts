@@ -1,9 +1,44 @@
 import { test, expect, type Locator } from "./desk_fixture.ts"
 import { readFile } from "node:fs/promises"
+import { createHash } from "node:crypto"
 
 async function upload(window: Locator, name: string, value: string, mimeType = "text/plain") {
     await window.locator('input[type="file"]').setInputFiles({ name, mimeType, buffer: Buffer.from(value) })
 }
+
+test("declared comparisons project both formats, keep drafts independent and discard stale results", async ({ page }) => {
+    const sources = [
+        "export async function convert({file,to}){const value=JSON.parse(await file.text());return new Blob([Array.isArray(value)?value[0].message:value.message],{type:to})}",
+        "export async function compare({left,right}){const a=await left.text(),b=await right.text();if(a==='slow')await new Promise(resolve=>setTimeout(resolve,250));const node=document.createElement('pre');node.textContent=a+' | '+b;return node}",
+    ]
+    const asset = (source: string) => { const digest = createHash("sha256").update(source).digest("hex"); return { script: `/assets/plugins/${digest}.js`, script_sha256: digest } }
+    const codec = { id: "comparison-codec", version: "1", from: "application/json", to: "text/plain", ...asset(sources[0]), script_exports: ["convert"] }
+    const comparator = { id: "projected-comparison", version: "1", flow: "compare", cases: [{ file: "true", mime: "text/plain", child_file: "true", child_view: "true", child_mime: "text/plain", ...asset(sources[1]), script_exports: ["compare"] }] }
+    await page.route(`**${codec.script}`, route => route.fulfill({ contentType: "text/javascript", body: sources[0] }))
+    await page.route(`**${comparator.cases[0].script}`, route => route.fulfill({ contentType: "text/javascript", body: sources[1] }))
+    await page.route("**/assets/plugins.json", async route => { const response = await route.fetch(); return route.fulfill({ json: [codec, comparator, ...await response.json()] }) })
+    await page.goto("/desk")
+    const parent = page.locator(".desk_wbox").first()
+    await upload(parent, "source.json", '{"message":"old"}', "application/json")
+    await expect(parent.locator(".desk_wbox_body_text_input")).toHaveValue('{"message":"old"}')
+    await parent.locator(".desk_wbox_head_split").click()
+    const child = page.locator(".desk_wbox").nth(1)
+    await upload(child, "other.csv", "message\nother\n", "text/csv")
+    await child.locator('[data-mode="view"]').click()
+    const comparison = child.locator('.desk_comparison[data-comparison="ready"]')
+    await expect(comparison.locator("pre")).toHaveText("old | other")
+    await parent.locator(".desk_wbox_body_text_input").fill('{"message":"slow"}')
+    await parent.locator(".desk_wbox_body_text_input").fill('{"message":"new"}')
+    await expect(comparison.locator("pre")).toHaveText("new | other")
+    await page.waitForTimeout(350)
+    await expect(comparison.locator("pre")).toHaveText("new | other")
+    await child.locator('[data-mode="edit"]').click()
+    await expect(child.locator(".desk_wbox_body_text_input")).toHaveValue("message\nother\n")
+    await child.locator(".desk_wbox_body_text_input").fill("message\nupdated\n")
+    await expect(parent.locator(".desk_wbox_body_text_input")).toHaveValue('{"message":"new"}')
+    await child.locator('[data-mode="view"]').click()
+    await expect(comparison.locator("pre")).toHaveText("new | updated")
+})
 
 test("empty split, shared editors, isolated scrolling and live sandboxed HTML preview", async ({ page }) => {
     await page.goto("/desk")
