@@ -16,7 +16,7 @@ import type { desk_window } from "../index.ts"
 import { state, text } from "../index.ts"
 import { load_file, open_source, uri_handlers } from "../window/index.ts"
 import { fetch_public_status } from "./link.ts"
-import { init_site_sources } from "./site.ts"
+import { init_site_sources } from "../window/autosite.ts"
 import { mode_of, snapshot_text, type Server_Mode } from "./text.ts"
 export { mode_of, snapshot_text, type Server_Mode }
 import type { Public_Status } from "../../shared/protocol/wire.ts"

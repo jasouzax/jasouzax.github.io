@@ -32,7 +32,7 @@ import { html_body, image_pdf_body } from "./preview.ts"
 import { no_picks } from "../plugin/rules.ts"
 import { message_body } from "./messages.ts"
 import { auto_script_body } from "./autojs.ts"
-import { auto_site_body } from "../server/site.ts"
+import { auto_site_body } from "./autosite.ts"
 import { bind_window_controls, dispose_window_controls } from "../action/controls.ts"
 import { register_map_resources } from "../menu/map.ts"
 
