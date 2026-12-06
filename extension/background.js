@@ -46,7 +46,7 @@ function attach_host(key, state) {
     })
     host.onDisconnect.addListener(() => {
         if (state.host !== host) return
-        state.host = null; clearTimeout(state.timer); hosts.delete(key)
+        state.host = null; state.sessions.clear(); clearTimeout(state.timer); hosts.delete(key)
         send(state.page, { type: "host_error", message: chrome.runtime.lastError?.message ?? "the host exited" })
     })
 }

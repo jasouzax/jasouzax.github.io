@@ -78,8 +78,8 @@ function handle(message: Record<string, unknown>): void {
         case "host_error": return lose(new Error(String(message.message ?? text("host_missing"))))
         case "host_closed": return lose(new Error(text("host_missing")))
         case "output": return void sessions.get(id)?.output(sessions.get(id)!.decoder.decode(from_base64(String(message.data ?? "")), { stream: true }))
-        case "exit": { const session = sessions.get(id); sessions.delete(id); return session?.exit(Number(message.code ?? 0)) }
-        case "error": { const session = sessions.get(id); if (session) { sessions.delete(id); session.exit(1, String(message.message)) } }
+        case "exit": { retained.delete(id); const session = sessions.get(id); sessions.delete(id); return session?.exit(Number(message.code ?? 0)) }
+        case "error": { retained.delete(id); const session = sessions.get(id); if (session) { sessions.delete(id); session.exit(1, String(message.message)) } }
     }
 }
 
@@ -109,7 +109,7 @@ export function connect_host(): Promise<Host_Info> {
 
 export function probe_host(): void {
     if (document.querySelector(".desk[data-runtime]:not([data-fixed])")) void connect_host().then(info => {
-        const ids = (info.sessions ?? []).filter(id => !restored.has(id))
+        const ids = (info.sessions ?? []).filter(id => retained.has(id) && !restored.has(id))
         for (const id of ids) restored.add(id)
         if (ids.length) host_restore.sessions(ids)
     }).catch(() => {})
