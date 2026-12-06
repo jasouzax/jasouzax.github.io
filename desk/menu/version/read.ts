@@ -5,7 +5,7 @@ export async function repository_bytes(url: URL, signal: AbortSignal, limit: num
     const target = local ? new URL(`/api/_/repo${url.pathname}${url.search}`, location.origin) : url
     const response = await fetch(target, { credentials: local ? "same-origin" : "omit", cache: "no-store", signal })
     if (!response.ok) throw new Error(`Repository read: ${response.status}`)
-    if (Number(response.headers.get("content-length")) > limit) { void response.body?.cancel(); throw new Error("Repository response is too large") }
+    if (Number(response.headers.get("content-length")) > limit) { void response.body?.cancel().catch(() => {}); throw new Error("Repository response is too large") }
     if (!response.body) throw new Error("Repository response is empty")
     const reader = response.body.getReader(), chunks: Uint8Array[] = []
     let total = 0

@@ -146,4 +146,11 @@ test("Version browses a selected historical tree and opens pinned file bytes wit
     await expect(panel.locator('.version_entries')).toBeVisible()
     expect(calls.filter(call => ['tree', 'blob'].includes(call.operation)).every(call => call.ref === older && call.method === 'GET')).toBe(true)
     expect(calls.find(call => call.operation === 'blob')?.path).toBe('docs/old file.txt')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(options.getByRole('button', { name: 'Browse files at selected commit', exact: true })).toBeVisible()
+    expect(await options.evaluate(toolbar => [...toolbar.querySelectorAll('button:not([hidden]), select')].every(control => {
+        const bounds = control.getBoundingClientRect(), outer = toolbar.getBoundingClientRect()
+        return bounds.left >= outer.left - 1 && bounds.right <= outer.right + 1
+    }))).toBe(true)
+    await page.screenshot({ path: '.cache/version-history-390.png' })
 })
