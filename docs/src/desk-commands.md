@@ -107,7 +107,7 @@ python3 desk/program/common/build_extra.py
 # Or select packages:
 python3 desk/program/common/build_extra.py quickjs image_tools tools_catalog
 npm run pkgbuild
-npm run build
+npm run make
 ```
 
 The build script downloads pinned upstream archives, checks SHA-256 before

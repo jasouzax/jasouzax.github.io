@@ -3,7 +3,7 @@
 > Status checklist and technical contract. Overview of all features: [README.md](README.md). Developer entry: [../README.md](../README.md).
 
 - **Code:** `src/server/repo/index.ts`, `cloud/security/headers.ts`
-- **Related guides:** [docs/src/node.md](../src/node.md), [README → Server Use](../../README.md#server-use)
+- **Related guides:** [docs/arch/nodes.md](../arch/nodes.md), [README → Server Use](../../README.md#server-use)
 - **Component numbers** such as `1.4` are stable ids used across the docs (index in [README.md](README.md#component-number-index)).
 
 ## Status
@@ -18,7 +18,7 @@
 - [x] Project-independent branch pipelines for staging, one shared deployment checkout, separate sync/publication state and primary mirror protection (real Git/process and publication tests)
 - [x] Standalone staging Terraform automation for Pages/R2, DNS/domain, Worker routing and existing secret bindings (provider validation and mocked resource tests)
 - [x] XML-configured public Git provider reads with signed Pi Smart HTTP fallback, pinned discovery redirects and credential isolation (real Git clone/fetch regressions)
-- [ ] Provision and verify `staging.jasouza.com` after merging to master ([setup](../infra-staging.md))
+- [ ] Provision and verify `staging.jasouza.com` after merging to master ([setup](../arch/staging.md))
 - [x] Activate and verify XML project pipelines/repository sync on the production Pi after review and commit (2026-11-12, `8d39520`; 157 tests passed, upstream synchronized, Pages/R2 deployed; job `1794453724599_16490bb4`)
 - [x] HMAC origin verification, replay bounds and Access service-token forwarding (4.8)
 - [x] Explicitly allow-listed public Git refs/tree/blob/log read adapters

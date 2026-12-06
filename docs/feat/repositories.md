@@ -11,7 +11,7 @@ Each website Worker has its own `REPOSITORIES` KV namespace. Staging creates a s
 `cloud` synchronizes this data independently of whether infrastructure or Pages bytes changed. The standalone operator command selects its target explicitly:
 
 ```text
-node --import tsx src/tools/main.ts publish --skip_build --repositories_worker jazu_staging_router --pages_project jazu-staging --assets_bucket jazu-staging-assets --branch staging
+node --import tsx src/main.ts cloud publish --skip_build --repositories_worker jazu_staging_router --pages_project jazu-staging --assets_bucket jazu-staging-assets --branch staging
 ```
 
 Without `--repositories_worker`, standalone `publish` retains its Pages/R2-only behavior. Both authored deployment pipelines select their matching Worker. Deploy that Worker's namespace/binding before the first catalog publication.

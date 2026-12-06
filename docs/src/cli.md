@@ -6,19 +6,19 @@ Word form takes one action and its sub-words: `jazu make watch`, `jazu test engi
 
 Flag form composes actions: `jazu -mw -s :8080 -c -nra -g`, or `jazu --make-watch --serve :8080 --cloud --node-repo --node-api --gui`. Short and long flags can mix. A cluster contains one action letter followed by its own modifier letters; `-cp` is cloud plan, while `-p` is the global plan option. Consecutive serve options and node-role flags combine. New/go/disable/update node operations retain their order.
 
-Operands follow a flag after a space or `=`. Value-taking serve modifiers accept paths or onion addresses, as in `--serve-cert=certificate.pem --serve-key key.pem`. A word cannot introduce a second action in flag form. `gui`/`-g`/`--gui` transfers the remaining arguments to Electron; a bare `--` also ends JAZU arguments. Invalid syntax is rejected with exit code 2 before any action runs, with a suggestion for unexpected flags or words.
+Operands follow a flag after a space or `=`. Value-taking serve modifiers accept paths or onion addresses, as in `--serve-cert=certificate.pem --serve-key key.pem`. A word cannot introduce a second action in flag form. `gui`/`-g`/`--gui` transfers the remaining arguments to Electron; a bare `--` passes the remaining arguments to the selected action (or Electron for `gui`). Invalid syntax is rejected with exit code 2 before any action runs, with a suggestion for unexpected flags or words.
 
 Global options are `--plan`/`-p`, `--config`/`-fc`, `--env`/`-fe`, `--cli`, `--detach` and `--yes`. `--config.serve.port=9000` overrides a public setting; uppercase options override environment values for one invocation. Plans omit environment values and SSH operands. Legacy ranges, `test:content` and `deploy` are rejected. `build` means the native executable build; website generation is `make`.
 
-Repository-only operators use `node src/tools/main.ts COMMAND`, including publish, pack, icon authoring and server diagnostics. Generate shell completion with `node src/tools/main.ts completion bash` (also zsh or fish).
+Operator utilities share the same entry: `build pack`, `build icons list|add`, `build clean`, `cloud publish`, `node admin` and `node custom`. Generate shell completion with `node src/main.ts help completion bash` (also zsh or fish).
 
-`src/cli/parse.ts` produces an invocation without side effects. `src/cli/run.ts` dispatches actions through lazy imports. `src/tools/main.ts` keeps repository operator tools outside the public action vocabulary. Tests in `tests/src/cli/` cover normalization, validation, suggestions, completion and real bootstrap execution from an empty working directory.
+`src/cli/parse.ts` produces an invocation without side effects. `src/cli/run.ts` dispatches actions through lazy imports. `src/action/operator.ts` supports internal process execution and argument handling for action-specific operator helpers. Tests in `tests/src/cli/` cover normalization, validation, suggestions, completion and real bootstrap execution from an empty working directory.
 
 Configuration discovery is independent per file: an explicit `-fc`/`--config` or `-fe`/`--env` file wins, then the working directory, then `~/.config/jazu`. Selecting a file does not relocate authored content. Dotted public overrides are parsed as JSON values when possible and otherwise remain strings; neither public nor private override values are written back. Help/version do not require site files. GUI-only runs do not read private files.
 
 Public settings pass through `shared/config.ts` and `shared/config/validate.ts` before defaults are merged. Declared fields require their JSON types; malformed sections, unknown fields inside known sections, invalid enum values and duplicate theme names produce errors. Authored top-level extension data is preserved. Missing UI keys across configured languages produce a warning naming the language and key, and receive visible `[missing:language:key]` placeholders in memory. They do not prevent node startup or website generation, overwrite existing translations, or rewrite the config file. A key absent from every configured dictionary cannot be discovered by this comparison. Invalid dictionary types and an undeclared default language still produce errors. Native desktop labels use the `native_` keys, including named placeholders such as `{seconds}`, `{percent}` and `{name}`. Defaults are copied for each resolved site so changing one site's languages, icons or SEO does not change another site's settings.
 
-`src/cli/config.ts` filters each action’s environment using its registry declarations, with override values taking precedence over shell values, then file values. System process variables are preserved; unrelated provider/SSH credentials and inherited `NODE_OPTIONS` are excluded. Engine builds receive only the public config file and public override map. Repository-tool argument parsing lives in `src/tools/args.ts`.
+`src/cli/config.ts` filters each action’s environment using its registry declarations, with override values taking precedence over shell values, then file values. System process variables are preserved; unrelated provider/SSH credentials and inherited `NODE_OPTIONS` are excluded. Engine builds receive only the public config file and public override map. Repository-tool argument parsing lives in `src/action/operator/args.ts`.
 
 `src/cli/schedule.ts` expands requests into an explicit process graph. `make watch` has a build task and a watch service; only supplied dependencies create edges. Tasks unlock dependents on completion, services on IPC readiness. Node changes retain per-node order and different nodes can start concurrently. Plans show this graph without starting processes or exposing private operands.
 
@@ -74,6 +74,39 @@ The native launcher is `src/cli/launcher.c`. It locates the adjacent Electron ru
 
 Native acceptance is `JAZU_NATIVE_APP=/absolute/build/jazu node --import tsx --test tests/src/action/build/smoke.ts` (set the variable using your shell). It checks empty-directory CLI startup, syntax exit codes, Make without a site checkout and the packaged Electron bootstrap. A source dependency install and a C toolchain are development prerequisites; Tor is supplied separately by the operating system.
 
-`build container` gives Docker an allowlisted source context, including dependency locks and a public cloud revision, then builds `jazu` for Linux. The final image starts the compiled launcher in `/site`, with system Tor and Terraform available; authored content/config/secrets are supplied through the working-directory mount. Publishing and layer tools live in `src/tools/container/`, and the primary public image hostname is `repo.jasouza.com`. Run `tests/src/action/build/container.smoke.ts` on a Docker host after building the image. The configured ARM64 server is reachable but has insufficient free Docker storage for this acceptance build.
+`build container` gives Docker an allowlisted source context, including dependency locks and a public cloud revision, then builds `jazu` for Linux. The final image starts the compiled launcher in `/site`, with system Tor and Terraform available; authored content/config/secrets are supplied through the working-directory mount. Publishing and layer tools live in `src/action/operator/container/`, and the primary public image hostname is `repo.jasouza.com`. Run `tests/src/action/build/container.smoke.ts` on a Docker host after building the image. The configured ARM64 server is reachable but has insufficient free Docker storage for this acceptance build.
 
 Terraform runs in the site’s `.cache/cloud/source/`, copied from installed public schema and migrations, so the installed application can remain read-only. A code manifest removes obsolete copied schema while retaining Terraform state. D1 migrations invoke the current Node-capable executable directly as the provisioner interpreter, without a shell. Remote Terraform state remains unfinished.
+
+## Developer and operator commands
+
+`test` and `build` reject packaged applications even inside a source checkout. Every npm shortcut calls `src/main.ts`. `npm run make` generates the site; `npm run build` packages the executable; `npm run extension` builds the extension. Version output identifies source runs or includes package build metadata. Help uses box drawing and terminal color; redirected output and `NO_COLOR` omit escape codes.
+
+| Command | Purpose |
+|---|---|
+| `test` | Types, unit tests, content validation and component audit |
+| `test unit -- FILES` | Selected unit tests (omit `-- FILES` for the full unit suite) |
+| `test ts`, `test engine`, `test content`, `test icon`, `test components` | Focused checks |
+| `test check --strict --report motion` | Content validation, optionally strict or with tier/motion reports |
+| `test artifacts` | Read-only WASM/program artifact check; fails on missing files, does not compile |
+| `test executable` / `-tx` | GUI, browser and native-host smoke tests |
+| `test browser desk -- --headed` | A named Playwright config with runner arguments |
+| `test compare ORIGINAL GENERATED [THEME]`, `test graph`, `test terraform` | CSS comparison, dependency graph, Terraform validation |
+| `build executable` / `-bx` (also bare `build`) | Package the native application |
+| `build gui` | Compile preloads and native-host helpers using `src/gui/build.ts` |
+| `build extension` / `-be`, `build container` / `-bc` | Extension or Docker image |
+| `build pack [OUTPUT.zip]` / `-bp`, `build clean` | Shareable source archive or output cleanup |
+| `build toolbar` | Reproduce the pinned XP toolbar assets (Python + Pillow) |
+| `build icons list`, `build icons add NAME [HEX]` | Icon registration |
+| `build artifacts restore|pack` | Restore/create the pinned program archive |
+| `build extinstall -- --origin URL`, `build extremove` | Install/remove the native messaging host |
+| `build layers SOURCE DEST`, `build registry STORAGE [BUCKET]`, `build release [TAG]` | Container release helpers |
+| `cloud keys`, `cloud staging`, `cloud registry`, `cloud format` | Push keys and infrastructure setup |
+| `cloud dev`, `cloud database`, `cloud publish`, `cloud pipeline` | Local emulator, migrations, publication, CI dispatch |
+| `node admin init|repo|user|run|status|sync` | Node repository administration |
+| `node custom deploy|rollback|stop|status|token` | Custom API administration |
+| `node listener -- --config server.json --port 8788` | Signed Git/API/pipeline listener |
+
+Tool-specific options follow `--`; action flags remain validated. `--root` selects a working directory. `src/step/watch.ts` implements incremental build watching; `src/step/report.ts` writes validation reports. These steps are internal, documented in [Action steps](step.md). Cloud and node operations retain their credential scoping.
+
+Single-action output is unprefixed so JSON can be piped to other programs. Composed actions keep process labels. The scheduler preserves a failing action's exit status, including the listener's supervisor restart code 75. The full test action runs the WASM worker suite in a separate process after the other unit tests.

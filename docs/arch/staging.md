@@ -1,6 +1,6 @@
 # Staging on home
 
-Jazu uses separate node installations on the Pi. Production is the `master` script checkout at `/home/jason/jazu-master`, supervised by `jazu-node.service`. Staging's host checkout at `/home/jason/jazu-staging` builds the `jazu-node-staging` Docker container. Its runtime checkout, pipeline, browser profile and state are in Docker named volumes. See [managed node updates](src/action/node.md) for installation, isolation and rollback details.
+Jazu uses separate node installations on the Pi. Production is the `master` script checkout at `/home/jason/jazu-master`, supervised by `jazu-node.service`. Staging's host checkout at `/home/jason/jazu-staging` builds the `jazu-node-staging` Docker container. Its runtime checkout, pipeline, browser profile and state are in Docker named volumes. See [managed node updates](../src/action/node.md) for installation, isolation and rollback details.
 
 | Environment | Website | Node tunnel origin | Pi listener |
 |---|---|---|---|
@@ -37,7 +37,7 @@ Unique data from retired browser containers is retained under `/home/jason/.loca
 
 ## Website publication
 
-Node updates rebuild local output. To release both public sites separately, use the [production and staging publication commands](update-live.md#publish-the-public-websites); production remains on the owner-managed `master` branch. Verify the Pages deployment commit and compare the public HTML/assets with the built output.
+Node updates rebuild local output. To release both public sites separately, use the [production and staging publication commands](updates.md#publish-the-public-websites); production remains on the owner-managed `master` branch. Verify the Pages deployment commit and compare the public HTML/assets with the built output.
 
 ## Staging cloud infrastructure
 
@@ -50,7 +50,7 @@ npm run tf:staging -- plan
 npm run tf:staging -- apply
 ```
 
-Preserve/import existing resources before applying. Do not initialize a second independent state for resources already owned elsewhere. The state contains secrets and must remain private. `TF_VAR_*` inputs take precedence over the existing environment aliases; see [the infrastructure root guide](../cloud/infra/staging/README.md) for bindings, imports and migrations.
+Preserve/import existing resources before applying. Do not initialize a second independent state for resources already owned elsewhere. The state contains secrets and must remain private. `TF_VAR_*` inputs take precedence over the existing environment aliases; see [the infrastructure root guide](../../cloud/infra/staging/README.md) for bindings, imports and migrations.
 
 Worker infrastructure updates are separate from static Pages/R2 publishing. A node update does not apply Terraform or database migrations. Existing deployments must preserve Durable Objects, D1 data, signing keys and secret bindings when adjusting the node origin.
 

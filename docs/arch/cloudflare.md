@@ -1,6 +1,6 @@
 # Infrastructure
 
-Everything outside the TypeScript source that provisions or emulates the cloud. Operational *steps* are in the root [README](../README.md) (Local Use, Host Use, Server Use); this page explains what exists. Code that runs on the nodes: [src/node.md](src/node.md). Status: [feat/cloud.md](feat/cloud.md).
+Everything outside the TypeScript source that provisions or emulates the cloud. Operational *steps* are in the root [README](../../README.md) (Local Use, Host Use, Server Use); this page explains what exists. Code that runs on the nodes: [Nodes](nodes.md). Status: [feat/cloud.md](../feat/cloud.md).
 
 ## Architecture
 
@@ -9,15 +9,15 @@ visitor ──► Cloudflare ──► Worker (router)  ──► Pages         
                            │   │    │
                            │   │    └──► R2 (ASSETS)              large media, WASM (range requests)
                            │   └──► KV (REGISTRY)                 host:<name>-demo / -work → external HTTPS origin
-                           │        D1 (DB)                       client schema (APIs not enabled yet)
-                           └──► Tunnel + Access (service token) ─► personal node (127.0.0.1:8788, signed Git reads)
+                           │        D1 (DB)                       authentication and encrypted messaging
+                           └──► Tunnel + Access (service token) ─► personal node (127.0.0.1:8788, signed Git, API and pipeline access)
 ```
 
 The public site is static and keeps working if the personal node is offline.
 
 ## Terraform (`cloud/infra/`)
 
-Staging is a separate Terraform root at [`cloud/infra/staging`](../cloud/infra/staging/README.md), with its own state and Cloudflare provider lock. `npm run tf:staging -- plan` / `apply` bundle its Worker and automate Pages, R2, Worker secrets, Pages domain association, DNS and routing without loading production state. See [post-merge setup](infra-staging.md). The production root described below retains its existing ownership and import requirements.
+Staging is a separate Terraform root at [`cloud/infra/staging`](../../cloud/infra/staging/README.md), with its own state and Cloudflare provider lock. `npm run tf:staging -- plan` / `apply` bundle its Worker and automate Pages, R2, Worker secrets, Pages domain association, DNS and routing without loading production state. See [post-merge setup](staging.md). The production root described below retains its existing ownership and import requirements.
 
 | Resource | Purpose |
 |---|---|

@@ -9,8 +9,8 @@ The technical documentation of JAZU. If you only want to run or deploy it, start
 | You are… | Read | Covers |
 |---|---|---|
 | **Content developer** (edit `content/`: pages, projects, blogs, themes, plugins, print) | [content/README.md](content/README.md) → per-tag rules: [page](content/page.md), [hero](content/hero.md), [expertise](content/expertise.md), [desk](content/desk.md), [project](content/project.md), [event](content/event.md), [blog](content/blog.md), [theme](content/theme.md), [plugin](content/plugin.md), [print](content/print.md) | What every tag/attribute means and what the validator enforces |
-| **Site developer** (edit `src/`) | [src/README.md](src/README.md) → [engine](src/engine.md), [web](src/web.md) (TSX static generation), [client](src/client.md), [desk](src/desk.md), [node](src/node.md) (Cloudflare Worker, personal server), [helper](src/helper.md) (fonts etc.), [tests](src/tests.md) | How the code works, how to extend it |
-| **Operator** (infrastructure) | [infra.md](infra.md) and the root README | Terraform, Cloudflare resources, secrets |
+| **Site developer** (edit `src/`) | [src/README.md](src/README.md) → [engine](src/engine.md), [web](src/web.md) (TSX static generation), [client](src/client.md), [desk](src/desk.md), [node](arch/nodes.md) (Cloudflare Worker, personal server), [helper](src/helper.md) (fonts etc.), [tests](src/tests.md) | How the code works, how to extend it |
+| **Operator** (infrastructure) | [infra.md](arch/cloudflare.md) and the root README | Terraform, Cloudflare resources, secrets |
 | **Anyone picking the next task** | [feat/README.md](feat/README.md) | Every feature as a checklist: done / ongoing / todo |
 | **AI agents** | [../CLAUDE.md](../CLAUDE.md) first | Codebase map, conventions, pitfalls |
 
@@ -30,7 +30,7 @@ These are the features being worked on **right now**. Click one for its status l
 
 - Work on a feature branch (the migration was done on `migration/gen-11-to-gen12`); the owner reviews and merges to master manually. No deployment is part of feature work.
 - At each successful state: tick the checkboxes in the feature page **and** its mirror in [feat/README.md](feat/README.md), and commit with [Conventional Commits](https://www.conventionalcommits.org/) (`refactor(content): migrate object roots`).
-- Before committing changes that affect generation, run: `npm run types`, `npm test`, `npm run check`, `npm run build`.
+- Before committing changes that affect generation, run: `npm run types`, `npm test`, `npm run check`, `npm run make`.
 - Warnings are actionable content findings; do not suppress them to look finished.
 - Keep documentation next to the change: attribute added → `docs/content/{tag}.md`; feature finished → tick it; new module → `docs/src/*`.
 
@@ -54,7 +54,7 @@ These are public-content or operator inputs, not implemented product features. S
 | `content/media/` | Local-only inherited media archive, ignored by Git and excluded by `config.json.pack.exclude`; website artwork paths are declared in `config.json.resources` | Restore the archive on new machines/CI, or replace references with owner-managed assets |
 | `/media/hypro_editor.png` | Referenced by the Hypro slides, missing from the supplied archive | Add the image or replace/remove the reference in both languages |
 | `<print>` roots in portfolio XML | Existing résumé/rirekisho layouts and styles; missing personal fields stay blank | Add only personal fields intentionally published as landing hero `<item print="…" text="…">` values |
-| `content/privacy*.md` | Inherited privacy wording | Update to match the enabled deployment, storage, sign-in and retention behaviour |
+| `content/privacy.xml` | Inherited privacy wording | Update to match the enabled deployment, storage, sign-in and retention behaviour |
 | SEO `info` descriptions in page/object XML | 37 inherited length warnings | Shorten long descriptions or write fuller short ones; review Japanese copy separately |
 | `content/work.xml` | Static workspace shell with API placeholders | Keep client data out of XML; complete the authenticated backend tasks before use with clients |
 | `config.json.servers` | Node `home` with repo, pipeline, api and browser roles | Tunnel/Access hostname derives from the id as `home-server.jasouza.com` |
@@ -100,3 +100,5 @@ These figures were recorded by the previous author and **were not re-run** when 
 - The desktop (`xinit` kiosk) device shell is implemented and tested against a simulated browser, but not yet verified in a real Chromium session: [feat/desk_env.md](feat/desk_env.md).
 
 Full list: [feat/README.md](feat/README.md).
+
+Deployment topology, local hosting, nodes, containers and desktop architecture: [docs/arch](arch/README.md).

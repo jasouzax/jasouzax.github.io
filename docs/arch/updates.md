@@ -1,6 +1,6 @@
 # Application updates
 
-Production and staging have separate node installations. See [managed node updates](src/action/node.md) for public settings, first migration, rollback and isolation details.
+Production and staging have separate node installations. See [managed node updates](../src/action/node.md) for public settings, first migration, rollback and isolation details.
 
 From the codebase (or use the same arguments with the compiled `jazu`):
 
@@ -16,7 +16,7 @@ On this host, `node src/main.ts build` produces a native application. From an au
 
 Worker deployment is separate: `node src/main.ts cloud plan` / `cloud` for production, `npm run tf:staging -- plan` / `apply` for staging. Reconcile production's existing Terraform state with the new `.cache/cloud/source/cloud/infra` workspace before applying. Pages pipelines do not deploy Worker code or database migrations.
 
-The updater does not provision absent checkouts or install systemd units. `node new` and `node disable` remain incomplete. The old `ops/` selectors and source/image mutation scripts are retired. Do not use old `src/main.ts server ...` commands; operator queue/status commands use `node --env-file=PRIVATE_FILE src/tools/main.ts server ...`.
+The updater manages existing installations. Provision an absent installation with `node new`, and disable one with `node disable`. The old `ops/` selectors and source/image mutation scripts are retired. Operator queue/status commands use `node --env-file=PRIVATE_FILE src/main.ts node admin ...`.
 
 ## Publish the public websites
 
@@ -29,14 +29,14 @@ set -a
 . /home/jason/.config/jazu/production-cloud.env
 set +a
 node src/main.ts make --config .server/node-site.json
-node src/tools/main.ts publish --skip_build --branch master --commit "$(git rev-parse HEAD)" --pages_project jazu --assets_bucket jazu-assets --state_file .server/state/published.json
+node src/main.ts cloud publish --skip_build --branch master --commit "$(git rev-parse HEAD)" --pages_project jazu --assets_bucket jazu-assets --state_file .server/state/published.json
 ```
 
 Staging builds and publishes inside its container using its existing scoped credentials:
 
 ```sh
 docker exec --workdir /site/code jazu-node-staging node src/main.ts make --config /site/code/.server/node-site.json
-docker exec --workdir /site/code jazu-node-staging node src/tools/main.ts publish --skip_build --branch staging --commit "$(docker exec jazu-node-staging git -C /site/code rev-parse HEAD)" --pages_project jazu-staging --assets_bucket jazu-staging-assets --state_file /site/code/.server/published.json
+docker exec --workdir /site/code jazu-node-staging node src/main.ts cloud publish --skip_build --branch staging --commit "$(docker exec jazu-node-staging git -C /site/code rev-parse HEAD)" --pages_project jazu-staging --assets_bucket jazu-staging-assets --state_file /site/code/.server/published.json
 ```
 
 A successful publish prints `JAZU_PUBLISH` with `deployed: true`; unchanged output may be skipped. Pages publication includes large assets in the corresponding R2 bucket. It does not promote branches or deploy Workers/database migrations.

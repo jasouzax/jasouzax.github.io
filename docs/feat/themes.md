@@ -2,7 +2,7 @@
 
 > Status checklist and technical contract. Overview of all features: [README.md](README.md). Developer entry: [../README.md](../README.md).
 
-- **Code:** `content/theme/`, `engine/style/theme.ts`, `engine/style/layout.ts`, `engine/style/font/build.ts`, `src/font/`, `engine/style/skeleton.ts`, `desk/site/loading.ts`, `desk/site/theme_switch.ts`
+- **Code:** `content/themes/`, `engine/style/theme.ts`, `engine/style/layout.ts`, `engine/style/font/build.ts`, `src/font/`, `engine/style/skeleton.ts`, `desk/site/loading.ts`, `desk/site/theme_switch.ts`
 - **Related guides:** [docs/content/theme.md](../content/theme.md), [docs/src/helper.md](../src/helper.md)
 - **Component numbers** such as `1.4` are stable ids used across the docs (index in [README.md](README.md#component-number-index)).
 
@@ -25,7 +25,7 @@
 
 ## Contract
 
-Media preferences share `content/theme/preferences.scss`, included after each skin's rules. The overrides preserve text/focus colors when lowering decorative contrast, remove glass under reduced transparency, and use system colors/controls under forced colors. Decorative background images disappear in forced colors; Material glyph controls retain their icon font. Default and Memory background scripts stop continuous motion in forced colors as well as reduced motion. The inline loading skeleton has matching motion, transparency and forced-color fallbacks. Run `npx playwright test --config tests/preferences_browser.config.ts` after a build to check live changes for all three skins.
+Media preferences share `content/themes/init/preferences.scss`, included after each skin's rules. The overrides preserve text/focus colors when lowering decorative contrast, remove glass under reduced transparency, and use system colors/controls under forced colors. Decorative background images disappear in forced colors; Material glyph controls retain their icon font. Default and Memory background scripts stop continuous motion in forced colors as well as reduced motion. The inline loading skeleton has matching motion, transparency and forced-color fallbacks. Run `npx playwright test --config tests/preferences_browser.config.ts` after a build to check live changes for all three skins.
 
 *This is the target contract; a described capability is not a claim that it has shipped. The status list above is authoritative.*
 
