@@ -69,11 +69,15 @@ Rectangle, Text and Elbow tools arm on mouse, touch or keyboard activation and r
 
 Map verification includes TypeScript, a 375-page build, 14 geometry/document/placement checks and browser scenarios for file/icon navigation, stable diagonal placement, persistent drawing tools, edge/corner rectangle resizing, theme-aware text, half-grid elbow editing and endpoint styles, independent nested folder pans, storage permissions and read-only maps.
 
-Directory-relative node IDs keep file placement stable across folder moves and remounts. `desk/action/volume.ts` shares mute/level between media and remote audio; `desk/server/audio.ts` applies level through its GainNode. Optional `Window_Info.audible` comes from Electron audio-state events, so remote muted playback can still show a badge. Nested asynchronous body updates and `jazu:window-state` refresh control availability. `desk/action/fullscreen.ts` owns native fullscreen and video inactivity; `controls.ts` disposes both controllers on close/navigation.
+Directory-relative node IDs keep file placement stable across folder moves and remounts. `desk/action/volume.ts` shares mute/level between media and remote audio; `desk/server/audio.ts` applies level through its GainNode. Optional `Window_Info.audible` comes from Electron audio-state events, so remote muted playback can still show a badge. Nested asynchronous body updates and `jazu:window-state` refresh control availability. `desk/action/fullscreen.ts` owns native fullscreen and video inactivity; `controls.ts` disposes fullscreen and `specific.ts` disposes volume on close/navigation.
 
 Every kernel process publishes stdout/stderr events, including child processes forwarding into a terminal or shell pipe. Map connections listen without consuming the original output. When the producer exits, they send a single EOF to the consumer so an inherited terminal input remains available to its parent shell. New Windows/Computes views and Reset fit their resource nodes into the canvas; saved viewpoints are preserved.
 
 `desk_plugins.ts` loads the plugin manifest, picks the first matching plugin/case via `plugin_types.ts`, and asks `desk_view.ts` for the body (`text`, `hex`, `folder`, `media`, `shell`, `markdown`, `default`) or a plugin script's `render`. Plugin scripts can contribute through `host.state.desk` / `host.state.windows`.
+
+## Window actions
+
+Window action bindings are split by ownership: `desk/action/specific.ts` owns Save/Download activation, dirty-input tracking, Ctrl/Cmd+S and the resource-dependent volume control; `desk/action/controls.ts` owns general fullscreen binding. Each binding disposes its previous listeners before rebinding, and closing a window releases both. Resource type/mode and navigation remain in `resource.ts` and `history.ts`. Resource comments are still unfinished.
 
 ## Repository versions
 
