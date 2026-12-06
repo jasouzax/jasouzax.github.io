@@ -25,6 +25,9 @@ test("public filesystem generation includes published bytes and empty object fol
         assert.deepEqual(manifest.files.map(file => file.path), ["/srv/projects/demo/example.txt"])
         assert.equal(manifest.files[0].size, 13)
         assert.match(manifest.files[0].sha256, /^[a-f0-9]{64}$/)
+        files.set("srv/projects/demo/example.txt", Buffer.from("emitted"))
+        generate(model, files)
+        assert.equal(public_files(JSON.parse(files.get("assets/fs/public.json") as string)).files[0].size, 7)
     } finally {
         assert.equal(dirname(resolve(root)), resolve(tmpdir())); assert.ok(basename(root).startsWith("jazu-public-files-"))
         rmSync(root, { recursive: true, force: true })

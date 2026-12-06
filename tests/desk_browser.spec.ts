@@ -1,5 +1,44 @@
 import { test, expect } from "./desk_fixture.ts"
 import { execFileSync } from "node:child_process"
+import { createHash } from "node:crypto"
+
+test("public srv files load lazily, save as copies and remain shared across project navigation", async ({ page }) => {
+    const path = "/srv/projects/public-demo/read me.txt", body = "verified published bytes"
+    const sha256 = createHash("sha256").update(body).digest("hex")
+    let files = 0, manifests = 0
+    await page.route("**/assets/fs/public.json", route => {
+        manifests++
+        return route.fulfill({ json: { directories: ["/srv/projects", "/srv/projects/public-demo", "/srv/events", "/srv/blogs"], files: [{ path, size: Buffer.byteLength(body), sha256 }] } })
+    })
+    await page.route("**/srv/projects/public-demo/read%20me.txt", route => { files++; return route.fulfill({ contentType: "text/plain; charset=utf-8", body }) })
+    await page.goto("/desk")
+    const source = () => page.locator(".desk_wbox_head_path").first()
+    await source().fill("file:///srv"); await source().press("Enter")
+    for (const category of ["projects", "events", "blogs"]) await expect(page.locator(`.desk_folder_tile[data-path="/srv/${category}"]`)).toBeVisible()
+    await source().fill("file:///srv/projects/public-demo"); await source().press("Enter")
+    const tile = page.locator('.desk_folder_tile[data-path="/srv/projects/public-demo/read me.txt"]')
+    await expect(tile).toBeVisible(); expect(files).toBe(0)
+    await tile.click()
+    await expect(page.locator(".desk_wbox_body_text_input").first()).toHaveValue(body)
+    expect(files).toBe(1)
+    await page.locator(".desk_wbox_body_text_input").first().fill("a private local draft")
+    await page.locator(".desk_wbox_head_save").first().click()
+    const dialog = page.getByRole("dialog", { name: "Save to folder" })
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(page.locator(".desk_wbox_body_text_input").first()).toHaveValue("a private local draft")
+    expect(files).toBe(1)
+    await page.evaluate(() => {
+        ;(window as any).public_mount_marker = "shared"
+        const link = document.createElement("a"); link.href = "/projects/stesis"; document.body.append(link); link.click(); link.remove()
+    })
+    await expect(page).toHaveURL(/\/projects\/stesis\/?$/)
+    await expect(page.locator("#main-content")).not.toHaveAttribute("inert", "")
+    expect(await page.evaluate(() => (window as any).public_mount_marker)).toBe("shared")
+    await source().fill(`file://${path}`); await source().press("Enter")
+    await expect(page.locator(".desk_wbox_body_text_input").first()).toHaveValue(body)
+    expect(files).toBe(1); expect(manifests).toBe(1)
+})
 
 test("fixed desks retain their windows and navigation history", async ({ page }) => {
     await page.route(/\/desk\/?$/, async route => {

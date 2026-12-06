@@ -18,10 +18,11 @@ export function generate(model: site_model, files: output_files): void {
     }
     for (const [path, source] of model.resources) {
         if (!public_path(path) || confidential.some(parent => path === parent || path.startsWith(parent + "/"))) continue
-        const bytes = readFileSync(source)
+        const output = files.get(path.slice(1))
+        const bytes = output === undefined ? readFileSync(source) : typeof output === "string" ? Buffer.from(output) : output
         parents(path)
         entries.push({ path, size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") })
     }
-    const manifest = public_files({ directories: [...directories].sort(), files: entries.sort((a, b) => a.path.localeCompare(b.path)) })
+    const manifest = public_files({ directories: [...directories].sort(), files: entries.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0) })
     files.set("assets/fs/public.json", JSON.stringify(manifest))
 }

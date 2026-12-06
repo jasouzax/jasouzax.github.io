@@ -75,6 +75,10 @@ Every kernel process publishes stdout/stderr events, including child processes f
 
 `desk_plugins.ts` loads the plugin manifest, picks the first matching plugin/case via `plugin_types.ts`, and asks `desk_view.ts` for the body (`text`, `hex`, `folder`, `media`, `shell`, `markdown`, `default`) or a plugin script's `render`. Plugin scripts can contribute through `host.state.desk` / `host.state.windows`.
 
+## Public resources
+
+`engine/routes/assets/fs/public.json.tsx` publishes a bounded catalog of public `/srv` resources and project/event/blog directories. `desk/fs/public.ts` merges it into the shared virtual root once per page session, preserving the same tree across SPA desks. Files load only when opened or explicitly previewed, with size and SHA-256 verification; directory listings and permission checks use published metadata without downloading file bodies. Failed byte verification is retryable, and a full reload refreshes the catalog snapshot. Private objects and confidential project code never enter the catalog. Public files are read-only to ordinary users, so editing uses Save to choose a copy destination. Root writes/deletes affect only the in-memory imitation. Authenticated persistent collaborator writes remain unfinished. Catalogs are limited to 2 MiB/10,000 files and browser file reads to 128 MiB.
+
 ## Window actions
 
 Window action bindings are split by ownership: `desk/action/specific.ts` owns Save/Download activation, dirty-input tracking, Ctrl/Cmd+S and the resource-dependent volume control; `desk/action/controls.ts` owns general fullscreen binding. Each binding disposes its previous listeners before rebinding, and closing a window releases both. Resource type/mode and navigation remain in `resource.ts` and `history.ts`. Resource comments are still unfinished.

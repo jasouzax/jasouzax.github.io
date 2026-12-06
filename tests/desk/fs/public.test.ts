@@ -21,8 +21,10 @@ test("published files are lazy, verified, retry failures and keep root edits onl
     }) as typeof fetch
     const file = published_file(entry, fetcher)
     assert.equal(requests, 0); assert.equal(file.metadata?.size, payload.length)
+    assert.equal(file.metadata?.preview, false)
     await assert.rejects(file.getFile(), /integrity mismatch/)
     assert.equal(await (await file.getFile()).text(), "published bytes")
+    assert.equal(file.metadata?.preview, true)
     assert.equal(await (await file.getFile()).text(), "published bytes"); assert.equal(requests, 2)
     const writer = await file.createWritable!(); await writer.write("local imitation"); await writer.close()
     assert.equal(await (await file.getFile()).text(), "local imitation"); assert.equal(requests, 2)
@@ -62,4 +64,13 @@ test("published reads cancel oversized bodies before accepting them", async () =
     }))) as typeof fetch)
     await assert.rejects(file.getFile(), /too large/)
     assert.equal(cancelled, true)
+})
+
+test("public mounts reject a native or picked root before creating a directory", async () => {
+    let created = false
+    const root = memory_directory("/")
+    const { mount: _mount, ...picked } = root
+    picked.getDirectoryHandle = async () => { created = true; throw Error("Unexpected filesystem write") }
+    await assert.rejects(mount_public_files(picked, manifest), /shared virtual filesystem/)
+    assert.equal(created, false)
 })

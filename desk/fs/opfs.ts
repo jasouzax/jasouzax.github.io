@@ -371,7 +371,7 @@ function note(message: string): void {
 // bits used here are described locally.
 
 type writable_stream = { write(data: Blob | string): Promise<void>, close(): Promise<void>, abort?(): Promise<void> }
-export type file_handle = { kind: "file", name: string, metadata?: { size: number }, getFile(): Promise<File>, createWritable?: (options?: { mode?: "exclusive", keepExistingData?: boolean }) => Promise<writable_stream>, move?: (name: string) => Promise<void> }
+export type file_handle = { kind: "file", name: string, metadata?: { size: number, preview?: boolean }, getFile(): Promise<File>, createWritable?: (options?: { mode?: "exclusive", keepExistingData?: boolean }) => Promise<writable_stream>, move?: (name: string) => Promise<void> }
 export type dir_handle = {
     volatile?: boolean
     kind: "directory"
