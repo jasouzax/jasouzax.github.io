@@ -1,4 +1,7 @@
 import { test, expect, type Locator } from "./desk_fixture.ts"
+import { readFileSync } from "node:fs"
+
+const icons = JSON.parse(readFileSync(new URL("../config.json", import.meta.url), "utf8")).icons as Record<string, string>
 
 async function open(window: Locator, path: string) {
     const input = window.locator(".desk_wbox_head_path")
@@ -33,9 +36,9 @@ test("desktop shortcuts create, focus, move, navigate, refresh, save and close w
     })
     await page.keyboard.press("Control+r")
     await expect(first.locator(".desk_wbox_body_text_input")).toHaveValue("refreshed with shortcut")
-    await expect(first.locator('[data-navigation="previous"] span')).toHaveText("\uf060")
-    await expect(first.locator('[data-navigation="refresh"] span')).toHaveText("\uf021")
-    await expect(first.locator('[data-navigation="forward"] span')).toHaveText("\uf061")
+    for (const [action, icon] of [["previous", "arrow_left"], ["refresh", "refresh"], ["forward", "arrow_right"]]) {
+        await expect(first.locator(`[data-navigation="${action}"] span`)).toHaveText(String.fromCodePoint(parseInt(icons[icon], 16)))
+    }
     const crumbs = first.locator(".desk_wbox_head_breadcrumbs"), box = (await crumbs.boundingBox())!
     await crumbs.click({ position: { x: box.width - 8, y: box.height / 2 } })
     const input = first.locator(".desk_wbox_head_path")

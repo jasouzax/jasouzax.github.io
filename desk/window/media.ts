@@ -1,6 +1,6 @@
 import { pdf_body } from "./preview.ts"
 import type { desk_window } from "../index.ts"
-import { window_audio_enabled } from "../action/controls.ts"
+import { window_audio_enabled } from "../action/volume.ts"
 import { window_volume } from "../action/volume.ts"
 
 // Inline strokes stay legible even before the site's icon font has loaded.

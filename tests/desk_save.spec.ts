@@ -29,6 +29,8 @@ test("Save of a read-only resource selects a folder, persists bytes and reuses i
     await expect(page.locator(".desk_wbox_head_save").first()).not.toHaveClass(/is_dirty/)
     await page.locator(".desk_wbox_body_text_input").first().fill("second save")
     await page.keyboard.press("Control+s")
+    // OPFS invalidates older File snapshots while the writer replaces their bytes.
+    await expect(page.locator(".desk_wbox_head_save").first()).not.toHaveClass(/is_dirty/)
     await expect.poll(read).toBe("second save")
     await expect(dialog).toHaveCount(0)
 })
