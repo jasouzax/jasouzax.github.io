@@ -7,15 +7,37 @@ test("public settings validate shapes and unknown names before defaults can conc
     const config = resolve_config({ owner: { name: "A" }, seo: { robots: { disallow: [] } }, serve: { cert: "cert.pem", key: "key.pem" }, themes: ["default"] })
     assert.equal(config.owner.name, "A"); assert.equal(config.seo.robots.ai_bots, "allow"); assert.equal(config.serve.cert, "cert.pem")
 })
-test("all configured languages have the same UI keys and the default is declared", () => {
-    assert.throws(() => resolve_config({ languages: { en: { save: "Save" }, ja: {} } }), /missing UI translations.*ja: save/)
-    assert.throws(() => resolve_config({ languages: { en: { save: "Save" }, ja: { save: "保存", close: "閉じる" } } }), /en: close/)
+test("language dictionaries keep strict shapes and require a declared default", () => {
     assert.throws(() => resolve_config({ languages: { en: { save: false } } }), /string dictionaries/)
     assert.throws(() => resolve_config({ languages: { "../en": {} } }), /language ids/)
     assert.throws(() => resolve_config({ languages: { ja: {} }, default_language: "en" }), /default_language/)
     const config = resolve_config({ languages: { en: { save: "Save" }, ja: { save: "保存" } }, default_language: "ja" })
     assert.equal(config.languages.ja.save, "保存")
     assert.doesNotThrow(() => resolve_config(JSON.parse(readFileSync("config.json", "utf8"))))
+})
+
+test("missing translations warn and become visible placeholders without mutating authored settings", t => {
+    const warning = t.mock.method(console, "warn", () => {})
+    const input = { languages: { en: { save: "Save" }, ja: { close: "閉じる" }, fr: {} }, default_language: "ja" }
+    const original = structuredClone(input)
+    const config = resolve_config(input)
+    assert.deepEqual(input, original)
+    assert.equal(config.languages.en.save, "Save")
+    assert.equal(config.languages.ja.close, "閉じる")
+    assert.equal(config.languages.en.close, "[missing:en:close]")
+    assert.equal(config.languages.ja.save, "[missing:ja:save]")
+    assert.deepEqual(config.languages.fr, { save: "[missing:fr:save]", close: "[missing:fr:close]" })
+    assert.equal(warning.mock.callCount(), 1)
+    assert.match(warning.mock.calls[0].arguments[0], /Missing UI translations.*en: close.*ja: save.*fr: save, close/)
+    resolve_config(config)
+    assert.equal(warning.mock.callCount(), 1)
+})
+
+test("complete translations and independent resolutions stay warning free", t => {
+    const warning = t.mock.method(console, "warn", () => {})
+    resolve_config({ languages: { en: { save: "Save" }, ja: { save: "保存" } } })
+    resolve_config({})
+    assert.equal(warning.mock.callCount(), 0)
 })
 test("resolved sites do not share mutable default language, SEO or icon data", () => {
     const first = resolve_config({})

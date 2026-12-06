@@ -133,6 +133,14 @@ export function resolve_config(input: Record<string, any>, overrides: Record<str
     if (origin.origin !== merged.base_url || !["https:", "http:"].includes(origin.protocol)) throw new Error("config.base_url must be an HTTP(S) origin")
     if (!Object.hasOwn(merged.languages, merged.default_language)) throw new Error("default_language must be in languages")
     if (!merged.default_theme || (merged.themes !== "all" && !merged.themes.includes(merged.default_theme))) throw new Error("default_theme must be selected in themes")
+    const keys = new Set(Object.values(merged.languages).flatMap(strings => Object.keys(strings)))
+    const missing: string[] = []
+    for (const [language, strings] of Object.entries(merged.languages)) {
+        const absent = [...keys].filter(key => !Object.hasOwn(strings, key))
+        for (const key of absent) Object.defineProperty(strings, key, { value: `[missing:${language}:${key}]`, enumerable: true, writable: true, configurable: true })
+        if (absent.length) missing.push(`${language}: ${absent.join(", ")}`)
+    }
+    if (missing.length) console.warn(`[config] Missing UI translations (${missing.join("; ")}); using [missing:language:key] placeholders`)
     return merged
 }
 // config.json may give a partial `seo` block: nested groups are merged one level deep so `seo: { robots: { disallow: [] } }` keeps the other defaults.

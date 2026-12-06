@@ -19,12 +19,6 @@ export function validate_config_input(input: Record<string, unknown>, defaults: 
             for (const [id, strings] of Object.entries(value)) {
                 if (!/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(id) || !record(strings) || Object.values(strings).some(text => typeof text !== "string")) fail("must map language ids to string dictionaries")
             }
-            const keys = new Set(Object.values(value).flatMap(strings => Object.keys(strings as object)))
-            const missing = Object.entries(value).flatMap(([id, strings]) => {
-                const absent = [...keys].filter(key => !Object.hasOwn(strings as object, key))
-                return absent.length ? [`${id}: ${absent.join(", ")}`] : []
-            })
-            if (missing.length) fail(`has missing UI translations (${missing.join("; ")})`)
             return
         }
         if (["icons", "seo.locales", "slots"].includes(path)) {
