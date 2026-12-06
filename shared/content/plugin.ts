@@ -12,6 +12,7 @@
  *   A case with any child_* attribute is a flow case: it never applies to an ordinary window, and ordinary cases never apply to a child's flow.
  *   Which Flow_Kind a case serves is inferred from its child_* attributes (case_flow), so authors never write the kind down.
  */
+import type { Conversion_Field } from "../conversions.ts"
 export type plugin_info = {
     id: string
     version: string
@@ -27,6 +28,7 @@ export type plugin_info = {
     sha256?: string
     script?: string
     script_sha256?: string
+    script_exports?: string[]
     options?: string
     cases?: plugin_case[]
 }
@@ -41,6 +43,7 @@ export type plugin_case = {
     host?: Plugin_Host
     script?: string
     script_sha256?: string
+    script_exports?: string[]
     // The same conditions, applied to the split child instead of the parent (see select_flow_case)
     child_file?: string
     child_view?: string
@@ -134,4 +137,32 @@ export function trigger_matches(pattern: string | undefined, value: string): boo
 
 export function plugin_matches(plugin: plugin_info, item: { mime: string, path: string, mode: string }): boolean {
     return trigger_matches(plugin.mime, item.mime) && trigger_matches(plugin.path, item.path) && trigger_matches(plugin.mode, item.mode)
+}
+
+/** A converter declares finite output MIMEs; source patterns may contain wildcards. */
+export function plugin_conversion_edges(plugin: plugin_info): { from: string, to: string }[] {
+    if (!plugin.from && !plugin.to) return []
+    if (!plugin.from || !plugin.to || !plugin.script || !plugin_serves_flow(plugin, "convert")) throw new Error("Plugin conversion requires from, to, a script and the convert flow")
+    const token = "[!#$%&'*+.^_`|~0-9a-z-]+", mime = new RegExp(`^${token}/${token}$`)
+    const list = (value: string, source: boolean) => {
+        const items = [...new Set(value.split(",").map(item => item.trim().toLowerCase()))]
+        if (items.length > 16 || items.some(item => !item || (!source && item.includes("*")) || !(source && item === "*") && !mime.test(source ? item.replaceAll("*", "x") : item))) throw new Error("Plugin conversion needs valid MIME patterns and concrete output types")
+        return items
+    }
+    return list(plugin.from, true).flatMap(from => list(plugin.to!, false).map(to => ({ from, to })))
+}
+
+export function plugin_conversion_fields(plugin: plugin_info): Conversion_Field[] {
+    if (!plugin.options) return []
+    const fields = JSON.parse(plugin.options)
+    const keys = new Set<string>()
+    if (!Array.isArray(fields) || fields.length > 32) throw new Error("Converter options must be a list of at most 32 fields")
+    return fields.map(field => {
+        if (!field || typeof field !== "object" || Array.isArray(field) || typeof field.key !== "string" || !/^[a-z][a-z0-9_]{0,63}$/.test(field.key) || field.key === "mime" || keys.has(field.key)
+            || typeof field.label !== "string" || typeof field.value !== "string" || field.type !== undefined && !["text", "number"].includes(field.type)
+            || Object.keys(field).some(key => !["key", "label", "value", "type", "min", "max", "step"].includes(key))
+            || ["min", "max", "step"].some(key => field[key] !== undefined && (typeof field[key] !== "string" || !Number.isFinite(Number(field[key]))))) throw new Error("Invalid or duplicate converter option field")
+        keys.add(field.key)
+        return { ...field }
+    })
 }

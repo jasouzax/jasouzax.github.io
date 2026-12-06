@@ -1,14 +1,19 @@
 /** Shared executable-format contract; implementations belong to the desk runtime. */
 export type Conversion_Edge = { id: string, from: string, to: string, extension: string }
+export type Conversion_Field = { key: string, label: string, value: string, type?: "number" | "text", min?: string, max?: string, step?: string }
 export const normalize_mime = (mime: string): string => mime.split(";", 1)[0].trim().toLowerCase()
+function accepts(pattern: string, mime: string): boolean {
+    if (!pattern.includes("*")) return pattern === mime
+    return new RegExp("^" + pattern.split("*").map(part => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$").test(mime)
+}
 export function conversion_route<T extends Conversion_Edge>(edges: readonly T[], from: string, to: string): T[] | null {
     from = normalize_mime(from); to = normalize_mime(to)
-    const direct = edges.find(edge => edge.from === from && edge.to === to)
+    const direct = edges.find(edge => accepts(edge.from, from) && edge.to === to)
     if (direct) return [direct]
     if (from === to) return []
     const queue: { mime: string, path: T[] }[] = [{ mime: from, path: [] }], seen = new Set([from])
     for (let i = 0; i < queue.length; i++) for (const edge of edges) {
-        if (edge.from !== queue[i].mime || seen.has(edge.to)) continue
+        if (!accepts(edge.from, queue[i].mime) || seen.has(edge.to)) continue
         const path = [...queue[i].path, edge]
         if (edge.to === to) return path
         seen.add(edge.to); queue.push({ mime: edge.to, path })

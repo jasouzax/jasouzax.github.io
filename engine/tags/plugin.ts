@@ -4,6 +4,7 @@ import { build } from "esbuild"
 import type { site_model } from "../load/model.ts"
 import type { output_files } from "../style/theme.ts"
 import type { plugin_info, plugin_case } from "../../shared/content/plugin.ts"
+import { plugin_conversion_edges, plugin_conversion_fields } from "../../shared/content/plugin.ts"
 import { inside } from "../../shared/paths.ts"
 import { report_error } from "../../shared/diag.ts"
 import { where_of } from "../../shared/content/xml.ts"
@@ -28,8 +29,9 @@ export async function compile_plugins(model: site_model, files: output_files): P
             }
             let bytes: Uint8Array = readFileSync(source)
             if (kind === "script") {
-                const result = await build({ entryPoints: [source], bundle: true, write: false, format: "esm", platform: "browser", target: "es2020", minify: model.mode === "production", logLevel: "silent" })
+                const result = await build({ entryPoints: [source], bundle: true, write: false, format: "esm", platform: "browser", target: "es2020", minify: model.mode === "production", logLevel: "silent", metafile: true })
                 bytes = result.outputFiles[0].contents
+                if (owner) owner.script_exports = Object.values(result.metafile.outputs)[0].exports
             } else if (sha256(bytes) !== info.sha256?.toLowerCase()) {
                 report_error(model.diag, where_of(node), `plugin WASM integrity mismatch: ${reference}`)
             }
@@ -42,6 +44,8 @@ export async function compile_plugins(model: site_model, files: output_files): P
         if (info.script) info.script = await publish("script", info.script, info)
         if (info.wasm) info.wasm = await publish("wasm", info.wasm)
         for (const entry of info.cases ?? []) if (entry.script) entry.script = await publish("script", entry.script, entry)
+        try { if (plugin_conversion_edges(info).length) plugin_conversion_fields(info) }
+        catch (error) { report_error(model.diag, where_of(node), `plugin conversion: ${(error as Error).message}`) }
         manifest.push(info)
     }
     files.set("assets/plugins.json", JSON.stringify(manifest))

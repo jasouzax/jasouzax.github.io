@@ -1,6 +1,48 @@
 import { PDFDocument } from "pdf-lib"
 import { readFile } from "node:fs/promises"
+import { createHash } from "node:crypto"
 import { test, expect } from "./desk_fixture.ts"
+
+test("declared plugin converters chain lazily, apply schema defaults and follow unsaved parent edits", async ({ page }) => {
+    const scripts = [
+        "export async function convert({file,to}){return new Blob([(await file.text()).toUpperCase()],{type:to})}",
+        "export async function convert({file,to,options}){return new Blob([JSON.stringify({text:options.prefix+await file.text()})],{type:to})}",
+    ]
+    const plugins = scripts.map((source, index) => {
+        const hash = createHash("sha256").update(source).digest("hex")
+        return { id: `custom-${index}`, version: "1", from: index ? "application/x-upper" : "text/plain", to: index ? "application/json" : "application/x-upper", script: `/assets/plugins/${hash}.js`, script_sha256: hash, script_exports: ["convert"], ...(index ? { options: '[{"key":"prefix","label":"Prefix","value":"x:"}]' } : {}) }
+    })
+    const loaded: string[] = []
+    for (const [index, plugin] of plugins.entries()) await page.route(`**${plugin.script}`, route => { loaded.push(plugin.id); return route.fulfill({ contentType: "text/javascript", body: scripts[index] }) })
+    await page.route("**/assets/plugins.json", async route => { const response = await route.fetch(); return route.fulfill({ json: [...await response.json(), ...plugins] }) })
+    await page.goto("/desk")
+    const parent = page.locator(".desk_wbox").first()
+    await parent.locator('input[type="file"]').setInputFiles({ name: "custom.txt", mimeType: "text/plain", buffer: Buffer.from("hello") })
+    await expect(parent.locator(".desk_wbox_body_text_input")).toHaveValue("hello")
+    expect(loaded).toEqual([])
+    await parent.locator(".desk_wbox_head_split").click()
+    const child = page.locator(".desk_wbox").nth(1)
+    await page.locator("#head_menu > summary").click()
+    await page.locator('.desk_side_tabs_drop[data-path="desk:conversion"] > summary').click()
+    const menu = page.locator(".desk_conversion_menu")
+    await expect(menu.getByLabel("Output MIME").locator('option[value="application/json"]')).toHaveCount(1)
+    expect(loaded).toEqual([])
+    await menu.getByLabel("Output MIME").selectOption("application/json")
+    await expect(child).toHaveAttribute("data-converted", "plugin:custom-0:text/plain:application/x-upper,plugin:custom-1:application/x-upper:application/json")
+    await expect(menu.locator("[data-conversion-route]")).toHaveText("text/plain → application/x-upper → application/json")
+    expect(loaded).toEqual(["custom-0", "custom-1"])
+    await page.locator("#head_menu > summary").click()
+    await child.locator('[data-mode="edit"]').click()
+    await expect(child.locator(".desk_wbox_body_text_input")).toHaveValue('{"text":"x:HELLO"}')
+    await page.locator("#head_menu > summary").click()
+    await menu.locator('[name="prefix"]').fill("custom:")
+    await menu.getByRole("button", { name: "Apply conversion", exact: true }).click()
+    await expect(child.locator(".desk_wbox_body_text_input")).toHaveValue('{"text":"custom:HELLO"}')
+    await page.locator("#head_menu > summary").click()
+    await parent.locator(".desk_wbox_body_text_input").fill("updated")
+    await expect(child.locator(".desk_wbox_body_text_input")).toHaveValue('{"text":"custom:UPDATED"}')
+    expect(loaded).toEqual(["custom-0", "custom-1"])
+})
 test("selected-child conversion menu produces resized rotated images and exposes Save", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.goto("/desk")

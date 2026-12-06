@@ -1,6 +1,8 @@
 import { plugin_matches, select_case, select_flow_case, plugin_serves_flow, type plugin_info, type plugin_case } from "../../shared/content/plugin.ts"
 import { flow_kind_of } from "./flow.ts"
 import { load_script } from "./script.ts"
+import { load_plugin_wasm } from "./wasm.ts"
+import type { Conversion_Context } from "../conversion/plugins.ts"
 import type { desk_window, state as desk_state } from "../index.ts"
 import type { register_map_resources } from "../menu/map.ts"
 
@@ -34,34 +36,19 @@ export type plugin_context = {
     case?: plugin_case
 }
 export type plugin_module = {
+    convert?: (context: Conversion_Context) => Promise<Blob>
     matches?: (context: plugin_context) => boolean
     render?: (context: plugin_context) => HTMLElement | null
     setup?: (context: plugin_context) => void | (() => void)
 }
 
 let registry: Promise<plugin_info[]> | null = null
-const wasm = new Map<string, Promise<WebAssembly.Module>>()
 
 export function plugin_registry(): Promise<plugin_info[]> {
     return registry ??= fetch("/assets/plugins.json", { cache: "no-cache" }).then(async response => {
         if (!response.ok) throw new Error(`Plugins: ${response.status}`)
         return response.json()
     }).catch(error => { registry = null; throw error })
-}
-
-async function load_wasm(plugin: plugin_info): Promise<WebAssembly.Module> {
-    if (!plugin.wasm || !plugin.sha256) throw new Error("Plugin has no WASM integrity declaration")
-    const key = plugin.wasm + plugin.sha256
-    if (!wasm.has(key)) wasm.set(key, (async () => {
-        const response = await fetch(plugin.wasm!)
-        if (!response.ok) throw new Error(`WASM: ${response.status}`)
-        const bytes = await response.arrayBuffer()
-        const digest = await crypto.subtle.digest("SHA-256", bytes)
-        const hash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("")
-        if (hash !== plugin.sha256!.toLowerCase()) throw new Error("Plugin WASM integrity mismatch")
-        return WebAssembly.compile(bytes)
-    })())
-    return wasm.get(key)!
 }
 
 // XML order resolves ties; Default is always the last fallback. Scripts can refine a
@@ -81,8 +68,11 @@ export async function prepare_plugins(item: desk_window, host: plugin_context["h
             const entry = flow_entry ?? ((!kind || kind === "compare") ? (plugin.cases?.length ? select_case(plugin.cases, item) : undefined) : null)
             if (entry === null) continue
             const script = entry?.script ?? plugin.script
-            const module = script ? { ...await load_script(script, entry?.script ? entry.script_sha256 : plugin.script_sha256) } : {}
-            const context = { item, host, signal, plugin, case: entry, load_wasm: () => load_wasm(plugin) }
+            const exports = entry?.script ? entry.script_exports : plugin.script_exports
+            const converter_only = plugin.from && plugin.to && exports?.includes("convert") && !exports.some(name => ["matches", "render", "setup"].includes(name))
+            const body_script = script && !converter_only
+            const module: plugin_module = body_script ? { ...await load_script(script!, entry?.script ? entry.script_sha256 : plugin.script_sha256) } : {}
+            const context = { item, host, signal, plugin, case: entry, load_wasm: () => load_plugin_wasm(plugin) }
             // A script can override the host renderer or only add custom actions.
             if (!module.render && entry?.host) module.render = context => render_host(entry.host!, context)
             if (!module.render && !module.setup) continue
