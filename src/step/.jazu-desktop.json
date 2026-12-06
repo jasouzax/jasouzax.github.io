@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./watch.ts": {
+      "x": 640,
+      "y": 280,
+      "width": 400,
+      "height": 40
+    },
+    "file:./report.ts": {
+      "x": 640,
+      "y": 680,
+      "width": 400,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "step-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1640,
+      "height": 40,
+      "text": "step/ · reusable watch and validation-report orchestration",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "step/ · reusable watch and validation-report orchestration",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "step-overview",
+      "kind": "text",
+      "x": 40,
+      "y": 60,
+      "width": 1640,
+      "height": 80,
+      "text": "Two helpers shared by CLI actions. There is no standalone step command and no direct watch/report dependency.\nExternal callers and engines below are explanatory decorations; the two file cards are the actual directory entries.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "step-flow",
+      "kind": "text",
+      "x": 40,
+      "y": 160,
+      "width": 1640,
+      "height": 80,
+      "text": "Watch: CLI make watch → watch_command → action/make.ts → engine build → dist/.\nReport: action/test.ts → check_command → current report_files → print_report → console.",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "step-about-watch.ts",
+      "kind": "text",
+      "x": 640,
+      "y": 340,
+      "width": 400,
+      "height": 280,
+      "text": "watch_command(root, flags).\nPerforms initial development build\nunless skip_make is set.\nWatches content/, engine/, desk/,\nshared/ and config.json.\nDebounces changes for 150 ms.\nSerializes rebuilds and reruns if\nchanges arrive during a build.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "step-about-report.ts",
+      "kind": "text",
+      "x": 640,
+      "y": 740,
+      "width": 400,
+      "height": 280,
+      "text": "print_report(root, flags, current?).\nValidates --report tiers or motion.\nUses current build files when given;\notherwise reads output manifest\nand generated CSS/JS/MJS files.\nCalls engine capability/motion\nreporters and prints findings.\nDoes not watch or rebuild the site.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "step-watch-caller",
+      "kind": "text",
+      "x": 40,
+      "y": 280,
+      "width": 400,
+      "height": 240,
+      "text": "CALLER · ../cli/run.ts\nmake watch selects watch_command.\nScheduler separates initial make\nfrom watch service, using skip_make.",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "step-watch-callee",
+      "kind": "text",
+      "x": 1240,
+      "y": 280,
+      "width": 440,
+      "height": 240,
+      "text": "CALLEE · ../action/make.ts\nrun_build(..., dev: true, false).\nshow prints rebuild warnings.\nChanges schedule another build.\nRestart watch after engine changes.",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "step-watch-in",
+      "kind": "elbow",
+      "x": 440,
+      "y": 300,
+      "width": 200,
+      "height": 20,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 200,
+          "y": 0
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "step-watch-out",
+      "kind": "elbow",
+      "x": 1040,
+      "y": 300,
+      "width": 200,
+      "height": 20,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 200,
+          "y": 0
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "step-report-caller",
+      "kind": "text",
+      "x": 40,
+      "y": 680,
+      "width": 400,
+      "height": 240,
+      "text": "CALLER · ../action/test.ts\ncheck_command builds in check mode\nand runs content validations.\nWhen flags.report is present, sends\nresult.report_files to print_report.",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "step-report-callee",
+      "kind": "text",
+      "x": 1240,
+      "y": 680,
+      "width": 440,
+      "height": 240,
+      "text": "CALLEES · ../../engine/check/\ntiers.ts → capability_report.\nmotion.ts → motion_report.\nFallback reads dist/.jazu_output.json\nusing ../../shared/paths.ts.\nOutput is explanatory console text.",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "step-report-in",
+      "kind": "elbow",
+      "x": 440,
+      "y": 700,
+      "width": 200,
+      "height": 20,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 200,
+          "y": 0
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "step-report-out",
+      "kind": "elbow",
+      "x": 1040,
+      "y": 700,
+      "width": 200,
+      "height": 20,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 200,
+          "y": 0
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "step-boundaries",
+      "kind": "text",
+      "x": 40,
+      "y": 1060,
+      "width": 1640,
+      "height": 180,
+      "text": "watch.ts and report.ts import CLI flag types; watch.ts also uses the installed engine source root.\nWatching belongs to watch.ts; generation belongs to action/make.ts and engine/. Reporting belongs to report.ts and engine/check/.\nWatch errors are printed so the watcher can continue. Reports inspect generated files; they do not run browser profiling.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}

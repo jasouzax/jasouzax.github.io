@@ -1,0 +1,331 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./main.ts": {
+      "x": 40,
+      "y": 280,
+      "width": 400,
+      "height": 40
+    },
+    "file:./host": {
+      "x": 640,
+      "y": 280,
+      "width": 400,
+      "height": 40
+    },
+    "file:./browser.ts": {
+      "x": 1240,
+      "y": 280,
+      "width": 400,
+      "height": 40
+    },
+    "file:./wm.ts": {
+      "x": 40,
+      "y": 680,
+      "width": 400,
+      "height": 40
+    },
+    "file:./wm": {
+      "x": 640,
+      "y": 680,
+      "width": 400,
+      "height": 40
+    },
+    "file:./io.ts": {
+      "x": 1240,
+      "y": 680,
+      "width": 400,
+      "height": 40
+    },
+    "file:./build.ts": {
+      "x": 40,
+      "y": 1080,
+      "width": 400,
+      "height": 40
+    },
+    "file:./io": {
+      "x": 640,
+      "y": 1080,
+      "width": 400,
+      "height": 40
+    },
+    "file:./browser": {
+      "x": 1240,
+      "y": 1080,
+      "width": 400,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "gui-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1640,
+      "height": 40,
+      "text": "gui/ · Electron desktop and native OS integration",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "gui/ · Electron desktop and native OS integration",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "gui-overview",
+      "kind": "text",
+      "x": 40,
+      "y": 60,
+      "width": 1640,
+      "height": 80,
+      "text": "This is the native shell, not the browser workspace implementation (../../desk/).\n../action/gui.ts builds helpers and launches ../main.ts, which selects launch_gui when JAZU_GUI_PROCESS=1.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-flow",
+      "kind": "text",
+      "x": 40,
+      "y": 160,
+      "width": 1640,
+      "height": 80,
+      "text": "Runtime: main.ts → host/ipc.ts → host/desktop.ts → wm.ts + io.ts → operating system.\nSeparate browser windows use browser.ts. build.ts prepares sandboxed preloads and the native host ahead of launch.",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-main.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 340,
+      "width": 400,
+      "height": 280,
+      "text": "launch_gui starts the Electron app.\nLoads the pinned localhost /desk URL.\nSets window, menu and permissions.\nAttaches host IPC for that document.\nOpens navigation in browser windows.\nSignals visible-window readiness.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-host",
+      "kind": "text",
+      "x": 640,
+      "y": 340,
+      "width": 400,
+      "height": 280,
+      "text": "preload.ts: page ↔ validated IPC.\nipc.ts: pinned-frame authorization,\nframed shared host child and cleanup.\ndesktop.ts: RPC for filesystem,\nclipboard, windows, input and audio.\nUses wm.ts and io.ts adapters.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-browser.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 340,
+      "width": 400,
+      "height": 280,
+      "text": "open_browser creates browser windows\nwith navigation toolbar and pages.\nPersistent browser session.\nUses browser/address.ts and text.ts.\nToolbar has navigation IPC only.\nRemote pages get no host bridge.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-wm.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 740,
+      "width": 400,
+      "height": 280,
+      "text": "detect_wm chooses the compositor.\nWindow_Manager discovers windows,\nfocuses, moves, resizes and manages\nvisibility through backend adapters.\nUsed by host/desktop.ts.\nRestores hidden windows on cleanup.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-wm",
+      "kind": "text",
+      "x": 640,
+      "y": 740,
+      "width": 400,
+      "height": 280,
+      "text": "i3.ts / sway.ts / hyprland.ts /\nx11.ts implement backend dialects.\ncommand.ts runs native commands.\ntree.ts handles window-tree data.\nprojection.ts maps workspace and\nnative window rectangles.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-io.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 740,
+      "width": 400,
+      "height": 280,
+      "text": "Native_IO exposes volume, key input\nand native audio capture operations.\nSelects OS/backend commands.\nUses wm/command.ts, io/keys.ts\nand io/audio.ts. Unsupported\nbackends report explicit errors.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-build.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 1140,
+      "width": 400,
+      "height": 280,
+      "text": "build_gui writes .cache/gui/.\nBundles host/preload.ts → preload.cjs,\nbrowser/preload.ts → browser.cjs,\nshared/host/main.ts → host.cjs.\nCopies PTY shim; on Windows copies\nor compiles the native PTY helper.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-io",
+      "kind": "text",
+      "x": 640,
+      "y": 1140,
+      "width": 400,
+      "height": 280,
+      "text": "keys.ts translates key chords for\nWayland/native input commands.\naudio.ts owns Native_Audio sessions\nand PipeWire capture lifecycle.\nThese are host adapters, distinct\nfrom remote server/browser audio.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-browser",
+      "kind": "text",
+      "x": 1240,
+      "y": 1140,
+      "width": 400,
+      "height": 280,
+      "text": "address.ts normalizes/validates URLs.\npreload.ts implements navigation IPC\nfor the local browser toolbar.\ntext.ts supplies localized labels.\nExternal web pages receive no preload.\nUsed by browser.ts and GUI build.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-edge-main.ts-host",
+      "kind": "elbow",
+      "x": 440,
+      "y": 300,
+      "width": 200,
+      "height": 20,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 200,
+          "y": 0
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "gui-label-main.ts-host",
+      "kind": "text",
+      "x": 460,
+      "y": 240,
+      "width": 160,
+      "height": 60,
+      "text": "attach_host",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-edge-wm.ts-wm",
+      "kind": "elbow",
+      "x": 440,
+      "y": 700,
+      "width": 200,
+      "height": 20,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 200,
+          "y": 0
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "gui-label-wm.ts-wm",
+      "kind": "text",
+      "x": 460,
+      "y": 640,
+      "width": 160,
+      "height": 60,
+      "text": "OS adapters",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-boundaries",
+      "kind": "text",
+      "x": 40,
+      "y": 1460,
+      "width": 1640,
+      "height": 180,
+      "text": "Process boundary: the Electron main process owns desktop RPC; a separate host.cjs process handles shared native host framing.\nOnly the pinned top-level localhost page receives the host bridge. Remote browser content has a separate privilege boundary.\nBuild code can call ../action/build/native.ts for Windows PTY compilation; GUI runtime and ../server/ are separate systems.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}
