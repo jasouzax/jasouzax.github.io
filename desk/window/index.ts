@@ -1,7 +1,6 @@
 import { selected_compute } from "../menu/computes.ts"
 import { virtual_network, load_network } from "../menu/computes/network.ts"
 import { media_editor } from "./media/editor.ts"
-import { download_window } from "../action/download.ts"
 import { mount_device_folder } from "../menu/computes.ts"
 import { development_body } from "./development.ts"
 import { conversion_body } from "../conversion/body.ts"
@@ -35,6 +34,7 @@ import { message_body } from "./messages.ts"
 import { auto_script_body } from "./autojs.ts"
 import { auto_site_body } from "./autosite.ts"
 import { bind_window_controls, dispose_window_controls } from "../action/controls.ts"
+import { bind_specific_actions, dispose_specific_actions } from "../action/specific.ts"
 import { register_map_resources } from "../menu/map.ts"
 
 // every child of the window except its head is the body
@@ -411,12 +411,7 @@ function wire_head(item: desk_window): void {
         if (next) { set_mode(item, next.dataset.mode ?? "view"); next.focus() }
     })
     item.el.addEventListener("click", event => {
-        if ((event.target as Element).closest(".desk_wbox_head_download")) { void download_window(item); return }
         const target = event.target as HTMLElement
-        if (target.closest(".desk_wbox_head_save")) {
-            void save_window(item)
-            return
-        }
         const pick = target.closest<HTMLElement>(".desk_wbox_head_mime button[data-mime]")
         const mode = target.closest<HTMLElement>(".desk_wbox_head_mode button[data-mode]")
         if (pick) {
@@ -425,19 +420,6 @@ function wire_head(item: desk_window): void {
         } else if (mode) {
             set_mode(item, mode.dataset.mode ?? "view")
         }
-    })
-    // typing in the editor marks the change; Ctrl+S in the window saves it
-    item.el.addEventListener("input", event => {
-        if (!item.commit || (event.target as Element).closest(".desk_wbox_head")) return
-        if (!item.dirty) {
-            item.dirty = true
-            sync_save(item)
-        }
-    })
-    item.el.addEventListener("keydown", event => {
-        if (!item.commit || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return
-        event.preventDefault()
-        void save_window(item)
     })
     bind_navigation(item, uri => open_source(item, uri), () => {
         if (item.pid !== null || !item.path) render_window(item)
@@ -549,6 +531,7 @@ export function init_view(open_window: () => desk_window | null): void {
     link_hooks.render = render_window
     window_hooks.closed = item => {
         dispose_window_controls(item)
+        dispose_specific_actions(item)
         renders.get(item)?.abort()
         item.el.querySelectorAll<HTMLMediaElement>("video, audio").forEach(media => media.pause())
         release_url(item)
@@ -557,6 +540,7 @@ export function init_view(open_window: () => desk_window | null): void {
         wire(item, open_window)
         wire_head(item)
         bind_window_controls(item)
+        bind_specific_actions(item)
         fill_mime_list(item)
         render_window(item)
     }
