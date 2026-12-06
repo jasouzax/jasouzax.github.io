@@ -25,11 +25,13 @@ export function start_listener(root: string, flags: Record<string, string | bool
     const registration = roles.includes("api") && id && environment.JAZU_ORIGIN ? new Api_Registration(directory, id, () => environment.JAZU_ORIGIN!, environment.ORIGIN_HMAC_SECRET!) : undefined
     const apis = roles.includes("api") ? new Api_Manager(directory, fileURLToPath(new URL("./api/child.ts", import.meta.url)), environment, registration) : undefined
     let shutdown_task: Promise<void> | undefined
+    let runner: ReturnType<typeof start_runner> | undefined
     const stop_runtime = (): Promise<void> => shutdown_task ??= (async () => {
         if (management) management.ready = false
+        runner?.stop()
         const closed = new Promise<void>(resolve => server.close(() => resolve()))
         server.closeAllConnections()
-        await Promise.all([closed, apis?.close()])
+        await Promise.all([closed, apis?.close(), runner?.idle()])
     })()
     const server = Object.assign(personal_server({ secret: process.env.ORIGIN_HMAC_SECRET ?? "", repositories: roles.includes("repo") ? repositories : {}, port: Number(flags.port ?? 8788), host: String(flags.host ?? process.env.JAZU_LISTEN_HOST ?? "127.0.0.1"), config, apis, roles, management, engine_branch: String(flags.engine_branch ?? environment.JAZU_ENGINE_BRANCH ?? config?.site.branch ?? "master"), client_homes: join(config?.state_dir ?? resolve(root, ".server"), "client-homes") }), { api_ready: apis?.restore() ?? Promise.resolve(), api_failure: apis?.failure ?? new Promise<never>(() => {}), stop_runtime })
     void server.api_ready.catch(error => { console.error(`[api] ${error instanceof Error ? error.message : "API registration failed"}`); process.exitCode = 1; server.close(); server.closeAllConnections() })
@@ -43,7 +45,7 @@ export function start_listener(root: string, flags: Record<string, string | bool
     if (!config) { console.log(`no ${file}: push and CI/CD are disabled (read-only Git API only)`); return server }
     if (roles.includes("repo")) console.log(`hooks synced for: ${sync_repositories(config).join(", ") || "(no repositories yet)"}`)
     if (!roles.includes("pipeline") || process.env.JAZU_DISABLE_RUNNER === "1") { console.log("repository polling and CI/CD disabled for these roles"); return server }
-    const runner = start_runner(config, { engine_branch: typeof flags.engine_branch === "string" ? flags.engine_branch : undefined, on_restart: () => {
+    runner = start_runner(config, { engine_branch: typeof flags.engine_branch === "string" ? flags.engine_branch : undefined, on_restart: () => {
         watcher.close()
         server.close(() => process.exit(75))
         server.closeIdleConnections()
@@ -51,7 +53,7 @@ export function start_listener(root: string, flags: Record<string, string | bool
         setTimeout(() => process.exit(75), 10 * 60_000 + 1000).unref()
     } })
     const watcher = start_site_watcher(config, runner.busy)
-    server.on("close", () => { watcher.close(); runner.stop() })
+    server.on("close", () => { watcher.close(); runner?.stop() })
     return server
 }
 

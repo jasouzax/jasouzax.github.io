@@ -39,6 +39,31 @@ function git(dir: string, ...args: string[]): string {
     return execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim()
 }
 
+test("stopping a runner cancels its active worker and descendants before idle resolves", { timeout: 20000 }, async () => {
+    const root = mkdtempSync(join(tmpdir(), "jazu-runner-stop-")), runtime = join(root, "runtime"), site = join(root, "site"), pids = join(root, "pids.json")
+    mkdirSync(join(runtime, "src/server/pipeline"), { recursive: true }); mkdirSync(site)
+    writeFileSync(join(runtime, "src/server/pipeline/job_main.ts"), `import {spawn} from 'node:child_process';import {writeFileSync} from 'node:fs';if(process.argv[2]==='catalog'){console.log(JSON.stringify({projects:{}}));process.exit(0)}for await(const part of process.stdin){}const child=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:['ignore','inherit','inherit']});writeFileSync(${JSON.stringify(pids)},JSON.stringify([process.pid,child.pid]));console.log('runner-stop-ready');setInterval(()=>{},1000)`)
+    const file = join(root, "server.json")
+    writeFileSync(file, JSON.stringify({ site: { project: "local", dir: site, branch: "staging" } }))
+    const config = load_server_config(file), cancel = new AbortController()
+    git(site, "init", "-q", "-b", "staging"); git(site, "commit", "--allow-empty", "-qm", "initial")
+    mkdirSync(config.repos_dir, { recursive: true }); git(root, "clone", "--bare", site, repository_path(config, "local"))
+    const job = enqueue(config.state_dir, { kind: "push", project: "local", ref: "refs/heads/staging", commit: git(site, "rev-parse", "HEAD") })
+    const runner = start_runner(config, { runtime: { directory: runtime, signal: cancel.signal }, offline: true })
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+        const deadline = Date.now() + 10000, log = join(config.state_dir, "runs", `${job.id}.log`)
+        while (!existsSync(log) || !readFileSync(log, "utf8").includes("runner-stop-ready")) {
+            assert(Date.now() < deadline, "The queued worker did not start")
+            await new Promise(resolve => setTimeout(resolve, 20))
+        }
+        runner.stop()
+        await Promise.race([runner.idle(), new Promise((_, reject) => { timer = setTimeout(() => reject(Error("Runner shutdown left its worker alive")), 5000) })])
+        assert.equal(list_runs(config.state_dir, "local", 1)[0].state, "failed")
+        for (const pid of JSON.parse(readFileSync(pids, "utf8"))) assert.throws(() => process.kill(pid, 0), `Process ${pid} survived shutdown`)
+    } finally { clearTimeout(timer); cancel.abort(); runner.stop(); await runner.idle(); rmSync(root, { recursive: true, force: true, maxRetries: 3 }) }
+})
+
 function fixture(catalog_failure = false, staging = false) {
     // Keep fixtures below the workspace so dependency lookup works without network installation.
     mkdirSync(".cache", { recursive: true })

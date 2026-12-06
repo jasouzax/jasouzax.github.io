@@ -14,9 +14,14 @@ import { child_environment, run_command } from "./process.ts"
 import type { Log, Run_Record } from "./pipeline.ts"
 import type { Job } from "./queue.ts"
 import { detach_runtime_dependencies, link_runtime_dependencies } from "./dependencies.ts"
+export type Engine_Runtime = { directory?: string, signal?: AbortSignal }
 
-function git(cwd: string, args: string[], log: Log): Promise<void> {
-    return new Promise((resolve, reject) => execFile("git", args, { cwd, windowsHide: true, timeout: 120000, maxBuffer: 1024 * 1024 }, (error, stdout, stderr) => {
+function git(cwd: string, args: string[], log: Log, signal?: AbortSignal): Promise<void> {
+    signal?.throwIfAborted()
+    if (signal) return run_command({ name: `Runtime git ${args[0]}`, command: "git", args, timeout_ms: 120000 }, cwd, process.env, log, [], signal).then(output => {
+        if (!output.result.ok) throw new Error(`Runtime git ${args[0]} failed or was cancelled`)
+    })
+    return new Promise((resolve, reject) => execFile("git", args, { cwd, windowsHide: true, timeout: 120000, maxBuffer: 1024 * 1024, signal }, (error, stdout, stderr) => {
         log(`${stdout}${stderr}`)
         if (error) reject(new Error(`runtime git ${args[0]} failed: ${error.message}`))
         else resolve()
@@ -45,16 +50,17 @@ export function listener_updated(dir: string, fingerprint: string): boolean {
     return execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd: dir, encoding: "utf8", windowsHide: true }).trim() === ""
 }
 
-async function stage_engine(config: Server_Config, commit: string, log: Log): Promise<string> {
+async function stage_engine(config: Server_Config, commit: string, log: Log, signal?: AbortSignal): Promise<string> {
+    signal?.throwIfAborted()
     if (!/^[a-f0-9]{40,64}$/.test(commit)) throw new Error("Invalid engine commit")
     const dir = join(config.state_dir, "runtime")
     mkdirSync(config.state_dir, { recursive: true })
-    if (!existsSync(join(dir, ".git"))) await git(config.state_dir, ["clone", "--shared", "--no-checkout", "--quiet", repository_path(config, config.site.project), dir], log)
-    await git(dir, ["fetch", "--quiet", "origin", "+refs/heads/*:refs/remotes/origin/*"], log)
+    if (!existsSync(join(dir, ".git"))) await git(config.state_dir, ["clone", "--shared", "--no-checkout", "--quiet", repository_path(config, config.site.project), dir], log, signal)
+    await git(dir, ["fetch", "--quiet", "origin", "+refs/heads/*:refs/remotes/origin/*"], log, signal)
     // Keep exact-commit catalog XML and engine code without checking out the large public media archive.
-    await git(dir, ["sparse-checkout", "set", "--no-cone", "/*", "!/content/media/", "!/docs/", "!/tests/"], log)
-    await git(dir, ["checkout", "--force", "--detach", commit], log)
-    await git(dir, ["clean", "-fdxq", "-e", "node_modules"], log)
+    await git(dir, ["sparse-checkout", "set", "--no-cone", "/*", "!/content/media/", "!/docs/", "!/tests/"], log, signal)
+    await git(dir, ["checkout", "--force", "--detach", commit], log, signal)
+    await git(dir, ["clean", "-fdxq", "-e", "node_modules"], log, signal)
     if (!existsSync(join(dir, "src/server/pipeline/job_main.ts"))) throw new Error("Incoming engine has no job worker; automatic runtime protocol migration requires operator intervention")
     const lock = join(dir, "package-lock.json")
     if (existsSync(lock)) {
@@ -64,7 +70,7 @@ async function stage_engine(config: Server_Config, commit: string, log: Log): Pr
         detach_runtime_dependencies(dir)
         if (link_runtime_dependencies(dir)) log("[runtime] using matching read-only packaged dependencies\n")
         else if (!existsSync(marker) || readFileSync(marker, "utf8") !== hash) {
-            const output = await run_command({ name: "Runtime dependencies", command: "npm", args: ["ci", "--no-audit", "--no-fund"], timeout_ms: 600000 }, dir, child_environment(config), log)
+            const output = await run_command({ name: "Runtime dependencies", command: "npm", args: ["ci", "--no-audit", "--no-fund"], timeout_ms: 600000 }, dir, child_environment(config), log, [], signal)
             if (!output.result.ok) throw new Error("Cannot install incoming engine runtime dependencies")
             writeFileSync(marker, hash)
         }
@@ -110,18 +116,18 @@ function worker(dir: string, mode: string, payload: unknown, env: NodeJS.Process
     })
 }
 
-export async function fresh_catalog(config: Server_Config, runtime?: { directory: string, signal?: AbortSignal }): Promise<Server_Config> {
+export async function fresh_catalog(config: Server_Config, runtime?: Engine_Runtime): Promise<Server_Config> {
     const output = await worker(runtime?.directory ?? config.site.dir, "catalog", { file: config.file, legacy: JSON.parse(process.env.JAZU_REPOSITORIES_JSON ?? "{}") }, child_environment(config), () => {}, runtime?.signal)
     return JSON.parse(output)
 }
 
-export async function run_job_process(config: Server_Config, job: Job, record: Run_Record, log: Log, server_env: NodeJS.ProcessEnv, runtime?: { directory: string, signal?: AbortSignal }): Promise<void> {
-    const dir = runtime?.directory ?? (job.project === config.site.project && job.commit ? await stage_engine(config, job.commit, log) : config.site.dir)
+export async function run_job_process(config: Server_Config, job: Job, record: Run_Record, log: Log, server_env: NodeJS.ProcessEnv, runtime?: Engine_Runtime): Promise<void> {
+    const dir = runtime?.directory ?? (job.project === config.site.project && job.commit ? await stage_engine(config, job.commit, log, runtime?.signal) : config.site.dir)
     const env = { ...child_environment(config), HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK, JAZU_REPOSITORIES_JSON: process.env.JAZU_REPOSITORIES_JSON, ...server_env }
     if (project_branches(config, job.project).length > 1) {
         const capabilities = JSON.parse(await worker(dir, "capabilities", {}, child_environment(config), log, runtime?.signal))
         if (capabilities.branch_pipelines !== true) throw new Error("Engine worker lacks branch pipeline support; merge the staging feature into this branch before deploying it")
     }
-    await worker(dir, "run", { config, job, record, catalog_dir: config.catalog_dir??(runtime ? config.site.dir : dir) }, env, log, runtime?.signal)
+    await worker(dir, "run", { config, job, record, catalog_dir: config.catalog_dir??(runtime?.directory ? config.site.dir : dir) }, env, log, runtime?.signal)
     Object.assign(record, JSON.parse(readFileSync(join(config.state_dir, "runs", `${job.id}.json`), "utf8")))
 }
