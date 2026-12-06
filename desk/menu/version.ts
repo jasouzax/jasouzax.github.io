@@ -5,7 +5,8 @@ import { mount_options } from "./options.ts"
 import { state, text } from "../index.ts"
 import { history_page, history_cursor, history_refs, type History_Commit, type History_Ref } from "../../shared/repo/history.ts"
 import { history_graph, history_tree, type Commit_Entry } from "./version/model.ts"
-import { get_auth } from "../work/sign.ts"
+import { repository_json as read_json } from "./version/read.ts"
+import { init_version_files } from "./version/files.ts"
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, class_name = "", value = ""): HTMLElementTagNameMap[K] {
     const node = document.createElement(tag)
@@ -66,28 +67,6 @@ function map_markup(commits: History_Commit[], refs: History_Ref[], base: string
     return map
 }
 
-async function read_json(url: URL, signal: AbortSignal): Promise<unknown> {
-    const local = (await get_auth().catch(() => null))?.host_login && url.hostname.startsWith("repo.")
-    const target = local ? new URL(`/api/_/repo${url.pathname}${url.search}`, location.origin) : url
-    const response = await fetch(target, { credentials: local ? "same-origin" : "omit", cache: "no-store", signal })
-    if (!response.ok) throw new Error(`Repository history: ${response.status}`)
-    const length = Number(response.headers.get("content-length"))
-    if (length > 2 * 1024 * 1024) throw new Error("Repository history is too large")
-    if (!response.body) throw new Error("Repository history is empty")
-    const reader = response.body.getReader(), decoder = new TextDecoder()
-    let total = 0, value = ""
-    try {
-        while (true) {
-            const chunk = await reader.read()
-            if (chunk.done) break
-            total += chunk.value.byteLength
-            if (total > 2 * 1024 * 1024) { await reader.cancel(); throw new Error("Repository history is too large") }
-            value += decoder.decode(chunk.value, { stream: true })
-        }
-        return JSON.parse(value + decoder.decode())
-    } finally { reader.releaseLock() }
-}
-
 export function init_versions(desk: HTMLElement): () => void {
     const abort = new AbortController(), signal = abort.signal
     const releases: (() => void)[] = []
@@ -100,9 +79,11 @@ export function init_versions(desk: HTMLElement): () => void {
         select.append(new Option("HEAD", "HEAD")); label.append(select)
         const refresh = element("button", "", text("folder_refresh")); refresh.type = "button"
         const older = element("button", "", text("version_older")); older.type = "button"; older.hidden = true
+        older.dataset.versionOlder = ""
         const status = element("p", "version_status"); status.setAttribute("role", "status")
         tools.append(label, refresh, older)
         panel.append(list)
+        const select_commit = init_version_files(panel, url, tools, status, signal)
         tools.append(status); releases.push(mount_options(panel, tools))
         let refs: History_Ref[] = [], serial = 0, started = false, loaded_ref = ""
         let snapshot: History_Commit[] = [], next: string | null = null
@@ -143,9 +124,11 @@ export function init_versions(desk: HTMLElement): () => void {
                 list.replaceChildren(...history_tree(commits).map(item => entry(item, labels)))
                 panel.querySelector(":scope > .desk_map")?.remove()
                 list.after(map_markup(commits, refs, url.href))
+                select_commit(append ? undefined : commits[0]?.id ?? "")
                 loaded_ref = select.value
                 snapshot = commits; next = page.next
-                older.hidden = !next
+                older.toggleAttribute("data-available", !!next)
+                older.hidden = !next || list.hidden
                 status.textContent = commits.length ? `${commits.length} ${text("version_commits")}` : text("version_empty")
             } catch {
                 controller.abort()
@@ -160,12 +143,18 @@ export function init_versions(desk: HTMLElement): () => void {
         select.addEventListener("change", () => { void load(false) }, { signal })
         refresh.addEventListener("click", () => { void load(true) }, { signal })
         older.addEventListener("click", () => { void load(false, true) }, { signal })
+        panel.addEventListener("click", event => {
+            const head = (event.target as Element).closest<HTMLElement>(".desk_side_item_head")
+            const id = head?.closest<HTMLElement>("[data-entry-id]")?.dataset.entryId
+            if (id) select_commit(id)
+        }, { signal })
         desk.addEventListener("toggle", activate, { signal, capture: true })
         desk.addEventListener("click", event => {
             const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#version-commit-"]')
             if (!link || !/^#version-commit-(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(link.hash) || !panel.querySelector(`[id="${link.hash.slice(1)}"]`)) return
             event.preventDefault()
             const target = panel.querySelector<HTMLElement>(`[id="${link.hash.slice(1)}"]`)!
+            select_commit(link.hash.slice("#version-commit-".length))
             for (let parent: HTMLElement | null = target; parent && parent !== panel; parent = parent.parentElement) if (parent instanceof HTMLDetailsElement) parent.open = true
             const details = target.querySelector<HTMLDetailsElement>(":scope > details")
             if (details) details.open = true

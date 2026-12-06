@@ -1,12 +1,13 @@
 /** Real Git metadata includes merge parents and peeled annotated tags without changing the working repository. */
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs"
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { execFileSync } from "node:child_process"
 import { git_read } from "../../../../src/server/repo/index.ts"
 import { history_commits, history_page, history_refs } from "../../../../shared/repo/history.ts"
+import { repository_tree } from "../../../../shared/repo/tree.ts"
 
 test("repository history returns a real no-ff DAG and annotated tag commit", async () => {
     const root = mkdtempSync(join(tmpdir(), "jazu-history-"))
@@ -57,5 +58,28 @@ test("older history stays pinned when the branch advances and cursors reject inv
             url.searchParams.set("cursor", cursor)
             assert.equal(git_read(root, "log", url).status, 400)
         }
+    } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test("historical directory reads enumerate children and blobs retain pinned bytes", async () => {
+    const root = mkdtempSync(join(tmpdir(), "jazu-history-files-"))
+    const git = (...args: string[]) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim()
+    try {
+        git("init", "--initial-branch=main"); git("config", "user.name", "History test"); git("config", "user.email", "history@example.invalid")
+        mkdirSync(join(root, "docs")); writeFileSync(join(root, "docs", "read me.txt"), "old bytes\n")
+        git("add", "."); git("commit", "-m", "Original file")
+        const revision = git("rev-parse", "HEAD")
+        writeFileSync(join(root, "docs", "read me.txt"), "new bytes\n"); git("add", "."); git("commit", "-m", "Changed file")
+        const url = new URL(`https://repo.example.com/example/_/tree?ref=${revision}`)
+        const root_entries = repository_tree(await git_read(root, "tree", url).json())
+        assert.deepEqual(root_entries.map(entry => [entry.name, entry.kind]), [["docs", "tree"]])
+        url.searchParams.set("path", "docs")
+        const entries = repository_tree(await git_read(root, "tree", url).json())
+        assert.deepEqual(entries.map(entry => [entry.name, entry.kind]), [["read me.txt", "blob"]])
+        url.searchParams.set("path", "docs/read me.txt")
+        assert.equal(await git_read(root, "blob", url).text(), "old bytes\n")
+        assert.equal(git_read(root, "tree", url).status, 404)
+        url.searchParams.set("path", "../secret")
+        assert.equal(git_read(root, "blob", url).status, 400)
     } finally { rmSync(root, { recursive: true, force: true }) }
 })

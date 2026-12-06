@@ -46,8 +46,9 @@ export function git_read(repository: string, action: string, url: URL): Response
             return Response.json({ commits: commits.slice(0, history_limit), next })
         }
         if (action === "tree") {
-            const entries = git(["ls-tree", "-z", ref, "--", ...(path ? [path] : [])]).toString("utf8").split("\0").filter(Boolean).map(line => {
-                const [metadata, name] = line.split("\t"); const [mode, kind, hash] = metadata.split(" "); return { name, mode, kind, hash }
+            const entries = git(["ls-tree", "-z", path ? `${ref}:${path}` : ref]).toString("utf8").split("\0").filter(Boolean).map(line => {
+                const boundary = line.indexOf("\t"), name = line.slice(boundary + 1)
+                const [mode, kind, hash] = line.slice(0, boundary).split(" "); return { name, mode, kind, hash }
             })
             return Response.json({ entries })
         }

@@ -25,6 +25,7 @@ const runtime_keys = [
     "save_destination", "save_overwrite",
     "audio", "mute",
     "version_ref", "version_parents", "version_loading", "version_empty", "version_unavailable", "version_commits", "version_older",
+    "version_browse", "version_history", "version_up", "version_submodule", "version_directory_empty",
     "window_hidden", "window_show", "window_hide", "window_unhide", "window_minimized", "windows_empty",
     "sign_out_google",
     "sign_out_google_title",
