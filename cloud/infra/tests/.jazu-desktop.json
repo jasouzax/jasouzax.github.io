@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./bootstrap.tftest.hcl": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./fixtures": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "infra-tests-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 800,
+      "height": 40,
+      "text": "tests/ · mocked bootstrap checks",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "tests/ · mocked bootstrap checks",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "infra-tests-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 800,
+      "height": 40,
+      "text": "Mock provider resources and a minimal Worker input validate the main root.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-tests-panel",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 880,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "infra-tests-section",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 800,
+      "height": 40,
+      "text": "Source entries and related inputs",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Source entries and related inputs",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "infra-tests-about-bootstrap.tftest.hcl",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Fresh-account node origins,\nAccess-token management/reuse\nand namespace preservation.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-tests-about-fixtures",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Minimal Worker and DO exports\nused as synthetic bundle input.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-tests-note",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 800,
+      "height": 80,
+      "text": "Checks configuration behavior, resource wiring and migration preservation.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.9
+  }
+}

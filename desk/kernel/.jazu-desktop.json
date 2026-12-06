@@ -1,0 +1,345 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./process.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./types.ts": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./wasm_host.ts": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./worker.ts": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./worker_runtime.ts": {
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./wasm_protocol.ts": {
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./procfs.ts": {
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "kernel-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "kernel/ · process table and worker ABI",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "kernel/ · process table and worker ABI",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "kernel-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "DOM-free process table and isolated program workers. Adapters supply the window UI and filesystem.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "kernel-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "kernel-group-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1200,
+      "height": 40,
+      "text": "Process table and worker launch",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Process table and worker launch",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "kernel-about-process.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "DOM-free process table and\nstreams; program start, kill\nand lifecycle.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "kernel-about-types.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Process, program and\nfilesystem contracts shared\nby runtime adapters.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "kernel-about-wasm_host.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Registers compiled images;\nworker launch and\nsyscall/descriptor\nmediation.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "kernel-panel-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "kernel-group-1",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1200,
+      "height": 40,
+      "text": "Worker ABI and Emscripten I/O",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Worker ABI and Emscripten I/O",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "kernel-about-worker.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "One worker ABI for every\ncompiled program; program\nmanifests supply loaders.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "kernel-about-worker_runtime.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Emscripten FS/TTY runtime\nbridge to shared-memory\nkernel operations.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "kernel-about-wasm_protocol.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Versioned shared-memory ABI.\nRPC buffers, descriptors, message\ntypes and errno contracts.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "kernel-edge-worker.ts-worker_runtime.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "kernel-edge-worker_runtime.ts-wasm_protocol.ts",
+      "kind": "elbow",
+      "x": 760,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "kernel-panel-2",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 520,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "kernel-group-2",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 1200,
+      "height": 40,
+      "text": "Virtual process records",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Virtual process records",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "kernel-about-procfs.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Browser process/system\nsnapshots for the virtual\nproc filesystem.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "kernel-note",
+      "kind": "text",
+      "x": 40,
+      "y": 760,
+      "width": 1200,
+      "height": 80,
+      "text": "Arrows show selected nearby implementation dependencies. Cards explain other cross-folder relationships.\nShared protocols/data live in shared/; compiled browser payloads live in build/.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

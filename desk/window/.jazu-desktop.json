@@ -1,0 +1,645 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./index.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./head.ts": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./preview.ts": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./previews.ts": {
+      "x": 1240,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./text.ts": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./text": {
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./note.ts": {
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./note": {
+      "x": 1240,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./folder.ts": {
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./folder": {
+      "x": 440,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./media.ts": {
+      "x": 840,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./media": {
+      "x": 1240,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./page.ts": {
+      "x": 40,
+      "y": 720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./development.ts": {
+      "x": 40,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell.ts": {
+      "x": 440,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./autojs.ts": {
+      "x": 840,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./autosite.ts": {
+      "x": 1240,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./messages.ts": {
+      "x": 40,
+      "y": 1080,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "window-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1600,
+      "height": 40,
+      "text": "window/ · resource bodies and views",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "window/ · resource bodies and views",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "window-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1600,
+      "height": 40,
+      "text": "Grouped responsibilities; arrows show selected local implementation dependencies.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "window-group-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1600,
+      "height": 40,
+      "text": "Body selection and resource framing",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Body selection and resource framing",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "window-about-index.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Selects URI/plugin/body,\nloads files and binds\nview/edit/save lifecycle.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-about-head.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Typed window-head part\nlookup for bodies and\nactions.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-about-preview.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Local resource previews; no\ninput is uploaded.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-about-previews.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Bounded folder-card\npreviews, syntax excerpts\nand home-backed cache.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-edge-index.ts-head.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "window-panel-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "window-group-1",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1600,
+      "height": 40,
+      "text": "Text and notebook bodies",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Text and notebook bodies",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "window-about-text.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Text/hex editor and limits\nwith shared\ndraft/save/comparison hooks.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-about-text",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "MIME-aware tokenization\nand syntax-color rendering.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-about-note.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Markdown and Jupyter\nview/edit body selection.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-about-note",
+      "kind": "text",
+      "x": 1240,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Structured notebook editor with\nshared document and save state.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-edge-text.ts-text",
+      "kind": "elbow",
+      "x": 360,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "window-edge-note.ts-note",
+      "kind": "elbow",
+      "x": 1160,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "window-panel-2",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 520,
+      "width": 1680,
+      "height": 360,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "window-group-2",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 1600,
+      "height": 40,
+      "text": "Folders, media and sandbox HTML",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Folders, media and sandbox HTML",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "window-about-folder.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Folder view, cards/previews\nand context/drag operations.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-about-folder",
+      "kind": "text",
+      "x": 440,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Selection, cover, rename/ZIP\nand checked file import/move.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-about-media.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Image/audio/video resource\nview with per-window audio\nstate.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-about-media",
+      "kind": "text",
+      "x": 1240,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Media editor conversion settings\nand lazy local PDF viewer.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-about-page.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 760,
+      "width": 320,
+      "height": 120,
+      "text": "HTML resources use shared\ndraft bytes in an opaque,\nscript-free sandbox.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-edge-folder.ts-folder",
+      "kind": "elbow",
+      "x": 360,
+      "y": 560,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "window-panel-3",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 880,
+      "width": 1680,
+      "height": 360,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "window-group-3",
+      "kind": "text",
+      "x": 40,
+      "y": 880,
+      "width": 1600,
+      "height": 40,
+      "text": "Programs and remote views",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Programs and remote views",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "window-about-development.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 960,
+      "width": 320,
+      "height": 120,
+      "text": "Run genuine Pyodide CPython\nor LLVM Clang through the\nexisting isolated worker\nkernel.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-about-shell.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 960,
+      "width": 320,
+      "height": 120,
+      "text": "Shared shell contracts and\ninitialization.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-about-autojs.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 960,
+      "width": 320,
+      "height": 120,
+      "text": "Remote automation log/source\nbody and source-specific API\ncontrols.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-about-autosite.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 960,
+      "width": 320,
+      "height": 120,
+      "text": "Live remote browser view\nwith address, pointer/touch,\naudio and input.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-about-messages.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 1120,
+      "width": 320,
+      "height": 120,
+      "text": "Direct encrypted chat:\nbrowser guests, private\nDrive keys and owner-only\nclient navigation.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "window-note",
+      "kind": "text",
+      "x": 40,
+      "y": 1280,
+      "width": 1600,
+      "height": 80,
+      "text": "Arrows show selected nearby implementation dependencies. Cards explain other cross-folder relationships.\nShared protocols/data live in shared/; compiled browser payloads live in build/.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}

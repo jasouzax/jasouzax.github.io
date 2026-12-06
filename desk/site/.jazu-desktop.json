@@ -1,0 +1,681 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./page.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./spa.ts": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./navigation.ts": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./loading.ts": {
+      "x": 1240,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./boot.ts": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./theme_switch.ts": {
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./menus.ts": {
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./scroll.ts": {
+      "x": 1240,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./expertise.ts": {
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./search.ts": {
+      "x": 440,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./pager.ts": {
+      "x": 840,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./print.ts": {
+      "x": 40,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./rireki_editor.ts": {
+      "x": 440,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./dialog.ts": {
+      "x": 840,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./pwa.ts": {
+      "x": 40,
+      "y": 960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./service_worker.ts": {
+      "x": 440,
+      "y": 960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./notifications.ts": {
+      "x": 840,
+      "y": 960,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "site-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1600,
+      "height": 40,
+      "text": "site/ · page lifecycle",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "site/ · page lifecycle",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "site-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1600,
+      "height": 40,
+      "text": "Grouped responsibilities; arrows show selected local implementation dependencies.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "site-group-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1600,
+      "height": 40,
+      "text": "Page lifecycle and SPA transactions",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Page lifecycle and SPA transactions",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "site-about-page.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Page entry initializes UI,\nsign-in, realtime, desk,\nprint and blog media.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-about-spa.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Same-origin JSON navigation,\nguarded page swap and\nlifecycle refresh.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-about-navigation.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "A persistent local document\ncan finish its transaction\nbefore a same-document page\nswap.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-about-loading.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Loading-owner lifecycle;\nwaits CSS/fonts/resources\nand controls the overlay.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-edge-page.ts-spa.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "site-edge-spa.ts-navigation.ts",
+      "kind": "elbow",
+      "x": 760,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "site-panel-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "site-group-1",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1600,
+      "height": 40,
+      "text": "Boot and visual navigation",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Boot and visual navigation",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "site-about-boot.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Early JavaScript/loading\nbootstrap and\nsignature/skeleton capture.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-about-theme_switch.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Swaps theme CSS, fonts and\nscripts with\nloading/background\ncoordination.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-about-menus.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "List filters,\ncopy/chips/time UI and\ntheme-radio synchronization.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-about-scroll.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Active-tab spy and reveal\nbehavior from\nscroll/viewport position.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-edge-theme_switch.ts-menus.ts",
+      "kind": "elbow",
+      "x": 760,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "site-panel-2",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 520,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "site-group-2",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 1600,
+      "height": 40,
+      "text": "Expertise interaction",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Expertise interaction",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "site-about-expertise.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Enhances CSS/scroll\nexpertise slides, search and\nselected fragments.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-about-search.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Expertise search focus and\nslide-fragment navigation.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-about-pager.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Accessible slide pager\ncontrols for long slide\ncollections.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-edge-expertise.ts-search.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 560,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "site-panel-3",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 720,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "site-group-3",
+      "kind": "text",
+      "x": 40,
+      "y": 720,
+      "width": 1600,
+      "height": 40,
+      "text": "Print and modal helpers",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Print and modal helpers",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "site-about-print.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "Print-time dates and\neditable resume form setup.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-about-rireki_editor.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "Editable resume/form\nprojections using shared\nprint/date rules.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-about-dialog.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "Small native-modal\nprimitives: labelled fields,\ninline validation and\nexplicit cancellation.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-edge-print.ts-rireki_editor.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 760,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "site-panel-4",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 920,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "site-group-4",
+      "kind": "text",
+      "x": 40,
+      "y": 920,
+      "width": 1600,
+      "height": 40,
+      "text": "Offline and notification lifecycle",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Offline and notification lifecycle",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "site-about-pwa.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 1000,
+      "width": 320,
+      "height": 120,
+      "text": "Service-worker registration\nand install/offline UI\nlifecycle.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-about-service_worker.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 1000,
+      "width": 320,
+      "height": 120,
+      "text": "Public build snapshots are\natomic.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-about-notifications.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 1000,
+      "width": 320,
+      "height": 120,
+      "text": "Encrypted notification\npreview, Push subscription\nand native notices.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "site-note",
+      "kind": "text",
+      "x": 40,
+      "y": 1160,
+      "width": 1600,
+      "height": 80,
+      "text": "Arrows show selected nearby implementation dependencies. Cards explain other cross-folder relationships.\nShared protocols/data live in shared/; compiled browser payloads live in build/.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}

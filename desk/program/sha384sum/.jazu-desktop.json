@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./program.json": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./sha-private.h": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./sha.h": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./sha384-512.c": {
+      "x": 40,
+      "y": 320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./sha384sum.c": {
+      "x": 440,
+      "y": 320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./LICENSE": {
+      "x": 840,
+      "y": 320,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "program-sha384sum-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "sha384sum/ · source and runtime inputs",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "sha384sum/ · source and runtime inputs",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "program-sha384sum-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "Commands: sha384sum",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-sha384sum-panel-files",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1280,
+      "height": 360,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "program-sha384sum-group-files",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1200,
+      "height": 40,
+      "text": "Local package inputs and declarations",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Local package inputs and declarations",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "program-sha384sum-about-program.json",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Commands/version and file paths.\nPins expected WASM hash;\nmay also pin upstream source.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-sha384sum-about-sha-private.h",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "SHA reference implementation\nand interfaces used by\nsha384sum.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-sha384sum-about-sha.h",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "SHA reference implementation\nand interfaces used by\nsha384sum.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-sha384sum-about-sha384-512.c",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 120,
+      "text": "SHA reference implementation\nand interfaces used by\nsha384sum.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-sha384sum-about-sha384sum.c",
+      "kind": "text",
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 120,
+      "text": "Local compiled command source.\nUses the shared program\nbuild/runtime contract.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-sha384sum-about-LICENSE",
+      "kind": "text",
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 120,
+      "text": "Retained source license\nand distribution attribution.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-sha384sum-note",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 1200,
+      "height": 80,
+      "text": "Build output: build/sha384sum/. Source/support files are separate from generated JS/WASM artifacts.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

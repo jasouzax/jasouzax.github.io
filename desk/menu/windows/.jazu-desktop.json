@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./groups.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./snapshot.ts": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./model.ts": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./store.ts": {
+      "x": 40,
+      "y": 320,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "menu-windows-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "windows/ · implementation helpers",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "windows/ · implementation helpers",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "menu-windows-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "Grouped responsibilities; arrows show selected local implementation dependencies.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-windows-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1280,
+      "height": 360,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "menu-windows-group-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1200,
+      "height": 40,
+      "text": "Saved group, snapshot, validation and storage",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Saved group, snapshot, validation and storage",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "menu-windows-about-groups.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Exports: init_desktop_groups",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-windows-about-snapshot.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Capture current documents\nsynchronously; restoring\nnever writes source files or\nresumes live processes.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-windows-about-model.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Browser-local desktop\nsnapshots: bounded documents\nand an acyclic split graph,\nnot live processes.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-windows-about-store.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 120,
+      "text": "IndexedDB transactions\nenforce revisions and unique\nnames across tabs.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-windows-edge-groups.ts-snapshot.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "menu-windows-edge-snapshot.ts-model.ts",
+      "kind": "elbow",
+      "x": 760,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "menu-windows-note",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 1200,
+      "height": 80,
+      "text": "Arrows show selected nearby implementation dependencies. Cards explain other cross-folder relationships.\nShared protocols/data live in shared/; compiled browser payloads live in build/.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

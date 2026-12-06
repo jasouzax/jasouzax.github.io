@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./pipeline.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "tags-project-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 800,
+      "height": 40,
+      "text": "project/ · authored pipeline → public UI",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "project/ · authored pipeline → public UI",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "tags-project-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 800,
+      "height": 40,
+      "text": "../project.tsx uses this projection while expanding the public project desk.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "tags-project-panel-files",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 880,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "tags-project-section-files",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 800,
+      "height": 40,
+      "text": "Implementation and output",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Implementation and output",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "tags-project-about-pipeline.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Copies explicitly authored UI.\nPipeline execution steps/secrets\nremain outside public markup.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "tags-project-context",
+      "kind": "text",
+      "x": 440,
+      "y": 160,
+      "width": 360,
+      "height": 120,
+      "text": "The output is public project UI, not a CI executor. Actual node jobs run under src/server/pipeline/.",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

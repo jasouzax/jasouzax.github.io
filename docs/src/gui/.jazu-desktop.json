@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./native.md": {
+      "x": 480,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "src-gui-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "gui/ · native desktop integration",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "gui/ · native desktop integration",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "src-gui-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "native.md expands ../gui.md. The local workspace and external pages have different privileges.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-gui-input",
+      "kind": "text",
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 160,
+      "text": "TRUSTED LOCAL PAGE\nElectron hosts localhost /desk.\nSandboxed preload relays the\nvalidated host message envelope.",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-gui-about-native.md",
+      "kind": "text",
+      "x": 480,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Desktop bridge and OS integration.\nLocal origin, sandbox, filesystem,\nPTY, audio and window adapters.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-gui-output",
+      "kind": "text",
+      "x": 920,
+      "y": 160,
+      "width": 320,
+      "height": 200,
+      "text": "NATIVE CAPABILITIES\nOwning-frame IPC → desktop RPC\nor the framed shared host process.\nFilesystem, clipboard and terminals;\nOS-specific input/audio/windows.",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-gui-edge-input-reading",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-gui-edge-reading-output",
+      "kind": "elbow",
+      "x": 800,
+      "y": 160,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-gui-reading-note",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 1200,
+      "height": 80,
+      "text": "External browser pages receive no native bridge. Reload closes native terminal sessions.\nRelated: ../../arch/desktop.md and ../bootstrap.md; the actual implementation lives in ../../../src/gui/.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./proc.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./host.ts": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./desktop.ts": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./native_windows.ts": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./audio.ts": {
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./text.ts": {
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "host-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "host/ · local native capabilities",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "host/ · local native capabilities",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "host-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "Grouped responsibilities; arrows show selected local implementation dependencies.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "host-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "host-group-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1200,
+      "height": 40,
+      "text": "Select execution and attach local bridge",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Select execution and attach local bridge",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "host-about-proc.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Connects terminal windows to\nbrowser, native or selected\nremote execution.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "host-about-host.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Page-side device bridge:\nprobes, opens native shells\nand restores leases.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "host-about-desktop.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Local Electron desktop\ncontrols and filesystem\nmount.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "host-edge-proc.ts-host.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "host-panel-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "host-group-1",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1200,
+      "height": 40,
+      "text": "Native surface controls",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Native surface controls",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "host-about-native_windows.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Native applications occupy\nordinary desk slots; IPC\nreceives rectangles only\nafter browser layout…",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "host-about-audio.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Recording starts only on a\nlocal user's explicit\naction; raw samples stay in\nthis page until downloaded.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "host-about-text.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Native controls share the\nauthored UI dictionaries\nwith every other desk menu.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "host-edge-audio.ts-text.ts",
+      "kind": "elbow",
+      "x": 760,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "host-note",
+      "kind": "text",
+      "x": 40,
+      "y": 560,
+      "width": 1200,
+      "height": 80,
+      "text": "Arrows show selected nearby implementation dependencies. Cards explain other cross-folder relationships.\nShared protocols/data live in shared/; compiled browser payloads live in build/.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

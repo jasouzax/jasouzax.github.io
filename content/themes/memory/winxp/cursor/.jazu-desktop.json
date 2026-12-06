@@ -1,0 +1,1549 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./3dgarro.png": {
+      "x": 40,
+      "y": 160,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dgmove.png": {
+      "x": 280,
+      "y": 160,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dgnesw.png": {
+      "x": 520,
+      "y": 160,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dgno.png": {
+      "x": 760,
+      "y": 160,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dgns.png": {
+      "x": 1000,
+      "y": 160,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dgnwse.png": {
+      "x": 1240,
+      "y": 160,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dgwe.png": {
+      "x": 40,
+      "y": 200,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dsmove.png": {
+      "x": 280,
+      "y": 200,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dsns.png": {
+      "x": 520,
+      "y": 200,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dsnwse.png": {
+      "x": 760,
+      "y": 200,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dwarro.png": {
+      "x": 1000,
+      "y": 200,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dwmove.png": {
+      "x": 1240,
+      "y": 200,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dwnesw.png": {
+      "x": 40,
+      "y": 240,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dwno.png": {
+      "x": 280,
+      "y": 240,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dwns.png": {
+      "x": 520,
+      "y": 240,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dwnwse.png": {
+      "x": 760,
+      "y": 240,
+      "width": 200,
+      "height": 40
+    },
+    "file:./3dwwe.png": {
+      "x": 1000,
+      "y": 240,
+      "width": 200,
+      "height": 40
+    },
+    "file:./arrow_i.png": {
+      "x": 40,
+      "y": 320,
+      "width": 200,
+      "height": 40
+    },
+    "file:./arrow_il.png": {
+      "x": 280,
+      "y": 320,
+      "width": 200,
+      "height": 40
+    },
+    "file:./arrow_im.png": {
+      "x": 520,
+      "y": 320,
+      "width": 200,
+      "height": 40
+    },
+    "file:./arrow_l.png": {
+      "x": 760,
+      "y": 320,
+      "width": 200,
+      "height": 40,
+      "border": "#21788c"
+    },
+    "file:./arrow_m.png": {
+      "x": 1000,
+      "y": 320,
+      "width": 200,
+      "height": 40
+    },
+    "file:./arrow_r.png": {
+      "x": 1240,
+      "y": 320,
+      "width": 200,
+      "height": 40
+    },
+    "file:./arrow_rl.png": {
+      "x": 40,
+      "y": 360,
+      "width": 200,
+      "height": 40
+    },
+    "file:./arrow_rm.png": {
+      "x": 280,
+      "y": 360,
+      "width": 200,
+      "height": 40
+    },
+    "file:./beam_i.png": {
+      "x": 40,
+      "y": 440,
+      "width": 200,
+      "height": 40
+    },
+    "file:./beam_il.png": {
+      "x": 280,
+      "y": 440,
+      "width": 200,
+      "height": 40
+    },
+    "file:./beam_im.png": {
+      "x": 520,
+      "y": 440,
+      "width": 200,
+      "height": 40
+    },
+    "file:./beam_l.png": {
+      "x": 760,
+      "y": 440,
+      "width": 200,
+      "height": 40
+    },
+    "file:./beam_m.png": {
+      "x": 1000,
+      "y": 440,
+      "width": 200,
+      "height": 40
+    },
+    "file:./beam_r.png": {
+      "x": 1240,
+      "y": 440,
+      "width": 200,
+      "height": 40
+    },
+    "file:./beam_rl.png": {
+      "x": 40,
+      "y": 480,
+      "width": 200,
+      "height": 40,
+      "border": "#21788c"
+    },
+    "file:./beam_rm.png": {
+      "x": 280,
+      "y": 480,
+      "width": 200,
+      "height": 40
+    },
+    "file:./busy_i.png": {
+      "x": 40,
+      "y": 560,
+      "width": 200,
+      "height": 40
+    },
+    "file:./busy_il.png": {
+      "x": 280,
+      "y": 560,
+      "width": 200,
+      "height": 40
+    },
+    "file:./busy_im.png": {
+      "x": 520,
+      "y": 560,
+      "width": 200,
+      "height": 40
+    },
+    "file:./busy_l.png": {
+      "x": 760,
+      "y": 560,
+      "width": 200,
+      "height": 40
+    },
+    "file:./busy_m.png": {
+      "x": 1000,
+      "y": 560,
+      "width": 200,
+      "height": 40
+    },
+    "file:./busy_r.png": {
+      "x": 1240,
+      "y": 560,
+      "width": 200,
+      "height": 40
+    },
+    "file:./busy_rl.png": {
+      "x": 40,
+      "y": 600,
+      "width": 200,
+      "height": 40
+    },
+    "file:./busy_rm.png": {
+      "x": 280,
+      "y": 600,
+      "width": 200,
+      "height": 40
+    },
+    "file:./cross_i.png": {
+      "x": 40,
+      "y": 680,
+      "width": 200,
+      "height": 40
+    },
+    "file:./cross_il.png": {
+      "x": 280,
+      "y": 680,
+      "width": 200,
+      "height": 40
+    },
+    "file:./cross_im.png": {
+      "x": 520,
+      "y": 680,
+      "width": 200,
+      "height": 40
+    },
+    "file:./cross_l.png": {
+      "x": 760,
+      "y": 680,
+      "width": 200,
+      "height": 40
+    },
+    "file:./cross_m.png": {
+      "x": 1000,
+      "y": 680,
+      "width": 200,
+      "height": 40
+    },
+    "file:./cross_r.png": {
+      "x": 1240,
+      "y": 680,
+      "width": 200,
+      "height": 40
+    },
+    "file:./cross_rl.png": {
+      "x": 40,
+      "y": 720,
+      "width": 200,
+      "height": 40,
+      "border": "#21788c"
+    },
+    "file:./cross_rm.png": {
+      "x": 280,
+      "y": 720,
+      "width": 200,
+      "height": 40
+    },
+    "file:./harrow.png": {
+      "x": 40,
+      "y": 800,
+      "width": 200,
+      "height": 40,
+      "border": "#21788c"
+    },
+    "file:./hcross.png": {
+      "x": 280,
+      "y": 800,
+      "width": 200,
+      "height": 40
+    },
+    "file:./hibeam.png": {
+      "x": 520,
+      "y": 800,
+      "width": 200,
+      "height": 40
+    },
+    "file:./hmove.png": {
+      "x": 760,
+      "y": 800,
+      "width": 200,
+      "height": 40,
+      "border": "#21788c"
+    },
+    "file:./hnesw.png": {
+      "x": 1000,
+      "y": 800,
+      "width": 200,
+      "height": 40
+    },
+    "file:./hnodrop.png": {
+      "x": 1240,
+      "y": 800,
+      "width": 200,
+      "height": 40
+    },
+    "file:./hns.png": {
+      "x": 40,
+      "y": 840,
+      "width": 200,
+      "height": 40
+    },
+    "file:./hnwse.png": {
+      "x": 280,
+      "y": 840,
+      "width": 200,
+      "height": 40
+    },
+    "file:./hwe.png": {
+      "x": 520,
+      "y": 840,
+      "width": 200,
+      "height": 40
+    },
+    "file:./help_i.png": {
+      "x": 40,
+      "y": 920,
+      "width": 200,
+      "height": 40
+    },
+    "file:./help_il.png": {
+      "x": 280,
+      "y": 920,
+      "width": 200,
+      "height": 40
+    },
+    "file:./help_im.png": {
+      "x": 520,
+      "y": 920,
+      "width": 200,
+      "height": 40
+    },
+    "file:./help_l.png": {
+      "x": 760,
+      "y": 920,
+      "width": 200,
+      "height": 40,
+      "border": "#21788c"
+    },
+    "file:./help_m.png": {
+      "x": 1000,
+      "y": 920,
+      "width": 200,
+      "height": 40
+    },
+    "file:./help_r.png": {
+      "x": 1240,
+      "y": 920,
+      "width": 200,
+      "height": 40
+    },
+    "file:./help_rl.png": {
+      "x": 40,
+      "y": 960,
+      "width": 200,
+      "height": 40
+    },
+    "file:./help_rm.png": {
+      "x": 280,
+      "y": 960,
+      "width": 200,
+      "height": 40
+    },
+    "file:./lappstrt.png": {
+      "x": 40,
+      "y": 1040,
+      "width": 200,
+      "height": 40
+    },
+    "file:./larrow.png": {
+      "x": 280,
+      "y": 1040,
+      "width": 200,
+      "height": 40
+    },
+    "file:./lcross.png": {
+      "x": 520,
+      "y": 1040,
+      "width": 200,
+      "height": 40
+    },
+    "file:./libeam.png": {
+      "x": 760,
+      "y": 1040,
+      "width": 200,
+      "height": 40
+    },
+    "file:./lmove.png": {
+      "x": 1000,
+      "y": 1040,
+      "width": 200,
+      "height": 40
+    },
+    "file:./lnesw.png": {
+      "x": 1240,
+      "y": 1040,
+      "width": 200,
+      "height": 40
+    },
+    "file:./lnodrop.png": {
+      "x": 40,
+      "y": 1080,
+      "width": 200,
+      "height": 40
+    },
+    "file:./lns.png": {
+      "x": 280,
+      "y": 1080,
+      "width": 200,
+      "height": 40
+    },
+    "file:./lnwse.png": {
+      "x": 520,
+      "y": 1080,
+      "width": 200,
+      "height": 40
+    },
+    "file:./lwait.png": {
+      "x": 760,
+      "y": 1080,
+      "width": 200,
+      "height": 40
+    },
+    "file:./lwe.png": {
+      "x": 1000,
+      "y": 1080,
+      "width": 200,
+      "height": 40
+    },
+    "file:./move_i.png": {
+      "x": 40,
+      "y": 1160,
+      "width": 200,
+      "height": 40
+    },
+    "file:./move_il.png": {
+      "x": 280,
+      "y": 1160,
+      "width": 200,
+      "height": 40
+    },
+    "file:./move_im.png": {
+      "x": 520,
+      "y": 1160,
+      "width": 200,
+      "height": 40
+    },
+    "file:./move_l.png": {
+      "x": 760,
+      "y": 1160,
+      "width": 200,
+      "height": 40,
+      "border": "#21788c"
+    },
+    "file:./move_m.png": {
+      "x": 1000,
+      "y": 1160,
+      "width": 200,
+      "height": 40
+    },
+    "file:./move_r.png": {
+      "x": 1240,
+      "y": 1160,
+      "width": 200,
+      "height": 40
+    },
+    "file:./move_rl.png": {
+      "x": 40,
+      "y": 1200,
+      "width": 200,
+      "height": 40
+    },
+    "file:./move_rm.png": {
+      "x": 280,
+      "y": 1200,
+      "width": 200,
+      "height": 40
+    },
+    "file:./no_i.png": {
+      "x": 40,
+      "y": 1280,
+      "width": 200,
+      "height": 40
+    },
+    "file:./no_il.png": {
+      "x": 280,
+      "y": 1280,
+      "width": 200,
+      "height": 40
+    },
+    "file:./no_im.png": {
+      "x": 520,
+      "y": 1280,
+      "width": 200,
+      "height": 40
+    },
+    "file:./no_l.png": {
+      "x": 760,
+      "y": 1280,
+      "width": 200,
+      "height": 40,
+      "border": "#21788c"
+    },
+    "file:./no_m.png": {
+      "x": 1000,
+      "y": 1280,
+      "width": 200,
+      "height": 40
+    },
+    "file:./no_r.png": {
+      "x": 1240,
+      "y": 1280,
+      "width": 200,
+      "height": 40
+    },
+    "file:./no_rl.png": {
+      "x": 40,
+      "y": 1320,
+      "width": 200,
+      "height": 40
+    },
+    "file:./no_rm.png": {
+      "x": 280,
+      "y": 1320,
+      "width": 200,
+      "height": 40
+    },
+    "file:./cross.png": {
+      "x": 40,
+      "y": 1400,
+      "width": 200,
+      "height": 40
+    },
+    "file:./pen_i.png": {
+      "x": 40,
+      "y": 1480,
+      "width": 200,
+      "height": 40
+    },
+    "file:./pen_il.png": {
+      "x": 280,
+      "y": 1480,
+      "width": 200,
+      "height": 40
+    },
+    "file:./pen_im.png": {
+      "x": 520,
+      "y": 1480,
+      "width": 200,
+      "height": 40
+    },
+    "file:./pen_l.png": {
+      "x": 760,
+      "y": 1480,
+      "width": 200,
+      "height": 40
+    },
+    "file:./pen_m.png": {
+      "x": 1000,
+      "y": 1480,
+      "width": 200,
+      "height": 40
+    },
+    "file:./pen_r.png": {
+      "x": 1240,
+      "y": 1480,
+      "width": 200,
+      "height": 40
+    },
+    "file:./pen_rl.png": {
+      "x": 40,
+      "y": 1520,
+      "width": 200,
+      "height": 40
+    },
+    "file:./pen_rm.png": {
+      "x": 280,
+      "y": 1520,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size1_i.png": {
+      "x": 40,
+      "y": 1600,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size1_il.png": {
+      "x": 280,
+      "y": 1600,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size1_im.png": {
+      "x": 520,
+      "y": 1600,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size1_l.png": {
+      "x": 760,
+      "y": 1600,
+      "width": 200,
+      "height": 40,
+      "border": "#21788c"
+    },
+    "file:./size1_m.png": {
+      "x": 1000,
+      "y": 1600,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size1_r.png": {
+      "x": 1240,
+      "y": 1600,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size1_rl.png": {
+      "x": 40,
+      "y": 1640,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size1_rm.png": {
+      "x": 280,
+      "y": 1640,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size2_i.png": {
+      "x": 40,
+      "y": 1720,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size2_il.png": {
+      "x": 280,
+      "y": 1720,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size2_im.png": {
+      "x": 520,
+      "y": 1720,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size2_l.png": {
+      "x": 760,
+      "y": 1720,
+      "width": 200,
+      "height": 40,
+      "border": "#21788c"
+    },
+    "file:./size2_m.png": {
+      "x": 1000,
+      "y": 1720,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size2_r.png": {
+      "x": 1240,
+      "y": 1720,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size2_rl.png": {
+      "x": 40,
+      "y": 1760,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size2_rm.png": {
+      "x": 280,
+      "y": 1760,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size3_i.png": {
+      "x": 40,
+      "y": 1840,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size3_il.png": {
+      "x": 280,
+      "y": 1840,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size3_im.png": {
+      "x": 520,
+      "y": 1840,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size3_l.png": {
+      "x": 760,
+      "y": 1840,
+      "width": 200,
+      "height": 40,
+      "border": "#21788c"
+    },
+    "file:./size3_m.png": {
+      "x": 1000,
+      "y": 1840,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size3_r.png": {
+      "x": 1240,
+      "y": 1840,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size3_rl.png": {
+      "x": 40,
+      "y": 1880,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size3_rm.png": {
+      "x": 280,
+      "y": 1880,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size4_i.png": {
+      "x": 40,
+      "y": 1960,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size4_il.png": {
+      "x": 280,
+      "y": 1960,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size4_im.png": {
+      "x": 520,
+      "y": 1960,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size4_l.png": {
+      "x": 760,
+      "y": 1960,
+      "width": 200,
+      "height": 40,
+      "border": "#21788c"
+    },
+    "file:./size4_m.png": {
+      "x": 1000,
+      "y": 1960,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size4_r.png": {
+      "x": 1240,
+      "y": 1960,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size4_rl.png": {
+      "x": 40,
+      "y": 2000,
+      "width": 200,
+      "height": 40
+    },
+    "file:./size4_rm.png": {
+      "x": 280,
+      "y": 2000,
+      "width": 200,
+      "height": 40
+    },
+    "file:./up_i.png": {
+      "x": 40,
+      "y": 2080,
+      "width": 200,
+      "height": 40
+    },
+    "file:./up_il.png": {
+      "x": 280,
+      "y": 2080,
+      "width": 200,
+      "height": 40
+    },
+    "file:./up_im.png": {
+      "x": 520,
+      "y": 2080,
+      "width": 200,
+      "height": 40
+    },
+    "file:./up_l.png": {
+      "x": 760,
+      "y": 2080,
+      "width": 200,
+      "height": 40
+    },
+    "file:./up_m.png": {
+      "x": 1000,
+      "y": 2080,
+      "width": 200,
+      "height": 40
+    },
+    "file:./up_r.png": {
+      "x": 1240,
+      "y": 2080,
+      "width": 200,
+      "height": 40
+    },
+    "file:./up_rl.png": {
+      "x": 40,
+      "y": 2120,
+      "width": 200,
+      "height": 40
+    },
+    "file:./up_rm.png": {
+      "x": 280,
+      "y": 2120,
+      "width": 200,
+      "height": 40
+    },
+    "file:./wait_i.png": {
+      "x": 40,
+      "y": 2200,
+      "width": 200,
+      "height": 40
+    },
+    "file:./wait_il.png": {
+      "x": 280,
+      "y": 2200,
+      "width": 200,
+      "height": 40
+    },
+    "file:./wait_im.png": {
+      "x": 520,
+      "y": 2200,
+      "width": 200,
+      "height": 40
+    },
+    "file:./wait_l.png": {
+      "x": 760,
+      "y": 2200,
+      "width": 200,
+      "height": 40
+    },
+    "file:./wait_m.png": {
+      "x": 1000,
+      "y": 2200,
+      "width": 200,
+      "height": 40
+    },
+    "file:./wait_r.png": {
+      "x": 1240,
+      "y": 2200,
+      "width": 200,
+      "height": 40
+    },
+    "file:./wait_rl.png": {
+      "x": 40,
+      "y": 2240,
+      "width": 200,
+      "height": 40
+    },
+    "file:./wait_rm.png": {
+      "x": 280,
+      "y": 2240,
+      "width": 200,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "memory-winxp-cursor-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1400,
+      "height": 40,
+      "text": "Static cursor PNGs · pointer roles and variants",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Static cursor PNGs · pointer roles and variants",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1400,
+      "height": 40,
+      "text": "Selected roles use image-set(... 2x), half-scale hotspots and native cursor keyword fallbacks.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1480,
+      "height": 160,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1400,
+      "height": 40,
+      "text": "3D variants · 17 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "3D variants · 17 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 280,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-1",
+      "kind": "text",
+      "x": 40,
+      "y": 280,
+      "width": 1400,
+      "height": 40,
+      "text": "arrow · 8 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "arrow · 8 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-2",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 400,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-2",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 1400,
+      "height": 40,
+      "text": "beam · 8 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "beam · 8 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-3",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 520,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-3",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 1400,
+      "height": 40,
+      "text": "busy · 8 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "busy · 8 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-4",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 640,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-4",
+      "kind": "text",
+      "x": 40,
+      "y": 640,
+      "width": 1400,
+      "height": 40,
+      "text": "cross · 8 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "cross · 8 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-5",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 760,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-5",
+      "kind": "text",
+      "x": 40,
+      "y": 760,
+      "width": 1400,
+      "height": 40,
+      "text": "Hand variants · 9 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Hand variants · 9 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-6",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 880,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-6",
+      "kind": "text",
+      "x": 40,
+      "y": 880,
+      "width": 1400,
+      "height": 40,
+      "text": "help · 8 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "help · 8 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-7",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1000,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-7",
+      "kind": "text",
+      "x": 40,
+      "y": 1000,
+      "width": 1400,
+      "height": 40,
+      "text": "Left variants · 11 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Left variants · 11 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-8",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1120,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-8",
+      "kind": "text",
+      "x": 40,
+      "y": 1120,
+      "width": 1400,
+      "height": 40,
+      "text": "move · 8 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "move · 8 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-9",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1240,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-9",
+      "kind": "text",
+      "x": 40,
+      "y": 1240,
+      "width": 1400,
+      "height": 40,
+      "text": "no · 8 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "no · 8 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-10",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1360,
+      "width": 1480,
+      "height": 80,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-10",
+      "kind": "text",
+      "x": 40,
+      "y": 1360,
+      "width": 1400,
+      "height": 40,
+      "text": "Other pointers · 1 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Other pointers · 1 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-11",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1440,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-11",
+      "kind": "text",
+      "x": 40,
+      "y": 1440,
+      "width": 1400,
+      "height": 40,
+      "text": "pen · 8 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "pen · 8 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-12",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1560,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-12",
+      "kind": "text",
+      "x": 40,
+      "y": 1560,
+      "width": 1400,
+      "height": 40,
+      "text": "size1 · 8 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "size1 · 8 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-13",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1680,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-13",
+      "kind": "text",
+      "x": 40,
+      "y": 1680,
+      "width": 1400,
+      "height": 40,
+      "text": "size2 · 8 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "size2 · 8 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-14",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1800,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-14",
+      "kind": "text",
+      "x": 40,
+      "y": 1800,
+      "width": 1400,
+      "height": 40,
+      "text": "size3 · 8 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "size3 · 8 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-15",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1920,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-15",
+      "kind": "text",
+      "x": 40,
+      "y": 1920,
+      "width": 1400,
+      "height": 40,
+      "text": "size4 · 8 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "size4 · 8 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-16",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 2040,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-16",
+      "kind": "text",
+      "x": 40,
+      "y": 2040,
+      "width": 1400,
+      "height": 40,
+      "text": "up · 8 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "up · 8 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-panel-family-17",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 2160,
+      "width": 1480,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-cursor-section-family-17",
+      "kind": "text",
+      "x": 40,
+      "y": 2160,
+      "width": 1400,
+      "height": 40,
+      "text": "wait · 8 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "wait · 8 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-cursor-note",
+      "kind": "text",
+      "x": 40,
+      "y": 2360,
+      "width": 1400,
+      "height": 80,
+      "text": "Cards are packed by family in natural filename order. Blue borders mark direct references in the current cursor/Explorer CSS.\nOpen a file for its exact bytes; family labels describe the collection rather than claiming every variant is active.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}

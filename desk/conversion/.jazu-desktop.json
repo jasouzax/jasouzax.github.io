@@ -1,0 +1,361 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./body.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./index.ts": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./graph.ts": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./plugins.ts": {
+      "x": 40,
+      "y": 320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./image.ts": {
+      "x": 40,
+      "y": 520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./image_pdf.ts": {
+      "x": 440,
+      "y": 520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./pdf.ts": {
+      "x": 840,
+      "y": 520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./media.ts": {
+      "x": 40,
+      "y": 720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./table.ts": {
+      "x": 440,
+      "y": 720,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "conversion-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "conversion/ · implementation helpers",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "conversion/ · implementation helpers",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "conversion-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "Grouped responsibilities; arrows show selected local implementation dependencies.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "conversion-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1280,
+      "height": 360,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "conversion-group-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1200,
+      "height": 40,
+      "text": "Derived resource and route registry",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Derived resource and route registry",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "conversion-about-body.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Owns a child's derived\nresource; aborted/failed\nruns cannot publish stale\nbytes.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "conversion-about-index.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Registers built-in and\ndeclared plugin conversion\nroutes.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "conversion-about-graph.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Executable MIME graph.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "conversion-about-plugins.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 120,
+      "text": "Declared edges are\ndiscoverable without\nexecuting scripts; only a\nselected route loads code.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "conversion-edge-body.ts-index.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "conversion-panel-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 480,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "conversion-group-1",
+      "kind": "text",
+      "x": 40,
+      "y": 480,
+      "width": 1200,
+      "height": 40,
+      "text": "Image and paper routes",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Image and paper routes",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "conversion-about-image.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 120,
+      "text": "Local canvas encoders.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "conversion-about-image_pdf.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 560,
+      "width": 320,
+      "height": 120,
+      "text": "Runs image conversion\nthrough the existing\nisolated process kernel.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "conversion-about-pdf.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 560,
+      "width": 320,
+      "height": 120,
+      "text": "Page extraction keeps native\nPDF page content, without\nrasterizing text or vectors.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "conversion-panel-2",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 680,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "conversion-group-2",
+      "kind": "text",
+      "x": 40,
+      "y": 680,
+      "width": 1200,
+      "height": 40,
+      "text": "Media and data routes",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Media and data routes",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "conversion-about-media.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 760,
+      "width": 320,
+      "height": 120,
+      "text": "Genuine FFmpeg WASM; each\nrun owns its worker and\ncancellation terminates it.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "conversion-about-table.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 760,
+      "width": 320,
+      "height": 120,
+      "text": "RFC-style delimited tables\nuse JSON records as their\nshared intermediate format.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "conversion-note",
+      "kind": "text",
+      "x": 40,
+      "y": 920,
+      "width": 1200,
+      "height": 80,
+      "text": "Arrows show selected nearby implementation dependencies. Cards explain other cross-folder relationships.\nShared protocols/data live in shared/; compiled browser payloads live in build/.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

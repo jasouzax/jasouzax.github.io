@@ -1,0 +1,257 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./program.json": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./build_tcc_runtime.sh": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./gcc.c": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./runtime": {
+      "x": 40,
+      "y": 320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./runtime.ts": {
+      "x": 440,
+      "y": 320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./service.ts": {
+      "x": 840,
+      "y": 320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./LICENSE": {
+      "x": 40,
+      "y": 480,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "program-gcc-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "gcc/ · source and runtime inputs",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "gcc/ · source and runtime inputs",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "program-gcc-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "Commands: gcc, g++, cpp, clang, clang++",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-panel-files",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1280,
+      "height": 520,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "program-gcc-group-files",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1200,
+      "height": 40,
+      "text": "Local package inputs and declarations",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Local package inputs and declarations",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "program-gcc-about-program.json",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Commands/version and file paths.\nPins expected WASM hash;\nmay also pin upstream source.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-about-build_tcc_runtime.sh",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Prepares TCC startup objects\nand runtime library/link\ninputs.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-about-gcc.c",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Compiler command frontend\nsource and argument/driver\nbehavior.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-about-runtime",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 120,
+      "text": "Packaged x86/x86_64 compiler\nstartup objects and link\nlibraries.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-about-runtime.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 120,
+      "text": "Shared-memory worker\ncompiler adapter; routes\nwork through compiler\nservices.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-about-service.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 120,
+      "text": "Wasmer/LLVM service; loads\nclang.webc and runs compiled\nWASM in sandboxes.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-about-LICENSE",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 320,
+      "height": 120,
+      "text": "Retained source license\nand distribution attribution.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-edge-runtime.ts-service.ts",
+      "kind": "elbow",
+      "x": 760,
+      "y": 320,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "program-gcc-note",
+      "kind": "text",
+      "x": 40,
+      "y": 680,
+      "width": 1200,
+      "height": 80,
+      "text": "Build output: build/gcc/. Source/support files are separate from generated JS/WASM artifacts.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

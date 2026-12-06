@@ -1,0 +1,489 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./main.tf": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./nodes.tf": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./website.tf": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./state.tf": {
+      "x": 1240,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./variables.tf": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./outputs.tf": {
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./versions.tf": {
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./terraform.tfvars.example": {
+      "x": 1240,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./staging": {
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./registry": {
+      "x": 440,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./wrangler": {
+      "x": 840,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./tests": {
+      "x": 1240,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./object_migrations.ts": {
+      "x": 40,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./.gitignore": {
+      "x": 440,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./.terraform": {
+      "x": 840,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "infra-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1600,
+      "height": 40,
+      "text": "infra/ · cloud resource graph and independent deployment roots",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "infra/ · cloud resource graph and independent deployment roots",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "infra-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1600,
+      "height": 40,
+      "text": "Terraform/setup files provision resources. They are separate from Worker request-time modules.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "infra-section-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1600,
+      "height": 40,
+      "text": "01  Main resources and public site routing",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  Main resources and public site routing",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "infra-about-main.tf",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Main Pages/Worker, R2, KV and D1\nresources, bindings and migrations.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-about-nodes.tf",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Node tunnels, DNS and Access.\nConfigured origins, service tokens\nand tunnel provisioning outputs.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-about-website.tf",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Pages domain attachment\nand website DNS records.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-about-state.tf",
+      "kind": "text",
+      "x": 1240,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Optional R2 state bucket\nand state-bucket output.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-panel-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "infra-section-1",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1600,
+      "height": 40,
+      "text": "02  Declared inputs, outputs and provider setup",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "02  Declared inputs, outputs and provider setup",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "infra-about-variables.tf",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Public/sensitive input declarations.\nProvider IDs, bundles, routing\nand feature binding settings.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-about-outputs.tf",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Resource IDs and public origins\nreturned to deployment callers.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-about-versions.tf",
+      "kind": "text",
+      "x": 840,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Terraform/provider requirements\nand provider/backend setup.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-about-terraform.tfvars.example",
+      "kind": "text",
+      "x": 1240,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Example operator settings.\nVariable names and placeholders.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-panel-2",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 520,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "infra-section-2",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 1600,
+      "height": 40,
+      "text": "03  Independent roots and execution contexts",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "03  Independent roots and execution contexts",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "infra-about-staging",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Isolated staging resources, setup,\nrelease checks and fixture tests.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-about-registry",
+      "kind": "text",
+      "x": 440,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Independent public OCI registry\nTerraform root and setup script.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-about-wrangler",
+      "kind": "text",
+      "x": 840,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Local/production/staging Worker\nentry and binding configurations.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-about-tests",
+      "kind": "text",
+      "x": 1240,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Mocked bootstrap Terraform tests\nand minimal Worker fixture.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-panel-3",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 720,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "infra-section-3",
+      "kind": "text",
+      "x": 40,
+      "y": 720,
+      "width": 1600,
+      "height": 40,
+      "text": "04  Namespace discovery and local working files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "04  Namespace discovery and local working files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "infra-about-object_migrations.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "Inspects current DO namespaces.\nPlans only required initial\nmigrations; avoids update replay.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-about-.gitignore",
+      "kind": "text",
+      "x": 440,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "Ignores local provider cache,\nstate, private tfvars and crash logs.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-about-.terraform",
+      "kind": "text",
+      "x": 840,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "Local provider/backend working\ncache; generated Terraform files.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-note",
+      "kind": "text",
+      "x": 40,
+      "y": 960,
+      "width": 1600,
+      "height": 80,
+      "text": "Main deployment orchestration: src/action/cloud/. Runtime entry: cloud/router/index.ts.\nStaging and registry have independent state. Generated local state/cache cards show purpose, not stored values.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}

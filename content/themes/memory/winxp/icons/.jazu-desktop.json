@@ -1,0 +1,3236 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./readme.txt": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./browseui.dll_14_1.ico": {
+      "x": 40,
+      "y": 240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./browseui.dll_14_13638.ico": {
+      "x": 400,
+      "y": 240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./browseui.dll_14_13639.ico": {
+      "x": 760,
+      "y": 240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./calc.exe_14_SC.ico": {
+      "x": 40,
+      "y": 320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_100.ico": {
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_101.ico": {
+      "x": 400,
+      "y": 400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_102.ico": {
+      "x": 760,
+      "y": 400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_103.ico": {
+      "x": 1120,
+      "y": 400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_104.ico": {
+      "x": 40,
+      "y": 440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_107.ico": {
+      "x": 400,
+      "y": 440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_108.ico": {
+      "x": 760,
+      "y": 440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_109.ico": {
+      "x": 1120,
+      "y": 440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_110.ico": {
+      "x": 40,
+      "y": 480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_111.ico": {
+      "x": 400,
+      "y": 480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_205.ico": {
+      "x": 760,
+      "y": 480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_250.ico": {
+      "x": 1120,
+      "y": 480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_251.ico": {
+      "x": 40,
+      "y": 520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_252.ico": {
+      "x": 400,
+      "y": 520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_253.ico": {
+      "x": 760,
+      "y": 520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_254.ico": {
+      "x": 1120,
+      "y": 520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_256.ico": {
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./explorer.exe_14_257.ico": {
+      "x": 400,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./HMMAPI.DLL_14_1.ico": {
+      "x": 40,
+      "y": 640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./hmmapi.dll_I0001_0409.ico": {
+      "x": 400,
+      "y": 640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32528.ico": {
+      "x": 40,
+      "y": 720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32529.ico": {
+      "x": 400,
+      "y": 720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32534.ico": {
+      "x": 760,
+      "y": 720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32535.ico": {
+      "x": 1120,
+      "y": 720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32536.ico": {
+      "x": 40,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32537.ico": {
+      "x": 400,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32538.ico": {
+      "x": 760,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32539.ico": {
+      "x": 1120,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32540.ico": {
+      "x": 40,
+      "y": 800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32541.ico": {
+      "x": 400,
+      "y": 800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32542.ico": {
+      "x": 760,
+      "y": 800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32543.ico": {
+      "x": 1120,
+      "y": 800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32544.ico": {
+      "x": 40,
+      "y": 840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32545.ico": {
+      "x": 400,
+      "y": 840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32546.ico": {
+      "x": 760,
+      "y": 840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32547.ico": {
+      "x": 1120,
+      "y": 840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32548.ico": {
+      "x": 40,
+      "y": 880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32549.ico": {
+      "x": 400,
+      "y": 880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32550.ico": {
+      "x": 760,
+      "y": 880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32551.ico": {
+      "x": 1120,
+      "y": 880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32552.ico": {
+      "x": 40,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32553.ico": {
+      "x": 400,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./IEXPLORE.EXE_14_32554.ico": {
+      "x": 760,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f1a_0409.ico": {
+      "x": 1120,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f1b_0409.ico": {
+      "x": 40,
+      "y": 960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f1c_0409.ico": {
+      "x": 400,
+      "y": 960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f1d_0409.ico": {
+      "x": 760,
+      "y": 960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f1e_0409.ico": {
+      "x": 1120,
+      "y": 960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f1f_0409.ico": {
+      "x": 40,
+      "y": 1000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f2a_0409.ico": {
+      "x": 400,
+      "y": 1000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f10_0409.ico": {
+      "x": 760,
+      "y": 1000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f11_0409.ico": {
+      "x": 1120,
+      "y": 1000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f16_0409.ico": {
+      "x": 40,
+      "y": 1040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f17_0409.ico": {
+      "x": 400,
+      "y": 1040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f18_0409.ico": {
+      "x": 760,
+      "y": 1040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f19_0409.ico": {
+      "x": 1120,
+      "y": 1040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f20_0409.ico": {
+      "x": 40,
+      "y": 1080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f21_0409.ico": {
+      "x": 400,
+      "y": 1080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f22_0409.ico": {
+      "x": 760,
+      "y": 1080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f25_0409.ico": {
+      "x": 1120,
+      "y": 1080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f28_0409.ico": {
+      "x": 40,
+      "y": 1120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./iexplore.exe_I7f29_0409.ico": {
+      "x": 400,
+      "y": 1120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./moviemk.exe_14_128.ico": {
+      "x": 40,
+      "y": 1200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_1.ico": {
+      "x": 40,
+      "y": 1280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_2.ico": {
+      "x": 400,
+      "y": 1280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_3.ico": {
+      "x": 760,
+      "y": 1280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_4.ico": {
+      "x": 1120,
+      "y": 1280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_5.ico": {
+      "x": 40,
+      "y": 1320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_100.ico": {
+      "x": 400,
+      "y": 1320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_101.ico": {
+      "x": 760,
+      "y": 1320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_200.ico": {
+      "x": 1120,
+      "y": 1320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_201.ico": {
+      "x": 40,
+      "y": 1360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_202.ico": {
+      "x": 400,
+      "y": 1360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_203.ico": {
+      "x": 760,
+      "y": 1360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_204.ico": {
+      "x": 1120,
+      "y": 1360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_205.ico": {
+      "x": 40,
+      "y": 1400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_206.ico": {
+      "x": 400,
+      "y": 1400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_207.ico": {
+      "x": 760,
+      "y": 1400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_208.ico": {
+      "x": 1120,
+      "y": 1400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_209.ico": {
+      "x": 40,
+      "y": 1440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_210.ico": {
+      "x": 400,
+      "y": 1440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_211.ico": {
+      "x": 760,
+      "y": 1440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_217.ico": {
+      "x": 1120,
+      "y": 1440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_219.ico": {
+      "x": 40,
+      "y": 1480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_220.ico": {
+      "x": 400,
+      "y": 1480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_221.ico": {
+      "x": 760,
+      "y": 1480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_222.ico": {
+      "x": 1120,
+      "y": 1480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_223.ico": {
+      "x": 40,
+      "y": 1520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_224.ico": {
+      "x": 400,
+      "y": 1520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_225.ico": {
+      "x": 760,
+      "y": 1520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_264.ico": {
+      "x": 1120,
+      "y": 1520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_301.ico": {
+      "x": 40,
+      "y": 1560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./msmsgs.exe_14_302.ico": {
+      "x": 400,
+      "y": 1560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./mydocs.dll_14_100.ico": {
+      "x": 40,
+      "y": 1640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./mydocs.dll_14_101.ico": {
+      "x": 400,
+      "y": 1640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_100.ico-0.png": {
+      "x": 40,
+      "y": 1720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_100.ico-1.png": {
+      "x": 400,
+      "y": 1720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_102.ico-0.png": {
+      "x": 760,
+      "y": 1720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_102.ico-1.png": {
+      "x": 1120,
+      "y": 1720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_103.ico-0.png": {
+      "x": 40,
+      "y": 1760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_103.ico-1.png": {
+      "x": 400,
+      "y": 1760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_105.ico-0.png": {
+      "x": 760,
+      "y": 1760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_105.ico-1.png": {
+      "x": 1120,
+      "y": 1760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_105.ico-2.png": {
+      "x": 40,
+      "y": 1800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_105.ico-3.png": {
+      "x": 400,
+      "y": 1800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_105.ico-4.png": {
+      "x": 760,
+      "y": 1800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_105.ico-5.png": {
+      "x": 1120,
+      "y": 1800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_105.ico-6.png": {
+      "x": 40,
+      "y": 1840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_105.ico-7.png": {
+      "x": 400,
+      "y": 1840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_105.ico-8.png": {
+      "x": 760,
+      "y": 1840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_110.ico-0.png": {
+      "x": 1120,
+      "y": 1840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_110.ico-1.png": {
+      "x": 40,
+      "y": 1880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_110.ico-2.png": {
+      "x": 400,
+      "y": 1880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_110.ico-3.png": {
+      "x": 760,
+      "y": 1880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_110.ico-4.png": {
+      "x": 1120,
+      "y": 1880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_110.ico-5.png": {
+      "x": 40,
+      "y": 1920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_110.ico-6.png": {
+      "x": 400,
+      "y": 1920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_110.ico-7.png": {
+      "x": 760,
+      "y": 1920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_110.ico-8.png": {
+      "x": 1120,
+      "y": 1920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_111.ico-0.png": {
+      "x": 40,
+      "y": 1960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_111.ico-1.png": {
+      "x": 400,
+      "y": 1960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_111.ico-2.png": {
+      "x": 760,
+      "y": 1960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_111.ico-3.png": {
+      "x": 1120,
+      "y": 1960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_111.ico-4.png": {
+      "x": 40,
+      "y": 2000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_111.ico-5.png": {
+      "x": 400,
+      "y": 2000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_111.ico-6.png": {
+      "x": 760,
+      "y": 2000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_111.ico-7.png": {
+      "x": 1120,
+      "y": 2000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_111.ico-8.png": {
+      "x": 40,
+      "y": 2040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_111.ico-9.png": {
+      "x": 400,
+      "y": 2040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_112.ico.png": {
+      "x": 760,
+      "y": 2040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_113.ico.png": {
+      "x": 1120,
+      "y": 2040,
+      "width": 320,
+      "height": 40,
+      "border": "#21788c"
+    },
+    "file:./shdocvw.dll_14_116.ico-0.png": {
+      "x": 40,
+      "y": 2080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_116.ico-1.png": {
+      "x": 400,
+      "y": 2080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_116.ico-2.png": {
+      "x": 760,
+      "y": 2080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_116.ico-3.png": {
+      "x": 1120,
+      "y": 2080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_116.ico-4.png": {
+      "x": 40,
+      "y": 2120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_116.ico-5.png": {
+      "x": 400,
+      "y": 2120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_116.ico-6.png": {
+      "x": 760,
+      "y": 2120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_116.ico-7.png": {
+      "x": 1120,
+      "y": 2120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_118.ico-0.png": {
+      "x": 40,
+      "y": 2160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_118.ico-1.png": {
+      "x": 400,
+      "y": 2160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_118.ico-2.png": {
+      "x": 760,
+      "y": 2160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_118.ico-3.png": {
+      "x": 1120,
+      "y": 2160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_118.ico-4.png": {
+      "x": 40,
+      "y": 2200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_118.ico-5.png": {
+      "x": 400,
+      "y": 2200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_204.ico-0.png": {
+      "x": 760,
+      "y": 2200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_204.ico-1.png": {
+      "x": 1120,
+      "y": 2200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_204.ico-2.png": {
+      "x": 40,
+      "y": 2240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_204.ico-3.png": {
+      "x": 400,
+      "y": 2240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_204.ico-4.png": {
+      "x": 760,
+      "y": 2240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_204.ico-5.png": {
+      "x": 1120,
+      "y": 2240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_204.ico-6.png": {
+      "x": 40,
+      "y": 2280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_204.ico-7.png": {
+      "x": 400,
+      "y": 2280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_204.ico-8.png": {
+      "x": 760,
+      "y": 2280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_206.ico-0.png": {
+      "x": 1120,
+      "y": 2280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_206.ico-1.png": {
+      "x": 40,
+      "y": 2320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_3002.ico.png": {
+      "x": 400,
+      "y": 2320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_12768.ico-0.png": {
+      "x": 760,
+      "y": 2320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_12768.ico-1.png": {
+      "x": 1120,
+      "y": 2320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_12770.ico-0.png": {
+      "x": 40,
+      "y": 2360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_12770.ico-1.png": {
+      "x": 400,
+      "y": 2360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20780.ico-0.png": {
+      "x": 760,
+      "y": 2360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20780.ico-1.png": {
+      "x": 1120,
+      "y": 2360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20780.ico-2.png": {
+      "x": 40,
+      "y": 2400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20780.ico-3.png": {
+      "x": 400,
+      "y": 2400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20780.ico-4.png": {
+      "x": 760,
+      "y": 2400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20780.ico-5.png": {
+      "x": 1120,
+      "y": 2400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20783.ico-0.png": {
+      "x": 40,
+      "y": 2440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20783.ico-1.png": {
+      "x": 400,
+      "y": 2440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20783.ico-2.png": {
+      "x": 760,
+      "y": 2440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20783.ico-3.png": {
+      "x": 1120,
+      "y": 2440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20783.ico-4.png": {
+      "x": 40,
+      "y": 2480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20783.ico-5.png": {
+      "x": 400,
+      "y": 2480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20784.ico-0.png": {
+      "x": 760,
+      "y": 2480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20784.ico-1.png": {
+      "x": 1120,
+      "y": 2480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20784.ico-2.png": {
+      "x": 40,
+      "y": 2520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20784.ico-3.png": {
+      "x": 400,
+      "y": 2520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20784.ico-4.png": {
+      "x": 760,
+      "y": 2520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20784.ico-5.png": {
+      "x": 1120,
+      "y": 2520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20785.ico-0.png": {
+      "x": 40,
+      "y": 2560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20785.ico-1.png": {
+      "x": 400,
+      "y": 2560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20785.ico-2.png": {
+      "x": 760,
+      "y": 2560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20785.ico-3.png": {
+      "x": 1120,
+      "y": 2560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20785.ico-4.png": {
+      "x": 40,
+      "y": 2600,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20785.ico-5.png": {
+      "x": 400,
+      "y": 2600,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20786.ico-0.png": {
+      "x": 760,
+      "y": 2600,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20786.ico-1.png": {
+      "x": 1120,
+      "y": 2600,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20786.ico-2.png": {
+      "x": 40,
+      "y": 2640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20786.ico-3.png": {
+      "x": 400,
+      "y": 2640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20786.ico-4.png": {
+      "x": 760,
+      "y": 2640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20786.ico-5.png": {
+      "x": 1120,
+      "y": 2640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20786.ico-6.png": {
+      "x": 40,
+      "y": 2680,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20786.ico-7.png": {
+      "x": 400,
+      "y": 2680,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20786.ico-8.png": {
+      "x": 760,
+      "y": 2680,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20788.ico-0.png": {
+      "x": 1120,
+      "y": 2680,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20788.ico-1.png": {
+      "x": 40,
+      "y": 2720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20789.ico-0.png": {
+      "x": 400,
+      "y": 2720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20789.ico-1.png": {
+      "x": 760,
+      "y": 2720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20793.ico-0.png": {
+      "x": 1120,
+      "y": 2720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20793.ico-1.png": {
+      "x": 40,
+      "y": 2760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20794.ico-0.png": {
+      "x": 400,
+      "y": 2760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20794.ico-1.png": {
+      "x": 760,
+      "y": 2760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20795.ico-0.png": {
+      "x": 1120,
+      "y": 2760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20795.ico-1.png": {
+      "x": 40,
+      "y": 2800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20796.ico-0.png": {
+      "x": 400,
+      "y": 2800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shdocvw.dll_14_20796.ico-1.png": {
+      "x": 760,
+      "y": 2800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_1.ico": {
+      "x": 40,
+      "y": 2880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_2.ico": {
+      "x": 400,
+      "y": 2880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_3.ico": {
+      "x": 760,
+      "y": 2880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_4.ico": {
+      "x": 1120,
+      "y": 2880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_5.ico": {
+      "x": 40,
+      "y": 2920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_6.ico": {
+      "x": 400,
+      "y": 2920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_7.ico": {
+      "x": 760,
+      "y": 2920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_8.ico": {
+      "x": 1120,
+      "y": 2920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_9.ico": {
+      "x": 40,
+      "y": 2960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_10.ico": {
+      "x": 400,
+      "y": 2960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_11.ico": {
+      "x": 760,
+      "y": 2960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_12.ico": {
+      "x": 1120,
+      "y": 2960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_13.ico": {
+      "x": 40,
+      "y": 3000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_14.ico": {
+      "x": 400,
+      "y": 3000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_15.ico": {
+      "x": 760,
+      "y": 3000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_16.ico": {
+      "x": 1120,
+      "y": 3000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_17.ico": {
+      "x": 40,
+      "y": 3040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_18.ico": {
+      "x": 400,
+      "y": 3040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_19.ico": {
+      "x": 760,
+      "y": 3040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_20.ico": {
+      "x": 1120,
+      "y": 3040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_21.ico": {
+      "x": 40,
+      "y": 3080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_22.ico": {
+      "x": 400,
+      "y": 3080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_23.ico": {
+      "x": 760,
+      "y": 3080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_24.ico": {
+      "x": 1120,
+      "y": 3080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_25.ico": {
+      "x": 40,
+      "y": 3120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_26.ico": {
+      "x": 400,
+      "y": 3120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_27.ico": {
+      "x": 760,
+      "y": 3120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_28.ico": {
+      "x": 1120,
+      "y": 3120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_29.ico": {
+      "x": 40,
+      "y": 3160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_30.ico": {
+      "x": 400,
+      "y": 3160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_31.ico": {
+      "x": 760,
+      "y": 3160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_32.ico": {
+      "x": 1120,
+      "y": 3160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_33.ico": {
+      "x": 40,
+      "y": 3200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_34.ico": {
+      "x": 400,
+      "y": 3200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_35.ico": {
+      "x": 760,
+      "y": 3200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_36.ico": {
+      "x": 1120,
+      "y": 3200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_37.ico": {
+      "x": 40,
+      "y": 3240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_38.ico": {
+      "x": 400,
+      "y": 3240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_39.ico": {
+      "x": 760,
+      "y": 3240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_40.ico": {
+      "x": 1120,
+      "y": 3240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_41.ico": {
+      "x": 40,
+      "y": 3280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_42.ico": {
+      "x": 400,
+      "y": 3280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_43.ico": {
+      "x": 760,
+      "y": 3280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_44.ico": {
+      "x": 1120,
+      "y": 3280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_45.ico": {
+      "x": 40,
+      "y": 3320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_46.ico": {
+      "x": 400,
+      "y": 3320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_47.ico": {
+      "x": 760,
+      "y": 3320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_48.ico": {
+      "x": 1120,
+      "y": 3320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_49.ico": {
+      "x": 40,
+      "y": 3360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_50.ico": {
+      "x": 400,
+      "y": 3360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_51.ico": {
+      "x": 760,
+      "y": 3360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_52.ico": {
+      "x": 1120,
+      "y": 3360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_53.ico": {
+      "x": 40,
+      "y": 3400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_54.ico": {
+      "x": 400,
+      "y": 3400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_133.ico": {
+      "x": 760,
+      "y": 3400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_134.ico": {
+      "x": 1120,
+      "y": 3400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_135.ico": {
+      "x": 40,
+      "y": 3440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_137.ico": {
+      "x": 400,
+      "y": 3440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_138.ico": {
+      "x": 760,
+      "y": 3440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_139.ico": {
+      "x": 1120,
+      "y": 3440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_140.ico": {
+      "x": 40,
+      "y": 3480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_141.ico": {
+      "x": 400,
+      "y": 3480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_142.ico": {
+      "x": 760,
+      "y": 3480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_143.ico": {
+      "x": 1120,
+      "y": 3480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_144.ico": {
+      "x": 40,
+      "y": 3520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_145.ico": {
+      "x": 400,
+      "y": 3520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_146.ico": {
+      "x": 760,
+      "y": 3520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_147.ico": {
+      "x": 1120,
+      "y": 3520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_148.ico": {
+      "x": 40,
+      "y": 3560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_151.ico": {
+      "x": 400,
+      "y": 3560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_152.ico": {
+      "x": 760,
+      "y": 3560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_153.ico": {
+      "x": 1120,
+      "y": 3560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_154.ico": {
+      "x": 40,
+      "y": 3600,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_155.ico": {
+      "x": 400,
+      "y": 3600,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_156.ico": {
+      "x": 760,
+      "y": 3600,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_157.ico": {
+      "x": 1120,
+      "y": 3600,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_160.ico": {
+      "x": 40,
+      "y": 3640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_161.ico": {
+      "x": 400,
+      "y": 3640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_165.ico": {
+      "x": 760,
+      "y": 3640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_166.ico": {
+      "x": 1120,
+      "y": 3640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_167.ico": {
+      "x": 40,
+      "y": 3680,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_168.ico": {
+      "x": 400,
+      "y": 3680,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_169.ico": {
+      "x": 760,
+      "y": 3680,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_170.ico": {
+      "x": 1120,
+      "y": 3680,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_171.ico": {
+      "x": 40,
+      "y": 3720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_172.ico": {
+      "x": 400,
+      "y": 3720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_173.ico": {
+      "x": 760,
+      "y": 3720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_174.ico": {
+      "x": 1120,
+      "y": 3720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_175.ico": {
+      "x": 40,
+      "y": 3760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_176.ico": {
+      "x": 400,
+      "y": 3760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_177.ico": {
+      "x": 760,
+      "y": 3760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_178.ico": {
+      "x": 1120,
+      "y": 3760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_179.ico": {
+      "x": 40,
+      "y": 3800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_180.ico": {
+      "x": 400,
+      "y": 3800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_181.ico": {
+      "x": 760,
+      "y": 3800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_182.ico": {
+      "x": 1120,
+      "y": 3800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_183.ico": {
+      "x": 40,
+      "y": 3840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_184.ico": {
+      "x": 400,
+      "y": 3840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_185.ico": {
+      "x": 760,
+      "y": 3840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_186.ico": {
+      "x": 1120,
+      "y": 3840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_187.ico": {
+      "x": 40,
+      "y": 3880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_191.ico": {
+      "x": 400,
+      "y": 3880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_192.ico": {
+      "x": 760,
+      "y": 3880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_193.ico": {
+      "x": 1120,
+      "y": 3880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_194.ico": {
+      "x": 40,
+      "y": 3920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_196.ico": {
+      "x": 400,
+      "y": 3920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_197.ico": {
+      "x": 760,
+      "y": 3920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_198.ico": {
+      "x": 1120,
+      "y": 3920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_199.ico": {
+      "x": 40,
+      "y": 3960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_200.ico": {
+      "x": 400,
+      "y": 3960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_210.ico": {
+      "x": 760,
+      "y": 3960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_220.ico": {
+      "x": 1120,
+      "y": 3960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_221.ico": {
+      "x": 40,
+      "y": 4000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_222.ico": {
+      "x": 400,
+      "y": 4000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_223.ico": {
+      "x": 760,
+      "y": 4000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_224.ico": {
+      "x": 1120,
+      "y": 4000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_225.ico": {
+      "x": 40,
+      "y": 4040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_226.ico": {
+      "x": 400,
+      "y": 4040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_227.ico": {
+      "x": 760,
+      "y": 4040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_228.ico": {
+      "x": 1120,
+      "y": 4040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_229.ico": {
+      "x": 40,
+      "y": 4080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_230.ico": {
+      "x": 400,
+      "y": 4080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_231.ico": {
+      "x": 760,
+      "y": 4080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_232.ico": {
+      "x": 1120,
+      "y": 4080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_233.ico": {
+      "x": 40,
+      "y": 4120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_234.ico": {
+      "x": 400,
+      "y": 4120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_235.ico": {
+      "x": 760,
+      "y": 4120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_236.ico": {
+      "x": 1120,
+      "y": 4120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_237.ico": {
+      "x": 40,
+      "y": 4160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_238.ico": {
+      "x": 400,
+      "y": 4160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_239.ico": {
+      "x": 760,
+      "y": 4160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_240.ico": {
+      "x": 1120,
+      "y": 4160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_241.ico": {
+      "x": 40,
+      "y": 4200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_242.ico": {
+      "x": 400,
+      "y": 4200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_243.ico": {
+      "x": 760,
+      "y": 4200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_244.ico": {
+      "x": 1120,
+      "y": 4200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_245.ico": {
+      "x": 40,
+      "y": 4240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_246.ico": {
+      "x": 400,
+      "y": 4240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_247.ico": {
+      "x": 760,
+      "y": 4240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_248.ico": {
+      "x": 1120,
+      "y": 4240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_249.ico": {
+      "x": 40,
+      "y": 4280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_250.ico": {
+      "x": 400,
+      "y": 4280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_251.ico": {
+      "x": 760,
+      "y": 4280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_252.ico": {
+      "x": 1120,
+      "y": 4280,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_253.ico": {
+      "x": 40,
+      "y": 4320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_254.ico": {
+      "x": 400,
+      "y": 4320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_255.ico": {
+      "x": 760,
+      "y": 4320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_256.ico": {
+      "x": 1120,
+      "y": 4320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_257.ico": {
+      "x": 40,
+      "y": 4360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_258.ico": {
+      "x": 400,
+      "y": 4360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_259.ico": {
+      "x": 760,
+      "y": 4360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_260.ico": {
+      "x": 1120,
+      "y": 4360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_261.ico": {
+      "x": 40,
+      "y": 4400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_262.ico": {
+      "x": 400,
+      "y": 4400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_263.ico": {
+      "x": 760,
+      "y": 4400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_264.ico": {
+      "x": 1120,
+      "y": 4400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_265.ico": {
+      "x": 40,
+      "y": 4440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_266.ico": {
+      "x": 400,
+      "y": 4440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_267.ico": {
+      "x": 760,
+      "y": 4440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_268.ico": {
+      "x": 1120,
+      "y": 4440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_269.ico": {
+      "x": 40,
+      "y": 4480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_270.ico": {
+      "x": 400,
+      "y": 4480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_271.ico": {
+      "x": 760,
+      "y": 4480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_272.ico": {
+      "x": 1120,
+      "y": 4480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_273.ico": {
+      "x": 40,
+      "y": 4520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_274.ico": {
+      "x": 400,
+      "y": 4520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_275.ico": {
+      "x": 760,
+      "y": 4520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_276.ico": {
+      "x": 1120,
+      "y": 4520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_277.ico": {
+      "x": 40,
+      "y": 4560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_278.ico": {
+      "x": 400,
+      "y": 4560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_279.ico": {
+      "x": 760,
+      "y": 4560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_281.ico": {
+      "x": 1120,
+      "y": 4560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_282.ico": {
+      "x": 40,
+      "y": 4600,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_283.ico": {
+      "x": 400,
+      "y": 4600,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_284.ico": {
+      "x": 760,
+      "y": 4600,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_289.ico": {
+      "x": 1120,
+      "y": 4600,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_290.ico": {
+      "x": 40,
+      "y": 4640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_291.ico": {
+      "x": 400,
+      "y": 4640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_292.ico": {
+      "x": 760,
+      "y": 4640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_293.ico": {
+      "x": 1120,
+      "y": 4640,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_294.ico": {
+      "x": 40,
+      "y": 4680,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_295.ico": {
+      "x": 400,
+      "y": 4680,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_296.ico": {
+      "x": 760,
+      "y": 4680,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_297.ico": {
+      "x": 1120,
+      "y": 4680,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_298.ico": {
+      "x": 40,
+      "y": 4720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_299.ico": {
+      "x": 400,
+      "y": 4720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_300.ico": {
+      "x": 760,
+      "y": 4720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_301.ico": {
+      "x": 1120,
+      "y": 4720,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_302.ico": {
+      "x": 40,
+      "y": 4760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_303.ico": {
+      "x": 400,
+      "y": 4760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_304.ico": {
+      "x": 760,
+      "y": 4760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_305.ico": {
+      "x": 1120,
+      "y": 4760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_306.ico": {
+      "x": 40,
+      "y": 4800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_307.ico": {
+      "x": 400,
+      "y": 4800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_308.ico": {
+      "x": 760,
+      "y": 4800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_309.ico": {
+      "x": 1120,
+      "y": 4800,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_310.ico": {
+      "x": 40,
+      "y": 4840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_311.ico": {
+      "x": 400,
+      "y": 4840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_312.ico": {
+      "x": 760,
+      "y": 4840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_313.ico": {
+      "x": 1120,
+      "y": 4840,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_314.ico": {
+      "x": 40,
+      "y": 4880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_315.ico": {
+      "x": 400,
+      "y": 4880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_316.ico": {
+      "x": 760,
+      "y": 4880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_317.ico": {
+      "x": 1120,
+      "y": 4880,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_318.ico": {
+      "x": 40,
+      "y": 4920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_319.ico": {
+      "x": 400,
+      "y": 4920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_320.ico": {
+      "x": 760,
+      "y": 4920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_321.ico": {
+      "x": 1120,
+      "y": 4920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_322.ico": {
+      "x": 40,
+      "y": 4960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_323.ico": {
+      "x": 400,
+      "y": 4960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_324.ico": {
+      "x": 760,
+      "y": 4960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_325.ico": {
+      "x": 1120,
+      "y": 4960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_326.ico": {
+      "x": 40,
+      "y": 5000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_327.ico": {
+      "x": 400,
+      "y": 5000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_328.ico": {
+      "x": 760,
+      "y": 5000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_329.ico": {
+      "x": 1120,
+      "y": 5000,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_330.ico": {
+      "x": 40,
+      "y": 5040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_331.ico": {
+      "x": 400,
+      "y": 5040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_337.ico": {
+      "x": 760,
+      "y": 5040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_338.ico": {
+      "x": 1120,
+      "y": 5040,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_512.ico": {
+      "x": 40,
+      "y": 5080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_1001.ico": {
+      "x": 400,
+      "y": 5080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_1002.ico": {
+      "x": 760,
+      "y": 5080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_1003.ico": {
+      "x": 1120,
+      "y": 5080,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_1004.ico": {
+      "x": 40,
+      "y": 5120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_1005.ico": {
+      "x": 400,
+      "y": 5120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_1006.ico": {
+      "x": 760,
+      "y": 5120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_1007.ico": {
+      "x": 1120,
+      "y": 5120,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_1008.ico": {
+      "x": 40,
+      "y": 5160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_1009.ico": {
+      "x": 400,
+      "y": 5160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_1010.ico": {
+      "x": 760,
+      "y": 5160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_1011.ico": {
+      "x": 1120,
+      "y": 5160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_8240.ico": {
+      "x": 40,
+      "y": 5200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_16710.ico": {
+      "x": 400,
+      "y": 5200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_16715.ico": {
+      "x": 760,
+      "y": 5200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_16717.ico": {
+      "x": 1120,
+      "y": 5200,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_16718.ico": {
+      "x": 40,
+      "y": 5240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./shell32.dll_14_16721.ico": {
+      "x": 400,
+      "y": 5240,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_107.ico": {
+      "x": 40,
+      "y": 5320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_118.ico": {
+      "x": 400,
+      "y": 5320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_127.ico": {
+      "x": 760,
+      "y": 5320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_128.ico": {
+      "x": 1120,
+      "y": 5320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_129.ico": {
+      "x": 40,
+      "y": 5360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_130.ico": {
+      "x": 400,
+      "y": 5360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_131.ico": {
+      "x": 760,
+      "y": 5360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_132.ico": {
+      "x": 1120,
+      "y": 5360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_133.ico": {
+      "x": 40,
+      "y": 5400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_134.ico": {
+      "x": 400,
+      "y": 5400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_135.ico": {
+      "x": 760,
+      "y": 5400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_136.ico": {
+      "x": 1120,
+      "y": 5400,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_137.ico": {
+      "x": 40,
+      "y": 5440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_138.ico": {
+      "x": 400,
+      "y": 5440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_3003.ico": {
+      "x": 760,
+      "y": 5440,
+      "width": 320,
+      "height": 40
+    },
+    "file:./taskmgr.exe_14_3004.ico": {
+      "x": 1120,
+      "y": 5440,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "memory-winxp-icons-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1400,
+      "height": 40,
+      "text": "Icon source collection · DLL/EXE families",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Icon source collection · DLL/EXE families",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-icons-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1400,
+      "height": 40,
+      "text": "memory.xml contains generated glyph paths. explorer.scss directly loads the shdocvw download PNG; IE11 notes are retained.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "memory-winxp-icons-panel-family-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1480,
+      "height": 80,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-icons-section-family-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1400,
+      "height": 40,
+      "text": "Collection notes · 1 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Collection notes · 1 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-icons-panel-family-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 200,
+      "width": 1480,
+      "height": 80,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-icons-section-family-1",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 1400,
+      "height": 40,
+      "text": "browseui.dll · 3 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "browseui.dll · 3 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-icons-panel-family-2",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 280,
+      "width": 1480,
+      "height": 80,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-icons-section-family-2",
+      "kind": "text",
+      "x": 40,
+      "y": 280,
+      "width": 1400,
+      "height": 40,
+      "text": "calc.exe · 1 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "calc.exe · 1 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-icons-panel-family-3",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 360,
+      "width": 1480,
+      "height": 240,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-icons-section-family-3",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 1400,
+      "height": 40,
+      "text": "explorer.exe · 18 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "explorer.exe · 18 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-icons-panel-family-4",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 600,
+      "width": 1480,
+      "height": 80,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-icons-section-family-4",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 1400,
+      "height": 40,
+      "text": "hmmapi.dll · 2 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "hmmapi.dll · 2 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-icons-panel-family-5",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 680,
+      "width": 1480,
+      "height": 480,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-icons-section-family-5",
+      "kind": "text",
+      "x": 40,
+      "y": 680,
+      "width": 1400,
+      "height": 40,
+      "text": "iexplore.exe · 42 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "iexplore.exe · 42 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-icons-panel-family-6",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1160,
+      "width": 1480,
+      "height": 80,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-icons-section-family-6",
+      "kind": "text",
+      "x": 40,
+      "y": 1160,
+      "width": 1400,
+      "height": 40,
+      "text": "moviemk.exe · 1 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "moviemk.exe · 1 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-icons-panel-family-7",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1240,
+      "width": 1480,
+      "height": 360,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-icons-section-family-7",
+      "kind": "text",
+      "x": 40,
+      "y": 1240,
+      "width": 1400,
+      "height": 40,
+      "text": "msmsgs.exe · 30 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "msmsgs.exe · 30 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-icons-panel-family-8",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1600,
+      "width": 1480,
+      "height": 80,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-icons-section-family-8",
+      "kind": "text",
+      "x": 40,
+      "y": 1600,
+      "width": 1400,
+      "height": 40,
+      "text": "mydocs.dll · 2 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "mydocs.dll · 2 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-icons-panel-family-9",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1680,
+      "width": 1480,
+      "height": 1160,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-icons-section-family-9",
+      "kind": "text",
+      "x": 40,
+      "y": 1680,
+      "width": 1400,
+      "height": 40,
+      "text": "shdocvw.dll · 111 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "shdocvw.dll · 111 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-icons-panel-family-10",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 2840,
+      "width": 1480,
+      "height": 2440,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-icons-section-family-10",
+      "kind": "text",
+      "x": 40,
+      "y": 2840,
+      "width": 1400,
+      "height": 40,
+      "text": "shell32.dll · 238 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "shell32.dll · 238 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-icons-panel-family-11",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 5280,
+      "width": 1480,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-icons-section-family-11",
+      "kind": "text",
+      "x": 40,
+      "y": 5280,
+      "width": 1400,
+      "height": 40,
+      "text": "taskmgr.exe · 16 files",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "taskmgr.exe · 16 files",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-icons-note",
+      "kind": "text",
+      "x": 40,
+      "y": 5560,
+      "width": 1400,
+      "height": 80,
+      "text": "Cards are packed by family in natural filename order. Blue borders mark direct references in the current cursor/Explorer CSS.\nOpen a file for its exact bytes; family labels describe the collection rather than claiming every variant is active.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}

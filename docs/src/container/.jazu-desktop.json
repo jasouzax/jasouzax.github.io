@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./compose.yaml": {
+      "x": 480,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "src-container-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "container/ · Compose deployment example",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "container/ · Compose deployment example",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "src-container-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "compose.yaml is a reference configuration. The optional node profile adds the repository service.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-container-input",
+      "kind": "text",
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 160,
+      "text": "INPUTS\nJAZU_SITE_DIRECTORY or ./site.\nImage: repo.jasouza.com/jazu.\nAuthored config/content stay\noutside the packaged application.",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-container-about-compose.yaml",
+      "kind": "text",
+      "x": 480,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Two services use the same image.\n/site comes from a host mount.\nRepo service uses the node profile.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-container-output",
+      "kind": "text",
+      "x": 920,
+      "y": 160,
+      "width": 320,
+      "height": 200,
+      "text": "SERVICE LAYOUT\nwebsite: serve, port 8080.\nrepo: node repo, loopback 8788.\nBoth services mount /site; init\nand restart policy are declared.",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-container-edge-input-reading",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-container-edge-reading-output",
+      "kind": "elbow",
+      "x": 800,
+      "y": 160,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-container-reading-note",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 1200,
+      "height": 80,
+      "text": "Example topology: website and optional repository services share a mounted authored site.\nRelated: ../../arch/containers.md, ../../feat/docker.md and ../action/node.md.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

@@ -1,1 +1,269 @@
-{"version":1,"positions":{"file:./resources":{"x":40,"y":40,"width":160,"height":40},"file:./desks.ts":{"x":40,"y":80,"width":160,"height":40},"file:./manifest.ts":{"x":40,"y":120,"width":160,"height":40},"file:./model.ts":{"x":40,"y":160,"width":160,"height":40},"file:./repository_snapshot.ts":{"x":40,"y":200,"width":160,"height":40},"file:./resources.ts":{"x":200,"y":40,"width":160,"height":40}},"routes":{},"decorations":[],"view":{"x":38.4000244140625,"y":46.39997863769531,"scale":1}}
+{
+  "version": 1,
+  "positions": {
+    "file:./model.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./manifest.ts": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./repository_snapshot.ts": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./desks.ts": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./resources.ts": {
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./resources": {
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "load-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "load/ · authored content → validated site model",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "load/ · authored content → validated site model",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "load-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "model.ts collects source trees, expands object/desks and resolves published resources before rendering.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "load-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "load-section-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1200,
+      "height": 40,
+      "text": "01  Model, derived source cache and repository data",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  Model, derived source cache and repository data",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "load-about-model.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "load_site builds site_model.\nParses/validates XML; handles\npages, language and navigation.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "load-about-manifest.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Source_Manifest caches parsed\ninputs and derived fingerprints.\nValidation still runs on fresh trees.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "load-about-repository_snapshot.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Normalizes repository snapshots\nsupplied by the build caller.\nValidates project/branch identity.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "load-edge-model.ts-manifest.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "load-panel-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "load-section-1",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1200,
+      "height": 40,
+      "text": "02  Generated tool pages and safe resource resolution",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "02  Generated tool pages and safe resource resolution",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "load-about-desks.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Expands public desk/tool pages\nfrom actual executable routes\nand declared conversion formats.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "load-about-resources.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Resolves authored file locations,\nconfigured resources and public\nURLs; supplies resource text.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "load-about-resources",
+      "kind": "text",
+      "x": 840,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Collects direct/transitive files,\nextracts document references\nand tracks private exclusions.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "load-note",
+      "kind": "text",
+      "x": 40,
+      "y": 560,
+      "width": 1200,
+      "height": 80,
+      "text": "load_site expands ../tags/objects.ts and desks.ts, then collects direct and transitive resources.\nThe build injects repository snapshots; rendering reads the resulting model rather than rescanning arbitrary inputs.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

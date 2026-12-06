@@ -1,0 +1,571 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./main.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./host": {
+      "x": 480,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./wm.ts": {
+      "x": 920,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./browser.ts": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./browser": {
+      "x": 480,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./io.ts": {
+      "x": 920,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./build.ts": {
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./io": {
+      "x": 480,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./wm": {
+      "x": 920,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "gui-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "gui/ · local page → native bridge → OS",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "gui/ · local page → native bridge → OS",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "gui-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "The native Electron shell serves ../../desk/. Remote web pages open separately and receive no native host bridge.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-col-40",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 320,
+      "height": 40,
+      "text": "Shell / build",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Shell / build",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "gui-col-480",
+      "kind": "text",
+      "x": 480,
+      "y": 120,
+      "width": 320,
+      "height": 40,
+      "text": "Bridges / adapters",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Bridges / adapters",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "gui-col-920",
+      "kind": "text",
+      "x": 920,
+      "y": 120,
+      "width": 320,
+      "height": 40,
+      "text": "Operating system",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Operating system",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "gui-about-main.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 80,
+      "text": "Local /desk Electron window.\nPins origin; host IPC bridge.\nSignals visible readiness.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-host",
+      "kind": "text",
+      "x": 480,
+      "y": 200,
+      "width": 320,
+      "height": 80,
+      "text": "preload → ipc → desktop RPC.\nValidates the owning frame;\nroutes files and OS calls.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-wm.ts",
+      "kind": "text",
+      "x": 920,
+      "y": 200,
+      "width": 320,
+      "height": 80,
+      "text": "Detects compositor; manages\nfocus, placement and hiding.\nRestores hidden windows.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-browser.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 80,
+      "text": "Separate browser session.\nToolbar handles navigation.\nRemote pages: no host bridge.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-browser",
+      "kind": "text",
+      "x": 480,
+      "y": 400,
+      "width": 320,
+      "height": 80,
+      "text": "address.ts: allowed URLs.\npreload.ts: toolbar IPC.\ntext.ts: localized labels.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-io.ts",
+      "kind": "text",
+      "x": 920,
+      "y": 400,
+      "width": 320,
+      "height": 80,
+      "text": "Volume, input and capture.\nOS commands; rejects\nunsupported backends.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-build.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 320,
+      "height": 80,
+      "text": "Bundles .cache/gui/ preloads\nand shared host.cjs.\nPrepares PTY helpers.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-io",
+      "kind": "text",
+      "x": 480,
+      "y": 600,
+      "width": 320,
+      "height": 80,
+      "text": "keys.ts: native key chords.\naudio.ts: PipeWire capture\nsessions and lifecycle.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-about-wm",
+      "kind": "text",
+      "x": 920,
+      "y": 600,
+      "width": 320,
+      "height": 80,
+      "text": "i3 / Sway / Hyprland / X11.\nOS commands and window trees;\nrectangle projection.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-edge-main.ts-host",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "gui-label-main.ts-host",
+      "kind": "text",
+      "x": 360,
+      "y": 120,
+      "width": 120,
+      "height": 40,
+      "text": "attach",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-edge-host-wm.ts",
+      "kind": "elbow",
+      "x": 800,
+      "y": 160,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "gui-label-host-wm.ts",
+      "kind": "text",
+      "x": 800,
+      "y": 120,
+      "width": 120,
+      "height": 40,
+      "text": "desktop RPC",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-edge-browser.ts-browser",
+      "kind": "elbow",
+      "x": 360,
+      "y": 360,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "gui-label-browser.ts-browser",
+      "kind": "text",
+      "x": 360,
+      "y": 360,
+      "width": 120,
+      "height": 40,
+      "text": "navigation",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-edge-open-browser",
+      "kind": "elbow",
+      "x": 0,
+      "y": 160,
+      "width": 40,
+      "height": 220,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 40,
+          "y": 20
+        },
+        {
+          "x": 20,
+          "y": 20
+        },
+        {
+          "x": 20,
+          "y": 220
+        },
+        {
+          "x": 40,
+          "y": 220
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "gui-open-browser-label",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 320,
+      "height": 40,
+      "text": "main.ts opens browser windows",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-edge-host-io",
+      "kind": "elbow",
+      "x": 800,
+      "y": 160,
+      "width": 120,
+      "height": 220,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 40,
+          "y": 20
+        },
+        {
+          "x": 40,
+          "y": 220
+        },
+        {
+          "x": 120,
+          "y": 220
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "gui-edge-wm-backends",
+      "kind": "elbow",
+      "x": 1240,
+      "y": 160,
+      "width": 40,
+      "height": 420,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 20,
+          "y": 20
+        },
+        {
+          "x": 20,
+          "y": 420
+        },
+        {
+          "x": 0,
+          "y": 420
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "gui-edge-io-adapters",
+      "kind": "elbow",
+      "x": 800,
+      "y": 400,
+      "width": 120,
+      "height": 200,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 120,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 180
+        },
+        {
+          "x": 0,
+          "y": 180
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "gui-build-label",
+      "kind": "text",
+      "x": 40,
+      "y": 480,
+      "width": 760,
+      "height": 40,
+      "text": "Build stage: bundles host/browser preloads and shared native host.",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "gui-legend",
+      "kind": "text",
+      "x": 40,
+      "y": 720,
+      "width": 1200,
+      "height": 80,
+      "text": "Runtime: localhost page → host/preload → host/ipc → desktop RPC → wm/io. Shared host framing runs in host.cjs.\nBuild precedes launch. This desktop shell is separate from ../server/browser/ remote automation.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.9
+  }
+}

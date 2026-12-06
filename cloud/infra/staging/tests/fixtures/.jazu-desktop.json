@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./worker.js": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "infra-staging-tests-fixtures-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 800,
+      "height": 40,
+      "text": "fixtures/ · staging Worker",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "fixtures/ · staging Worker",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "infra-staging-tests-fixtures-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 800,
+      "height": 40,
+      "text": "Synthetic Worker bytes for mocked staging configuration.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-staging-tests-fixtures-panel",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 880,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "infra-staging-tests-fixtures-section",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 800,
+      "height": 40,
+      "text": "Source entries and related inputs",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Source entries and related inputs",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "infra-staging-tests-fixtures-about-worker.js",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Minimal fetch handler returns\na staging test-fixture response.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "infra-staging-tests-fixtures-context",
+      "kind": "text",
+      "x": 440,
+      "y": 160,
+      "width": 360,
+      "height": 120,
+      "text": "../staging.tftest.hcl uses this\nsynthetic bundle input.\nsetup.ts bundles the real router.",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.9
+  }
+}

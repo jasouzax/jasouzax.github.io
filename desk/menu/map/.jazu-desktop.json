@@ -1,0 +1,653 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./workspace.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./document.ts": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./storage.ts": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./directory_storage.ts": {
+      "x": 1240,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./directory.ts": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./directory_document.ts": {
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./placement.ts": {
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./root_layout.ts": {
+      "x": 1240,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./model.ts": {
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./geometry.ts": {
+      "x": 440,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./elbow.ts": {
+      "x": 840,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./selection.ts": {
+      "x": 1240,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./previews.ts": {
+      "x": 40,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./text.ts": {
+      "x": 440,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./paint.ts": {
+      "x": 840,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./corners.ts": {
+      "x": 1240,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./connections.ts": {
+      "x": 40,
+      "y": 960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./unsaved.ts": {
+      "x": 440,
+      "y": 960,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "menu-map-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1600,
+      "height": 40,
+      "text": "map/ · map editor and layout persistence",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "map/ · map editor and layout persistence",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "menu-map-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1600,
+      "height": 40,
+      "text": "Directory layout JSON, editor geometry and guarded writes power the maps in this workspace.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "menu-map-group-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1600,
+      "height": 40,
+      "text": "Editor and guarded persistence",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Editor and guarded persistence",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "menu-map-about-workspace.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Interactive map editor;\ndrawing, selection,\ndrag/zoom and guarded saves.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-about-document.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Validates version-1\npositions, decorations,\npaint and text/connector\ndata.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-about-storage.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "All map files share guarded\nwrites; directory maps\nadditionally encode portable\nnode IDs.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-about-directory_storage.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Read-only browsing, guarded\ndirect writes for explicit\nedits.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-edge-workspace.ts-document.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "menu-map-edge-storage.ts-directory_storage.ts",
+      "kind": "elbow",
+      "x": 1160,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "menu-map-panel-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "menu-map-group-1",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1600,
+      "height": 40,
+      "text": "Directory graphs and portable positions",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Directory graphs and portable positions",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "menu-map-about-directory.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Filesystem entries → map graph.\nResolves visibility, permissions,\nicons and directory previews.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-about-directory_document.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Saved directory IDs are\nrelative; runtime IDs use\nthe current directory path.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-about-placement.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Stable file placement: walk\neach diagonal downward\nfirst, preserving all saved\npositions.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-about-root_layout.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "The root template is a one-\ntime seed; existing\ndocuments are never\nreplaced.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-panel-2",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 520,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "menu-map-group-2",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 1600,
+      "height": 40,
+      "text": "World-coordinate layout and drawing",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "World-coordinate layout and drawing",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "menu-map-about-model.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Pure map contracts and\ndeterministic layouts.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-about-geometry.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "World-space grid and\northogonal connector\ngeometry, independent of pan\nand zoom.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-about-elbow.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "SVG paint and optional path\nhandles shared by live maps\nand inert folder previews.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-about-selection.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Selection is transient; all\nhit testing and group deltas\nuse world coordinates.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-panel-3",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 720,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "menu-map-group-3",
+      "kind": "text",
+      "x": 40,
+      "y": 720,
+      "width": 1600,
+      "height": 40,
+      "text": "Preview and decoration paint",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Preview and decoration paint",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "menu-map-about-previews.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "Opt-in file and folder previews.\nPaints bounded nested directory\nmaps using saved layouts.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-about-text.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "Inert text runs; the editor\nnever persists or renders\narbitrary HTML.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-about-paint.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "Applies stored node border\nand background paint.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-about-corners.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "Corners sharing another box\nboundary become square,\nincluding T and four-way\njoins.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-edge-previews.ts-text.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 760,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "menu-map-panel-4",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 920,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "menu-map-group-4",
+      "kind": "text",
+      "x": 40,
+      "y": 920,
+      "width": 1600,
+      "height": 40,
+      "text": "Resource operations and recovery",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Resource operations and recovery",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "menu-map-about-connections.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 1000,
+      "width": 320,
+      "height": 120,
+      "text": "Map ports perform real\nresource operations;\ndecorative lines are not\ntreated as process wiring.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-about-unsaved.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 1000,
+      "width": 320,
+      "height": 120,
+      "text": "Recovery records never\nreapply a layout to a\nprovider.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "menu-map-note",
+      "kind": "text",
+      "x": 40,
+      "y": 1160,
+      "width": 1600,
+      "height": 80,
+      "text": "Arrows show selected nearby implementation dependencies. Cards explain other cross-folder relationships.\nShared protocols/data live in shared/; compiled browser payloads live in build/.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./node.md": {
+      "x": 480,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "src-action-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "action/ · managed node lifecycle",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "action/ · managed node lifecycle",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "src-action-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "Read node.md for node selection, updates, isolation and rollback. Arrows follow its operating model.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-action-input",
+      "kind": "text",
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 160,
+      "text": "SELECT / INSPECT\nnode go NAME reports state.\nPublic settings select the node;\nprivate SSH settings stay local.",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-action-about-node.md",
+      "kind": "text",
+      "x": 480,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Managed node update reference.\nSelection, SSH, install modes,\nactivation and graceful shutdown.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-action-output",
+      "kind": "text",
+      "x": 920,
+      "y": 160,
+      "width": 320,
+      "height": 200,
+      "text": "UPDATE / ACTIVATE\nnode update prepares a runtime,\nvalidates activation and preserves\nthe prior installation for rollback.\nShutdown waits for owned processes.",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-action-edge-input-reading",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-action-edge-reading-output",
+      "kind": "elbow",
+      "x": 800,
+      "y": 160,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-action-reading-note",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 1200,
+      "height": 80,
+      "text": "Lifecycle reference: selection → preparation → activation → rollback/shutdown.\nRelated: ../../arch/updates.md, ../../arch/staging.md, ../server/pipeline.md and ../cli.md.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

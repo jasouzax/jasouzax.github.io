@@ -1,0 +1,941 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./make.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 240,
+      "height": 40
+    },
+    "file:./make": {
+      "x": 400,
+      "y": 160,
+      "width": 240,
+      "height": 40
+    },
+    "file:./serve.ts": {
+      "x": 40,
+      "y": 280,
+      "width": 240,
+      "height": 40
+    },
+    "file:./serve": {
+      "x": 400,
+      "y": 280,
+      "width": 240,
+      "height": 40
+    },
+    "file:./cloud.ts": {
+      "x": 40,
+      "y": 400,
+      "width": 240,
+      "height": 40
+    },
+    "file:./cloud": {
+      "x": 400,
+      "y": 400,
+      "width": 240,
+      "height": 40
+    },
+    "file:./node.ts": {
+      "x": 40,
+      "y": 520,
+      "width": 240,
+      "height": 40
+    },
+    "file:./node": {
+      "x": 400,
+      "y": 520,
+      "width": 240,
+      "height": 40
+    },
+    "file:./build.ts": {
+      "x": 40,
+      "y": 640,
+      "width": 240,
+      "height": 40
+    },
+    "file:./build": {
+      "x": 400,
+      "y": 640,
+      "width": 240,
+      "height": 40
+    },
+    "file:./test.ts": {
+      "x": 40,
+      "y": 760,
+      "width": 240,
+      "height": 40
+    },
+    "file:./test": {
+      "x": 400,
+      "y": 760,
+      "width": 240,
+      "height": 40
+    },
+    "file:./operator.ts": {
+      "x": 40,
+      "y": 880,
+      "width": 240,
+      "height": 40
+    },
+    "file:./operator": {
+      "x": 400,
+      "y": 880,
+      "width": 240,
+      "height": 40
+    },
+    "file:./gui.ts": {
+      "x": 40,
+      "y": 1000,
+      "width": 240,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "action-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1120,
+      "height": 40,
+      "text": "action/ · commands, helpers and results",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "action/ · commands, helpers and results",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "action-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1120,
+      "height": 40,
+      "text": "Read left → right: command → implementation folder → result. CLI run_action selects commands.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-panel-row-make.ts",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1200,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "action-section-row-make.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 240,
+      "height": 40,
+      "text": "Generate site",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Generate site",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "action-about-make.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 600,
+      "height": 40,
+      "text": "run_build wraps engine/build_site.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-edge-make.ts-make",
+      "kind": "elbow",
+      "x": 280,
+      "y": 160,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "action-label-make.ts-make",
+      "kind": "text",
+      "x": 280,
+      "y": 120,
+      "width": 120,
+      "height": 40,
+      "text": "helpers",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-details-make",
+      "kind": "text",
+      "x": 680,
+      "y": 160,
+      "width": 480,
+      "height": 80,
+      "text": "repositories.ts supplies local snapshots.\ncontent/ + config → dist/\nUsed by watch, test, serve and cloud.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-panel-row-serve.ts",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 240,
+      "width": 1200,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "action-section-row-serve.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 240,
+      "width": 240,
+      "height": 40,
+      "text": "Host site",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Host site",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "action-about-serve.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 600,
+      "height": 40,
+      "text": "Static-only or persistent local cloud.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-edge-serve.ts-serve",
+      "kind": "elbow",
+      "x": 280,
+      "y": 280,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "action-label-serve.ts-serve",
+      "kind": "text",
+      "x": 280,
+      "y": 240,
+      "width": 120,
+      "height": 40,
+      "text": "helpers",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-details-serve",
+      "kind": "text",
+      "x": 680,
+      "y": 280,
+      "width": 480,
+      "height": 80,
+      "text": "HTTP, TLS, proxy, Tor and local services.\nSite output → listener + URL\nReturns readiness and close handle.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-panel-row-cloud.ts",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 360,
+      "width": 1200,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "action-section-row-cloud.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 240,
+      "height": 40,
+      "text": "Deploy",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Deploy",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "action-about-cloud.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 440,
+      "width": 600,
+      "height": 40,
+      "text": "Locks, checks state, builds, deploys.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-edge-cloud.ts-cloud",
+      "kind": "elbow",
+      "x": 280,
+      "y": 400,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "action-label-cloud.ts-cloud",
+      "kind": "text",
+      "x": 280,
+      "y": 360,
+      "width": 120,
+      "height": 40,
+      "text": "helpers",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-details-cloud",
+      "kind": "text",
+      "x": 680,
+      "y": 400,
+      "width": 480,
+      "height": 80,
+      "text": "Preflight, owner, revision, publish, nodes.\nSite + infrastructure → Cloudflare\nSupports plan and offline dry-run.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-panel-row-node.ts",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 480,
+      "width": 1200,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "action-section-row-node.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 480,
+      "width": 240,
+      "height": 40,
+      "text": "Run / manage nodes",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Run / manage nodes",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "action-about-node.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 560,
+      "width": 600,
+      "height": 40,
+      "text": "Select roles; own runtime shutdown.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-edge-node.ts-node",
+      "kind": "elbow",
+      "x": 280,
+      "y": 520,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "action-label-node.ts-node",
+      "kind": "text",
+      "x": 280,
+      "y": 480,
+      "width": 120,
+      "height": 40,
+      "text": "helpers",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-details-node",
+      "kind": "text",
+      "x": 680,
+      "y": 520,
+      "width": 480,
+      "height": 80,
+      "text": "Enroll, install, SSH, tunnels, update.\nRoles → ../server/ runtimes\nBrowser role starts Electron.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-panel-row-build.ts",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 600,
+      "width": 1200,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "action-section-row-build.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 240,
+      "height": 40,
+      "text": "Package artifacts",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Package artifacts",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "action-about-build.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 680,
+      "width": 600,
+      "height": 40,
+      "text": "Source-only artifact dispatcher.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-edge-build.ts-build",
+      "kind": "elbow",
+      "x": 280,
+      "y": 640,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "action-label-build.ts-build",
+      "kind": "text",
+      "x": 280,
+      "y": 600,
+      "width": 120,
+      "height": 40,
+      "text": "helpers",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-details-build",
+      "kind": "text",
+      "x": 680,
+      "y": 640,
+      "width": 480,
+      "height": 80,
+      "text": "Native, extension, container, programs.\nInstalled source → release artifacts\nGUI helpers use ../gui/build.ts.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-panel-row-test.ts",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 720,
+      "width": 1200,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "action-section-row-test.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 720,
+      "width": 240,
+      "height": 40,
+      "text": "Validate",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Validate",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "action-about-test.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 800,
+      "width": 600,
+      "height": 40,
+      "text": "Types, suites and content checks.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-edge-test.ts-test",
+      "kind": "elbow",
+      "x": 280,
+      "y": 760,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "action-label-test.ts-test",
+      "kind": "text",
+      "x": 280,
+      "y": 720,
+      "width": 120,
+      "height": 40,
+      "text": "helpers",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-details-test",
+      "kind": "text",
+      "x": 680,
+      "y": 760,
+      "width": 480,
+      "height": 80,
+      "text": "Component audits and artifact checks.\nSource/site → diagnostics\nOptional ../step/report.ts output.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-panel-row-operator.ts",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 840,
+      "width": 1200,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "action-section-row-operator.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 840,
+      "width": 240,
+      "height": 40,
+      "text": "Shared tools",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Shared tools",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "action-about-operator.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 920,
+      "width": 600,
+      "height": 40,
+      "text": "Normalizes arguments; runs helpers.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-edge-operator.ts-operator",
+      "kind": "elbow",
+      "x": 280,
+      "y": 880,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "action-label-operator.ts-operator",
+      "kind": "text",
+      "x": 280,
+      "y": 840,
+      "width": 120,
+      "height": 40,
+      "text": "helpers",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-details-operator",
+      "kind": "text",
+      "x": 680,
+      "y": 880,
+      "width": 480,
+      "height": 80,
+      "text": "Admin, pack, clean, icons, containers.\nUsed across registered actions\nSubprocess launch avoids a shell.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-panel-row-gui",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 960,
+      "width": 1200,
+      "height": 120,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "action-section-row-gui",
+      "kind": "text",
+      "x": 40,
+      "y": 960,
+      "width": 240,
+      "height": 40,
+      "text": "Open desktop",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Open desktop",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "action-about-gui.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 1040,
+      "width": 600,
+      "height": 40,
+      "text": "Build helpers, select local URL, launch Electron.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-gui-target",
+      "kind": "text",
+      "x": 400,
+      "y": 1000,
+      "width": 240,
+      "height": 40,
+      "text": "../gui/  [runtime]",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "../gui/  [runtime]",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "action-edge-gui-runtime",
+      "kind": "elbow",
+      "x": 280,
+      "y": 1000,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "action-gui-result",
+      "kind": "text",
+      "x": 680,
+      "y": 1000,
+      "width": 480,
+      "height": 80,
+      "text": "Sets JAZU_GUI_PROCESS; waits for a visible window.\nReuses serve URL or starts local site hosting.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-legend",
+      "kind": "text",
+      "x": 40,
+      "y": 1120,
+      "width": 1120,
+      "height": 80,
+      "text": "make generates sites; build packages executables. GUI shell and server runtime remain in ../gui/ and ../server/.\nShared flags/requests come from ../cli/. Source-only build/test are guarded by ../cli/source.ts.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.9
+  }
+}

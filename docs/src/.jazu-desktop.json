@@ -1,0 +1,909 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./README.md": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./bootstrap.md": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./cli.md": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./step.md": {
+      "x": 1240,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./engine.md": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./web.md": {
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./helper.md": {
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./tests.md": {
+      "x": 1240,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./client.md": {
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./desk.md": {
+      "x": 440,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./desk-commands.md": {
+      "x": 840,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./notebooks.md": {
+      "x": 1240,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./gui.md": {
+      "x": 40,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./gui": {
+      "x": 440,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./action": {
+      "x": 840,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./container": {
+      "x": 1240,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./server.md": {
+      "x": 40,
+      "y": 960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./server": {
+      "x": 440,
+      "y": 960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./custom-apis.md": {
+      "x": 840,
+      "y": 960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./cloud-preflight.md": {
+      "x": 1240,
+      "y": 960,
+      "width": 320,
+      "height": 40
+    },
+    "file:./jwt-sessions.md": {
+      "x": 40,
+      "y": 1160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./passkeys.md": {
+      "x": 440,
+      "y": 1160,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "src-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1600,
+      "height": 40,
+      "text": "src/ · implementation reading paths",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "src/ · implementation reading paths",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "src-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1600,
+      "height": 40,
+      "text": "These are developer guides, not source modules. Arrows show recommended reading and related detail folders.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-panel-entry",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "src-group-entry",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1600,
+      "height": 40,
+      "text": "01  Developer index → setup → grammar → shared steps",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  Developer index → setup → grammar → shared steps",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "src-about-README.md",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Source-area index and boundaries.\nWhere each subsystem lives\nand which guide explains it.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-bootstrap.md",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Source setup and extension build.\nDependencies, CLI entry points\nand explicit host installation.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-cli.md",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Command vocabulary and requests.\nParsing, modifiers, dependencies\nand developer/operator commands.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-step.md",
+      "kind": "text",
+      "x": 1240,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Watch and validation reporting.\nHow CLI actions reuse orchestration\nwithout an extra command entry.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-edge-README.md-bootstrap.md",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-edge-bootstrap.md-cli.md",
+      "kind": "elbow",
+      "x": 760,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-edge-cli.md-step.md",
+      "kind": "elbow",
+      "x": 1160,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-panel-generation",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "src-group-generation",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1600,
+      "height": 40,
+      "text": "02  Generate and validate the website",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "02  Generate and validate the website",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "src-about-engine.md",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Site model, build, cache, checks\nand incremental regeneration.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-web.md",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "TSX → HTML and SPA JSON.\nPage structure, boot and security.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-helper.md",
+      "kind": "text",
+      "x": 840,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Shared engine utilities.\nTheme CSS and generated fonts.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-tests.md",
+      "kind": "text",
+      "x": 1240,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Unit/contract and browser suites.\nPublic test action and manual gaps.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-edge-engine.md-web.md",
+      "kind": "elbow",
+      "x": 360,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-panel-browser",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 520,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "src-group-browser",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 1600,
+      "height": 40,
+      "text": "03  Browser runtime → workspace → userland tools",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "03  Browser runtime → workspace → userland tools",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "src-about-client.md",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Browser bundles and lifecycle.\nSPA, menus, search and accounts.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-desk.md",
+      "kind": "text",
+      "x": 440,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Workspace windows, plugins,\nresources and WASM runtime.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-desk-commands.md",
+      "kind": "text",
+      "x": 840,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Browser terminal tool reference.\nLanguages, data and image tools.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-notebooks.md",
+      "kind": "text",
+      "x": 1240,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Markdown/Jupyter windows.\nShared renderer, save/preservation\nand verification behavior.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-edge-client.md-desk.md",
+      "kind": "elbow",
+      "x": 360,
+      "y": 560,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-edge-desk.md-desk-commands.md",
+      "kind": "elbow",
+      "x": 760,
+      "y": 560,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-panel-native",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 720,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "src-group-native",
+      "kind": "text",
+      "x": 40,
+      "y": 720,
+      "width": 1600,
+      "height": 40,
+      "text": "04  Native application and installation details",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "04  Native application and installation details",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "src-about-gui.md",
+      "kind": "text",
+      "x": 40,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "Electron local workspace guide.\nLaunching, host bridge and limits.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-gui",
+      "kind": "text",
+      "x": 440,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "native.md: desktop integration.\nOrigin trust, OS adapters and\nfilesystem/terminal capabilities.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-action",
+      "kind": "text",
+      "x": 840,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "node.md: managed node lifecycle.\nSSH updates, activation, rollback\nand shutdown isolation.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-container",
+      "kind": "text",
+      "x": 1240,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "compose.yaml: deployment example.\nWebsite service and optional repo\nservice sharing a mounted site.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-edge-gui.md-gui",
+      "kind": "elbow",
+      "x": 360,
+      "y": 760,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-panel-node",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 920,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "src-group-node",
+      "kind": "text",
+      "x": 40,
+      "y": 920,
+      "width": 1600,
+      "height": 40,
+      "text": "05  Node services, APIs and deployment checks",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "05  Node services, APIs and deployment checks",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "src-about-server.md",
+      "kind": "text",
+      "x": 40,
+      "y": 1000,
+      "width": 320,
+      "height": 120,
+      "text": "Node roles and runtime boundaries.\nHTTP listeners, headless channels\nand browser role composition.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-server",
+      "kind": "text",
+      "x": 440,
+      "y": 1000,
+      "width": 320,
+      "height": 120,
+      "text": "Pipeline storage, node filesystems,\nhover selectors and service samples.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-custom-apis.md",
+      "kind": "text",
+      "x": 840,
+      "y": 1000,
+      "width": 320,
+      "height": 120,
+      "text": "Versioned API scripts and gateway.\nProcesses, live updates, devices\nand owner sessions.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-cloud-preflight.md",
+      "kind": "text",
+      "x": 1240,
+      "y": 1000,
+      "width": 320,
+      "height": 120,
+      "text": "Read-only provider preflight.\nInput validation and discovery\nbefore cloud mutation/build.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-edge-server.md-server",
+      "kind": "elbow",
+      "x": 360,
+      "y": 960,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-panel-identity",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 1120,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "src-group-identity",
+      "kind": "text",
+      "x": 40,
+      "y": 1120,
+      "width": 1600,
+      "height": 40,
+      "text": "06  Session identity and recent authentication",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "06  Session identity and recent authentication",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "src-about-jwt-sessions.md",
+      "kind": "text",
+      "x": 40,
+      "y": 1200,
+      "width": 320,
+      "height": 120,
+      "text": "Access JWT + refresh cookie.\nDiscovery uses cached identity;\nprivileged actions check D1.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-about-passkeys.md",
+      "kind": "text",
+      "x": 440,
+      "y": 1200,
+      "width": 320,
+      "height": 120,
+      "text": "Credential/challenge ownership.\nUser verification and recent proof\nfor sensitive account operations.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "src-edge-jwt-sessions.md-passkeys.md",
+      "kind": "elbow",
+      "x": 360,
+      "y": 1160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "src-reading-note",
+      "kind": "text",
+      "x": 40,
+      "y": 1360,
+      "width": 1600,
+      "height": 80,
+      "text": "Reading groups describe guide subjects. Some pages retain historical file names and dated implementation notes.\nCross-check the current code before changing behavior. ../arch/ describes deployment; ../feat/ records capability status.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}

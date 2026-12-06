@@ -1,0 +1,485 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./host.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 280,
+      "height": 40
+    },
+    "file:./frame.ts": {
+      "x": 40,
+      "y": 280,
+      "width": 280,
+      "height": 40
+    },
+    "file:./protocol.ts": {
+      "x": 40,
+      "y": 400,
+      "width": 280,
+      "height": 40
+    },
+    "file:./pty.ts": {
+      "x": 40,
+      "y": 520,
+      "width": 280,
+      "height": 40
+    },
+    "file:./install.ts": {
+      "x": 40,
+      "y": 680,
+      "width": 280,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "extension-host-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "host/ · extension facades → reusable native runtime",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "host/ · extension facades → reusable native runtime",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "extension-host-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "Entry and re-export files forward to shared/host/. install.ts owns browser registration.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "extension-host-panel-shared",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1280,
+      "height": 520,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "extension-host-title-shared",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1200,
+      "height": 40,
+      "text": "01  Source facade → shared implementation → responsibility",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  Source facade → shared implementation → responsibility",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "extension-host-about-host.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 280,
+      "height": 80,
+      "text": "Imports the reusable host entry.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "extension-host-target-host.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 160,
+      "width": 400,
+      "height": 40,
+      "text": "../../shared/host/main.ts",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "../../shared/host/main.ts",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "extension-host-purpose-host.ts",
+      "kind": "text",
+      "x": 880,
+      "y": 160,
+      "width": 360,
+      "height": 80,
+      "text": "Owns PTY sessions and framed stdout.\nValidates requests; handles backpressure.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "extension-host-edge-shared-host.ts",
+      "kind": "elbow",
+      "x": 320,
+      "y": 160,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "extension-host-about-frame.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 280,
+      "height": 80,
+      "text": "Re-exports framing helpers.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "extension-host-target-frame.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 280,
+      "width": 400,
+      "height": 40,
+      "text": "../../shared/host/frame.ts",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "../../shared/host/frame.ts",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "extension-host-purpose-frame.ts",
+      "kind": "text",
+      "x": 880,
+      "y": 280,
+      "width": 360,
+      "height": 80,
+      "text": "Native-endian length + JSON frames.\nBounded input and output message sizes.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "extension-host-edge-shared-frame.ts",
+      "kind": "elbow",
+      "x": 320,
+      "y": 280,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "extension-host-about-protocol.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 440,
+      "width": 280,
+      "height": 80,
+      "text": "Re-exports request validation.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "extension-host-target-protocol.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 400,
+      "height": 40,
+      "text": "../../shared/host/protocol.ts",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "../../shared/host/protocol.ts",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "extension-host-purpose-protocol.ts",
+      "kind": "text",
+      "x": 880,
+      "y": 400,
+      "width": 360,
+      "height": 80,
+      "text": "Validates open/input/resize/close,\nsession IDs, dimensions and base64.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "extension-host-edge-shared-protocol.ts",
+      "kind": "elbow",
+      "x": 320,
+      "y": 400,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "extension-host-about-pty.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 560,
+      "width": 280,
+      "height": 80,
+      "text": "Re-exports PTY transport.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "extension-host-target-pty.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 520,
+      "width": 400,
+      "height": 40,
+      "text": "../../shared/host/pty.ts",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "../../shared/host/pty.ts",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "extension-host-purpose-pty.ts",
+      "kind": "text",
+      "x": 880,
+      "y": 520,
+      "width": 360,
+      "height": 80,
+      "text": "Python, script or Windows ConPTY.\nWrites, resizing, output and cleanup.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "extension-host-edge-shared-pty.ts",
+      "kind": "elbow",
+      "x": 320,
+      "y": 520,
+      "width": 120,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 120,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "extension-host-panel-install",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 640,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "extension-host-title-install",
+      "kind": "text",
+      "x": 40,
+      "y": 640,
+      "width": 1200,
+      "height": 40,
+      "text": "02  Installer binds the browser profile, extension identity and runtime launcher",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "02  Installer binds the browser profile, extension identity and runtime launcher",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "extension-host-about-install.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 720,
+      "width": 280,
+      "height": 120,
+      "text": "Writes/removes launcher and\nnative messaging manifests.\nPins runtime/extension identity.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "extension-host-install-inputs",
+      "kind": "text",
+      "x": 440,
+      "y": 680,
+      "width": 360,
+      "height": 120,
+      "text": "Reads ../manifest.json key and\noptional --origin/profile settings.\nUpdates the allowed page origins\nwhen an explicit origin is supplied.",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "extension-host-install-outputs",
+      "kind": "text",
+      "x": 880,
+      "y": 680,
+      "width": 360,
+      "height": 120,
+      "text": "Writes host/jazu-host plus\nNativeMessagingHosts manifests.\nBrowser permits this extension ID;\nworker permits the page origin.",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "extension-host-packaging",
+      "kind": "text",
+      "x": 40,
+      "y": 880,
+      "width": 1200,
+      "height": 80,
+      "text": "Build: src/action/build/extension.ts copies these files to .cache/extension/host and vendors shared/host/ into host/shared/.\nThe builder rewrites facade imports to ./shared/*.ts, making the unpacked package self-contained.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.9
+  }
+}
