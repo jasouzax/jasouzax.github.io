@@ -68,6 +68,7 @@ export function folder_body(item: desk_window, signal: AbortSignal): HTMLElement
                 const plan = folder_cover_plan(visible_entries(node.children ?? []))
                 const files: { node: fs_node, file: File, mime: string, key: string }[] = []
                 for (const child of plan.files) {
+                    if ((child.handle as file_handle | null)?.metadata?.preview === false) continue
                     await check_permissions([child])
                     if (!can_read(child) || !child.handle) continue
                     const file = await (child.handle as file_handle).getFile(), mime = mime_of(child, file)
@@ -104,6 +105,7 @@ export function folder_body(item: desk_window, signal: AbortSignal): HTMLElement
                 if (plan.count > 4) { const more = document.createElement("span"); more.className = "desk_folder_more"; more.textContent = `+${plan.count - 4}`; entry.frame.append(more) }
                 entry.signature = signature; entry.tile.dataset.preview = "cover"
             } else if (node.handle) {
+                if ((node.handle as file_handle).metadata?.preview === false) return
                 const file = await (node.handle as file_handle).getFile(), mime = mime_of(node, file)
                 const signature = await preview_key(node.path, file, mime)
                 if (!live() || signature === entry.signature) return

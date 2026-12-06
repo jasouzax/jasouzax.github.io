@@ -28,7 +28,7 @@ export async function check_permissions(nodes: fs_node[]): Promise<void> {
     const seen = new Set<fs_node>()
     for (const node of nodes) for (let parent: fs_node | null = node; parent; parent = parent.parent) seen.add(parent)
     await Promise.all([...seen].map(async node => {
-        const handle = node.handle as { queryPermission?: (options: { mode: string }) => Promise<string>, getFile?: () => Promise<unknown> } | null
+        const handle = node.handle as { metadata?: { size: number }, queryPermission?: (options: { mode: string }) => Promise<string>, getFile?: () => Promise<unknown> } | null
         try {
             if (handle?.queryPermission) {
                 const readable = await handle.queryPermission({ mode: "read" }) === "granted"
@@ -42,7 +42,7 @@ export async function check_permissions(nodes: fs_node[]): Promise<void> {
             node.readable = false
             node.write_allowed = false
         }
-        if (node.kind === "file" && handle?.getFile && node.readable !== false) {
+        if (node.kind === "file" && handle?.getFile && !handle.metadata && node.readable !== false) {
             try { await handle.getFile(); node.content_readable = true }
             catch { node.content_readable = false }
         }
