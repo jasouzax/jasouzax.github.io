@@ -416,7 +416,7 @@ export function map_workspace(desk: HTMLElement, hooks: Hooks): { dispose(): voi
         const value = previews.get(node.id)
         if (value) {
             const preview = el(value.mime.startsWith("image/") ? "img" : value.mime.startsWith("video/") ? "video" : value.mime.startsWith("audio/") ? "audio" : "pre", "desk_map_preview")
-            if (preview instanceof HTMLMediaElement) { preview.controls = true; preview.preload = "metadata"; preview.addEventListener("click", event => event.stopPropagation(), { signal }) }
+            if (preview instanceof HTMLMediaElement) { preview.controls = true; preview.autoplay = false; if (preview instanceof HTMLVideoElement) preview.playsInline = true; preview.preload = "metadata"; preview.addEventListener("click", event => event.stopPropagation(), { signal }) }
             if (preview instanceof HTMLImageElement || preview instanceof HTMLMediaElement) preview.src = value.url
             else preview.textContent = value.text || ""
             preview.addEventListener("pointerdown", event => event.stopPropagation(), { signal }); card.prepend(preview); return

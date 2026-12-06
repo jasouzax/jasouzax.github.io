@@ -148,6 +148,50 @@ async function select_menu(page: Page, name: string): Promise<void> {
 async function edit_on(page: Page): Promise<void> { if (await page.locator(".desk_map_view").isVisible() && !await page.locator(".desk_map_view").evaluate(node => node.hasAttribute("data-map-editing"))) { const button = page.getByRole("button", { name: "Edit map", exact: true }); await expect(button).toBeEnabled(); await button.click() } }
 async function map_on(page: Page): Promise<void> { if (await page.locator("#desk").getAttribute("data-display-mode") !== "map") await page.locator(".desk_side_mode").click(); await edit_on(page) }
 
+test("map previews render animated SVGs as images and large videos paused with controls", async ({ page }) => {
+    await page.goto("/desk")
+    await page.evaluate(async () => {
+        const root = await navigator.storage.getDirectory()
+        const write = async (name: string, bytes: Blob | string) => { const file = await root.getFileHandle(name, { create: true }), writer = await file.createWritable(); await writer.write(bytes); await writer.close() }
+        await write("Animated preview.svg", '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><rect width="120" height="80" fill="red"><animate attributeName="fill" values="red;blue;red" dur="1s" repeatCount="indefinite"/></rect><script>parent.svg_preview_executed=true</script></svg>')
+        const canvas = document.createElement("canvas"); canvas.width = 120; canvas.height = 80
+        const context = canvas.getContext("2d")!; context.fillStyle = "blue"; context.fillRect(0, 0, 120, 80)
+        const stream = canvas.captureStream(5), recorder = new MediaRecorder(stream, { mimeType: "video/webm" }), chunks: Blob[] = []
+        recorder.ondataavailable = event => chunks.push(event.data)
+        const stopped = new Promise<void>(done => { recorder.onstop = () => done() })
+        recorder.start(); await new Promise(done => setTimeout(done, 400)); recorder.stop(); await stopped
+        stream.getTracks().forEach(track => track.stop())
+        await write("Large preview.webm", new Blob([...chunks, new Uint8Array(21e6)], { type: "video/webm" }))
+    })
+    await select_menu(page, "file:///"); await map_on(page)
+    for (const name of ["Animated preview.svg", "Large preview.webm"]) {
+        const card = page.locator(`[data-map-id="file:/home/user/${name}"]`), resize = card.locator(".desk_map_resize")
+        const at = (await resize.boundingBox())!
+        await page.mouse.move(at.x + 8, at.y + 8); await page.mouse.down(); await page.mouse.move(at.x + 168, at.y + 128); await page.mouse.up()
+        await expect(card.locator(".desk_map_preview")).toHaveCount(0)
+        await card.locator(".desk_map_preview_toggle").click()
+    }
+    const image = page.locator('img.desk_map_preview'), video = page.locator('video.desk_map_preview')
+    await expect(image).toBeVisible(); await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBe(120)
+    expect(await page.evaluate(() => (window as any).svg_preview_executed)).toBeUndefined()
+    await expect(video).toBeVisible()
+    expect(await video.evaluate((node: HTMLVideoElement) => ({ controls: node.controls, paused: node.paused, autoplay: node.autoplay, inline: node.playsInline }))).toEqual({ controls: true, paused: true, autoplay: false, inline: true })
+    await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.videoWidth)).toBe(120)
+    await page.screenshot({ path: ".cache/refactor-map-media.png" })
+})
+
+test("privacy uses readable hero bodies and the init theme stays hidden", async ({ page }) => {
+    for (const path of ["/privacy", "/ja/privacy"]) {
+        await page.goto(path)
+        await expect(page.locator(".landing_body p").first()).toBeVisible()
+        expect(await page.locator(".landing_body p").count()).toBeGreaterThan(8)
+        await expect(page.locator(".desk")).toHaveCount(0)
+        await expect(page.locator('input.theme_radio[value="init"]')).toHaveCount(0)
+        expect(await page.locator('input.theme_radio[type="radio"]').count()).toBeGreaterThan(1)
+        await page.screenshot({ path: `.cache/refactor-privacy-${path.startsWith("/ja") ? "ja" : "en"}.png` })
+    }
+})
+
 async function draw_rectangle(page: Page): Promise<void> {
     await page.locator('[data-map-action="rectangle"]').click()
     const rect = (await page.locator(".desk_map_surface").boundingBox())!

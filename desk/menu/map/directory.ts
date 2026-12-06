@@ -29,9 +29,9 @@ export async function directory_graph(path = account_identity().home): Promise<{
 }
 export async function preview_file(path: string): Promise<Blob | null> {
     const mime = mime_from_name(path)
-    if (!/^(image\/(png|jpeg|webp|gif|avif)|video\/|audio\/|text\/|application\/(json|javascript|xml|x-python))/.test(mime)) return null
+    if (!/^(image\/(png|jpeg|webp|gif|avif|svg\+xml)|video\/|audio\/|text\/|application\/(json|javascript|xml|x-python))/.test(mime)) return null
     const node = await resolve(path)
     if (!node || !can_read(node) || !node.handle) return null
     const file = await (node.handle as import("../../fs/opfs.ts").file_handle).getFile()
-    return file.size < 20e6 ? new Blob([file], { type: mime }) : null
+    return mime.startsWith("video/") || mime.startsWith("audio/") || file.size < 20e6 ? new Blob([file], { type: mime }) : null
 }
