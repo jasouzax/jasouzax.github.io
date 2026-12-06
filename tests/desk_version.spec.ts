@@ -150,7 +150,7 @@ test("Version browses a selected historical tree and opens pinned file bytes wit
     await expect(options.getByRole('button', { name: 'Browse files at selected commit', exact: true })).toBeVisible()
     expect(await options.evaluate(toolbar => [...toolbar.querySelectorAll('button:not([hidden]), select')].every(control => {
         const bounds = control.getBoundingClientRect(), outer = toolbar.getBoundingClientRect()
-        return bounds.left >= outer.left - 1 && bounds.right <= outer.right + 1
+        return bounds.left >= Math.max(0, outer.left) - 1 && bounds.right <= Math.min(innerWidth, outer.right) + 1
     }))).toBe(true)
     await page.screenshot({ path: '.cache/version-history-390.png' })
 })
