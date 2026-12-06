@@ -3,6 +3,9 @@ import { flow_kind_of } from "./flow.ts"
 import { load_script } from "./script.ts"
 import { load_plugin_wasm } from "./wasm.ts"
 import type { Conversion_Context } from "../conversion/plugins.ts"
+import { available_converters } from "../conversion/index.ts"
+import { comparison_route, type Comparison_Route } from "./compare/graph.ts"
+import { comparison_body, type Comparison_Context } from "./compare/body.ts"
 import type { desk_window, state as desk_state } from "../index.ts"
 import type { register_map_resources } from "../menu/map.ts"
 
@@ -37,6 +40,7 @@ export type plugin_context = {
 }
 export type plugin_module = {
     convert?: (context: Conversion_Context) => Promise<Blob>
+    compare?: (context: Comparison_Context) => Promise<HTMLElement>
     matches?: (context: plugin_context) => boolean
     render?: (context: plugin_context) => HTMLElement | null
     setup?: (context: plugin_context) => void | (() => void)
@@ -59,11 +63,21 @@ export async function prepare_plugins(item: desk_window, host: plugin_context["h
     const candidates = plugins.filter(plugin => plugin_matches(plugin, item))
         .sort((a, b) => Number(a.id === "default") - Number(b.id === "default"))
     const result = []
+    let comparison_edges: Promise<[import("../conversion/graph.ts").Converter[], import("../conversion/graph.ts").Converter[]]> | undefined
     for (const plugin of candidates) {
         if (signal.aborted) break
         try {
-            const flow_entry = kind && item.parent && plugin_serves_flow(plugin, kind)
+            let flow_entry = kind && item.parent && plugin_serves_flow(plugin, kind)
                 ? select_flow_case(plugin.cases ?? [], kind, item.parent, item) : null
+            let comparison: Comparison_Route | null = null
+            const compares = (entry: plugin_case) => (entry.script ? entry.script_exports : plugin.script_exports)?.includes("compare") ?? false
+            if (kind === "compare" && item.parent?.file && item.file && plugin_serves_flow(plugin, kind)
+                && (!flow_entry || compares(flow_entry)) && plugin.cases?.some(compares)) {
+                const [left, right] = await (comparison_edges ??= Promise.all([available_converters(item.parent), available_converters(item)]))
+                if (signal.aborted) break
+                comparison = comparison_route(plugin.cases, item.parent, item, left, right, compares)
+                if (comparison) flow_entry = comparison.entry
+            }
             // Own resources still have ordinary viewers when no comparator applies.
             const entry = flow_entry ?? ((!kind || kind === "compare") ? (plugin.cases?.length ? select_case(plugin.cases, item) : undefined) : null)
             if (entry === null) continue
@@ -73,6 +87,11 @@ export async function prepare_plugins(item: desk_window, host: plugin_context["h
             const body_script = script && !converter_only
             const module: plugin_module = body_script ? { ...await load_script(script!, entry?.script ? entry.script_sha256 : plugin.script_sha256) } : {}
             const context = { item, host, signal, plugin, case: entry, load_wasm: () => load_plugin_wasm(plugin) }
+            if (comparison) {
+                if (!module.compare) throw new Error(`Plugin ${plugin.id} has no compare(context) export`)
+                const plan = comparison, compare = module.compare
+                module.render = context => comparison_body(context, plan, compare)
+            }
             // A script can override the host renderer or only add custom actions.
             if (!module.render && entry?.host) module.render = context => render_host(entry.host!, context)
             if (!module.render && !module.setup) continue
