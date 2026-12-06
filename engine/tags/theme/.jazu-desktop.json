@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./background_default.tsx": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./background_memory.tsx": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "tags-theme-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 800,
+      "height": 40,
+      "text": "theme/ · background markup before theme scripts",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "theme/ · background markup before theme scripts",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "tags-theme-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 800,
+      "height": 40,
+      "text": "page.tsx selects background markup; theme scripts receive the existing slots.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "tags-theme-panel-files",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 880,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "tags-theme-section-files",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 800,
+      "height": 40,
+      "text": "Implementation and output",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Implementation and output",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "tags-theme-about-background_default.tsx",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Default-family background markup.\nShared canvas and empty slots\nused by Default and Fresh.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "tags-theme-about-background_memory.tsx",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Memory background structure.\nBackdrop slots and scene markup\nused by the Memory skin/runtime.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "tags-theme-note",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 800,
+      "height": 80,
+      "text": "These files render static markup. content/themes/ supplies the compiled paint and mount/pause/dispose scripts.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

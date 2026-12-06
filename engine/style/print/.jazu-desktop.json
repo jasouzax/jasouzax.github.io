@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./research.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./book.ts": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./quotation.ts": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "style-print-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "print/ · built-in paper geometry",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "print/ · built-in paper geometry",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "style-print-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "../print.ts includes the selected layout CSS; authored print styles can extend these defaults.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "style-print-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "style-print-section-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1200,
+      "height": 40,
+      "text": "01  Layout-specific CSS generators",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  Layout-specific CSS generators",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "style-print-about-research.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "research_print_css(size).\nResearch-paper margins, headings\nand publication typography.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "style-print-about-book.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "book_print_css(size).\nBook chapters, page geometry\nand paper size defaults.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "style-print-about-quotation.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "quotation_print_css(size).\nQuotation paper fields and\nselected-template geometry.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "style-print-note",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 1200,
+      "height": 80,
+      "text": "CSS here supplies paper geometry. Printable content markup lives in ../../tags/print/.\nOnly the chosen print layout is compiled into the page print stylesheet.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

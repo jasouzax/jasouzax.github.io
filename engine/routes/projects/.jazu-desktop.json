@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./git.json.tsx": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "routes-projects-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 800,
+      "height": 40,
+      "text": "projects/ · public Git fallback catalog",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "projects/ · public Git fallback catalog",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "routes-projects-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 800,
+      "height": 40,
+      "text": "prepare_route_assets invokes this generator before compiling the remaining assets.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "routes-projects-panel-files",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 880,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "routes-projects-section-files",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 800,
+      "height": 40,
+      "text": "Implementation and output",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Implementation and output",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "routes-projects-about-git.json.tsx",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Builds public Git-source metadata.\nOutputs project Git catalog JSON\nfor eligible public repositories.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "routes-projects-context",
+      "kind": "text",
+      "x": 440,
+      "y": 160,
+      "width": 360,
+      "height": 120,
+      "text": "The generator exports public source data, not private paths, collaborators or node execution settings.",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}
