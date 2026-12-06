@@ -1,0 +1,385 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./resource.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./save.ts": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./save": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./download.ts": {
+      "x": 40,
+      "y": 320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./specific.ts": {
+      "x": 40,
+      "y": 520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./volume.ts": {
+      "x": 440,
+      "y": 520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./controls.ts": {
+      "x": 840,
+      "y": 520,
+      "width": 320,
+      "height": 40
+    },
+    "file:./fullscreen.ts": {
+      "x": 40,
+      "y": 680,
+      "width": 320,
+      "height": 40
+    },
+    "file:./history.ts": {
+      "x": 40,
+      "y": 880,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "action-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "action/ · implementation helpers",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "action/ · implementation helpers",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "action-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "Grouped responsibilities; arrows show selected local implementation dependencies.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1280,
+      "height": 360,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "action-group-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1200,
+      "height": 40,
+      "text": "Resource and save actions",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Resource and save actions",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "action-about-resource.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "MIME/mode selection actions;\nrefreshes selected view and\nsplit flow.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-about-save.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Commits shared drafts,\nchooses a destination and\nwrites validated bytes.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-about-save",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Destination picker and checked\nVFS writes used by save.ts.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-about-download.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 120,
+      "text": "Download the current\nrendered document without\nchoosing or changing a\nfilesystem destination.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-edge-save.ts-save",
+      "kind": "elbow",
+      "x": 760,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "action-panel-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 480,
+      "width": 1280,
+      "height": 360,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "action-group-1",
+      "kind": "text",
+      "x": 40,
+      "y": 480,
+      "width": 1200,
+      "height": 40,
+      "text": "Bound controls",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Bound controls",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "action-about-specific.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 120,
+      "text": "Resource-dependent window\nactions keep their bindings\nwhile viewers change.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-about-volume.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 560,
+      "width": 320,
+      "height": 120,
+      "text": "Per-window audio preference;\nmedia and remote audio share\nmute/level.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-about-controls.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 560,
+      "width": 320,
+      "height": 120,
+      "text": "Binds persistent window\ncontrols and their cleanup\nlifecycle.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-about-fullscreen.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 720,
+      "width": 320,
+      "height": 120,
+      "text": "Native fullscreen and video\ncontrol inactivity.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-edge-specific.ts-volume.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 520,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "action-panel-2",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 840,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "action-group-2",
+      "kind": "text",
+      "x": 40,
+      "y": 840,
+      "width": 1200,
+      "height": 40,
+      "text": "Window navigation",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Window navigation",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "action-about-history.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 920,
+      "width": 320,
+      "height": 120,
+      "text": "Window URL/navigation\nhistory; back/forward state\nand remapping.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "action-note",
+      "kind": "text",
+      "x": 40,
+      "y": 1080,
+      "width": 1200,
+      "height": 80,
+      "text": "Arrows show selected nearby implementation dependencies. Cards explain other cross-folder relationships.\nShared protocols/data live in shared/; compiled browser payloads live in build/.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

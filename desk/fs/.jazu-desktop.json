@@ -1,0 +1,465 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./opfs.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./vfs.ts": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./paths.ts": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./permissions.ts": {
+      "x": 1240,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./account.ts": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./drive.ts": {
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./home.ts": {
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./personal.ts": {
+      "x": 1240,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./public.ts": {
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./memory.ts": {
+      "x": 440,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./protected.ts": {
+      "x": 840,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./union.ts": {
+      "x": 1240,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./storage.ts": {
+      "x": 40,
+      "y": 720,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "fs-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1600,
+      "height": 40,
+      "text": "fs/ · virtual file handles and mounts",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "fs/ · virtual file handles and mounts",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "fs-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1600,
+      "height": 40,
+      "text": "Grouped responsibilities; arrows show selected local implementation dependencies.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "fs-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "fs-group-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1600,
+      "height": 40,
+      "text": "Files controller and process view",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Files controller and process view",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "fs-about-opfs.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Files tree/sidebar\ncontroller; mounts, opens,\nmoves and refreshes entries.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "fs-about-vfs.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Filesystem API seen by\nprocesses; path resolution,\npermissions and procfs.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "fs-about-paths.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Normalizes local file URIs\nto virtual filesystem paths.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "fs-about-permissions.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Read/browse/create/move\nchecks and recursive\noperation target validation.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "fs-edge-opfs.ts-vfs.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "fs-panel-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "fs-group-1",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1600,
+      "height": 40,
+      "text": "Home identity and providers",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Home identity and providers",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "fs-about-account.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Account homes point at a\nchosen Drive folder, or\nalias the anonymous browser\nhome.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "fs-about-drive.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Google Drive folder as\nfilesystem handles.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "fs-about-home.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Browser or connected home\nmount, authorization and\nhome-change events.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "fs-about-personal.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Connect-folder UI for the\nselected local home\nfilesystem.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "fs-edge-account.ts-drive.ts",
+      "kind": "elbow",
+      "x": 360,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "fs-panel-2",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 520,
+      "width": 1680,
+      "height": 360,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "fs-group-2",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 1600,
+      "height": 40,
+      "text": "Handle implementations and publication",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Handle implementations and publication",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "fs-about-public.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Public bytes are fetched\nlazily and verified.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "fs-about-memory.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Exports: named_directory,\nmemory_directory",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "fs-about-protected.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Confidential project\ndirectories expose their\nnames but never a backing\ncode store or root bypass.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "fs-about-union.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "A deterministic union\npreserves server ownership;\nambiguous writes require\nselecting a computer in…",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "fs-about-storage.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 760,
+      "width": 320,
+      "height": 120,
+      "text": "Browser-owned state is\nseparate from the files\ntransferred when home is\nconnected.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "fs-note",
+      "kind": "text",
+      "x": 40,
+      "y": 920,
+      "width": 1600,
+      "height": 80,
+      "text": "Arrows show selected nearby implementation dependencies. Cards explain other cross-folder relationships.\nShared protocols/data live in shared/; compiled browser payloads live in build/.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}

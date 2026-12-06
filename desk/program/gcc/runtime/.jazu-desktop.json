@@ -1,0 +1,313 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./crt1.o": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./crti.o": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./crtn.o": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./libc.a": {
+      "x": 1240,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./libtcc1.a": {
+      "x": 40,
+      "y": 320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./x86_64-crt1.o": {
+      "x": 440,
+      "y": 320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./x86_64-crti.o": {
+      "x": 840,
+      "y": 320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./x86_64-crtn.o": {
+      "x": 1240,
+      "y": 320,
+      "width": 320,
+      "height": 40
+    },
+    "file:./x86_64-libc.so": {
+      "x": 40,
+      "y": 480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./x86_64-libc_nonshared.a": {
+      "x": 440,
+      "y": 480,
+      "width": 320,
+      "height": 40
+    },
+    "file:./x86_64-libtcc1.a": {
+      "x": 840,
+      "y": 480,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "program-gcc-runtime-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1600,
+      "height": 40,
+      "text": "runtime/ · source and runtime inputs",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "runtime/ · source and runtime inputs",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "program-gcc-runtime-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1600,
+      "height": 40,
+      "text": "Build recipes or supporting runtime inputs for browser programs.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-runtime-panel-files",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1680,
+      "height": 520,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "program-gcc-runtime-group-files",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1600,
+      "height": 40,
+      "text": "Local package inputs and declarations",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Local package inputs and declarations",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "program-gcc-runtime-about-crt1.o",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Compiler startup/link object\nfor the filename\narchitecture.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-runtime-about-crti.o",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Compiler startup/link object\nfor the filename\narchitecture.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-runtime-about-crtn.o",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Compiler startup/link object\nfor the filename\narchitecture.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-runtime-about-libc.a",
+      "kind": "text",
+      "x": 1240,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Compiler link/runtime\nlibrary for the filename\narchitecture.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-runtime-about-libtcc1.a",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 120,
+      "text": "Compiler link/runtime\nlibrary for the filename\narchitecture.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-runtime-about-x86_64-crt1.o",
+      "kind": "text",
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 120,
+      "text": "Compiler startup/link object\nfor the filename\narchitecture.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-runtime-about-x86_64-crti.o",
+      "kind": "text",
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 120,
+      "text": "Compiler startup/link object\nfor the filename\narchitecture.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-runtime-about-x86_64-crtn.o",
+      "kind": "text",
+      "x": 1240,
+      "y": 360,
+      "width": 320,
+      "height": 120,
+      "text": "Compiler startup/link object\nfor the filename\narchitecture.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-runtime-about-x86_64-libc.so",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 320,
+      "height": 120,
+      "text": "Compiler link/runtime\nlibrary for the filename\narchitecture.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-runtime-about-x86_64-libc_nonshared.a",
+      "kind": "text",
+      "x": 440,
+      "y": 520,
+      "width": 320,
+      "height": 120,
+      "text": "Compiler link/runtime\nlibrary for the filename\narchitecture.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-runtime-about-x86_64-libtcc1.a",
+      "kind": "text",
+      "x": 840,
+      "y": 520,
+      "width": 320,
+      "height": 120,
+      "text": "Compiler link/runtime\nlibrary for the filename\narchitecture.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "program-gcc-runtime-note",
+      "kind": "text",
+      "x": 40,
+      "y": 680,
+      "width": 1600,
+      "height": 80,
+      "text": "Compiler startup/link inputs; filenames distinguish x86 and x86_64 runtime libraries and objects.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}

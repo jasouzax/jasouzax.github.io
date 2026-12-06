@@ -1,1 +1,481 @@
-{"version":1,"positions":{"file:./action":{"x":40,"y":40,"width":160,"height":40},"file:./blog":{"x":40,"y":80,"width":160,"height":40},"file:./conversion":{"x":40,"y":120,"width":160,"height":40},"file:./fs":{"x":40,"y":160,"width":160,"height":40},"file:./host":{"x":40,"y":200,"width":160,"height":40},"file:./kernel":{"x":200,"y":40,"width":160,"height":40},"file:./menu":{"x":40,"y":240,"width":160,"height":40},"file:./mime":{"x":200,"y":80,"width":160,"height":40},"file:./plugin":{"x":40,"y":280,"width":160,"height":40},"file:./program":{"x":200,"y":120,"width":160,"height":40},"file:./server":{"x":40,"y":320,"width":160,"height":40},"file:./site":{"x":200,"y":160,"width":160,"height":40},"file:./window":{"x":40,"y":360,"width":160,"height":40},"file:./work":{"x":200,"y":200,"width":160,"height":40},"file:./index.ts":{"x":360,"y":40,"width":160,"height":40},"file:./workflow.ts":{"x":40,"y":400,"width":160,"height":40}},"routes":{},"decorations":[],"view":{"x":144,"y":73.60000610351562,"scale":1}}
+{
+  "version": 1,
+  "positions": {
+    "file:./site": {
+      "x": 40,
+      "y": 80,
+      "width": 200,
+      "height": 40
+    },
+    "file:./index.ts": {
+      "x": 280,
+      "y": 80,
+      "width": 200,
+      "height": 40
+    },
+    "file:./window": {
+      "x": 520,
+      "y": 80,
+      "width": 200,
+      "height": 40
+    },
+    "file:./plugin": {
+      "x": 760,
+      "y": 80,
+      "width": 200,
+      "height": 40
+    },
+    "file:./menu": {
+      "x": 40,
+      "y": 240,
+      "width": 200,
+      "height": 40
+    },
+    "file:./action": {
+      "x": 280,
+      "y": 240,
+      "width": 200,
+      "height": 40
+    },
+    "file:./workflow.ts": {
+      "x": 520,
+      "y": 240,
+      "width": 200,
+      "height": 40
+    },
+    "file:./conversion": {
+      "x": 760,
+      "y": 240,
+      "width": 200,
+      "height": 40
+    },
+    "file:./fs": {
+      "x": 40,
+      "y": 400,
+      "width": 200,
+      "height": 40
+    },
+    "file:./mime": {
+      "x": 280,
+      "y": 400,
+      "width": 200,
+      "height": 40
+    },
+    "file:./host": {
+      "x": 520,
+      "y": 400,
+      "width": 200,
+      "height": 40
+    },
+    "file:./server": {
+      "x": 760,
+      "y": 400,
+      "width": 200,
+      "height": 40
+    },
+    "file:./kernel": {
+      "x": 40,
+      "y": 560,
+      "width": 200,
+      "height": 40
+    },
+    "file:./program": {
+      "x": 280,
+      "y": 560,
+      "width": 200,
+      "height": 40
+    },
+    "file:./work": {
+      "x": 520,
+      "y": 560,
+      "width": 200,
+      "height": 40
+    },
+    "file:./blog": {
+      "x": 760,
+      "y": 560,
+      "width": 200,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "desk-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 920,
+      "height": 40,
+      "text": "desk/ · browser workspace runtime",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "desk/ · browser workspace runtime",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "desk-row-40",
+      "kind": "text",
+      "x": 40,
+      "y": 40,
+      "width": 920,
+      "height": 40,
+      "text": "Page startup → layout → body selection → shared document flow",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-row-200",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 920,
+      "height": 40,
+      "text": "Window commands and derived views",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-row-360",
+      "kind": "text",
+      "x": 40,
+      "y": 360,
+      "width": 920,
+      "height": 40,
+      "text": "Resources and local / remote capabilities",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-row-520",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 920,
+      "height": 40,
+      "text": "Processes, program recipes, identity and scenes",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-site",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 200,
+      "height": 40,
+      "text": "Page lifecycle",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-index.ts",
+      "kind": "text",
+      "x": 280,
+      "y": 120,
+      "width": 200,
+      "height": 40,
+      "text": "Layout + state",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-window",
+      "kind": "text",
+      "x": 520,
+      "y": 120,
+      "width": 200,
+      "height": 40,
+      "text": "View / edit bodies",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-plugin",
+      "kind": "text",
+      "x": 760,
+      "y": 120,
+      "width": 200,
+      "height": 40,
+      "text": "Document flow",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-menu",
+      "kind": "text",
+      "x": 40,
+      "y": 280,
+      "width": 200,
+      "height": 40,
+      "text": "Sidebar controls",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-action",
+      "kind": "text",
+      "x": 280,
+      "y": 280,
+      "width": 200,
+      "height": 40,
+      "text": "Window actions",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-workflow.ts",
+      "kind": "text",
+      "x": 520,
+      "y": 280,
+      "width": 200,
+      "height": 40,
+      "text": "Page presets",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-conversion",
+      "kind": "text",
+      "x": 760,
+      "y": 280,
+      "width": 200,
+      "height": 40,
+      "text": "Derived formats",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-fs",
+      "kind": "text",
+      "x": 40,
+      "y": 440,
+      "width": 200,
+      "height": 40,
+      "text": "Virtual files",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-mime",
+      "kind": "text",
+      "x": 280,
+      "y": 440,
+      "width": 200,
+      "height": 40,
+      "text": "Resource detection",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-host",
+      "kind": "text",
+      "x": 520,
+      "y": 440,
+      "width": 200,
+      "height": 40,
+      "text": "Local OS bridge",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-server",
+      "kind": "text",
+      "x": 760,
+      "y": 440,
+      "width": 200,
+      "height": 40,
+      "text": "Remote nodes",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-kernel",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 200,
+      "height": 40,
+      "text": "Processes + workers",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-program",
+      "kind": "text",
+      "x": 280,
+      "y": 600,
+      "width": 200,
+      "height": 40,
+      "text": "Recipes + metadata",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-work",
+      "kind": "text",
+      "x": 520,
+      "y": 600,
+      "width": 200,
+      "height": 40,
+      "text": "Identity + messages",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-about-blog",
+      "kind": "text",
+      "x": 760,
+      "y": 600,
+      "width": 200,
+      "height": 40,
+      "text": "Timed media scenes",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "desk-edge-site-index.ts",
+      "kind": "elbow",
+      "x": 240,
+      "y": 80,
+      "width": 40,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 40,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "desk-edge-index.ts-window",
+      "kind": "elbow",
+      "x": 480,
+      "y": 80,
+      "width": 40,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 40,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "desk-edge-window-plugin",
+      "kind": "elbow",
+      "x": 720,
+      "y": 80,
+      "width": 40,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 40,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 1
+  }
+}

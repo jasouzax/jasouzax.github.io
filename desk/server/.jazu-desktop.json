@@ -1,0 +1,665 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./desk.ts": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./owner.ts": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./network.ts": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./link.ts": {
+      "x": 1240,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./fs.ts": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./terminal.ts": {
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./pty.ts": {
+      "x": 840,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./terminal_control.ts": {
+      "x": 1240,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./sessions.ts": {
+      "x": 40,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./sessions": {
+      "x": 440,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./sessions_model.ts": {
+      "x": 840,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./apis.ts": {
+      "x": 1240,
+      "y": 560,
+      "width": 320,
+      "height": 40
+    },
+    "file:./windows.ts": {
+      "x": 40,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./input.ts": {
+      "x": 440,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./touch.ts": {
+      "x": 840,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./audio.ts": {
+      "x": 1240,
+      "y": 760,
+      "width": 320,
+      "height": 40
+    },
+    "file:./script_model.ts": {
+      "x": 40,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./text.ts": {
+      "x": 440,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    },
+    "file:./owner": {
+      "x": 840,
+      "y": 920,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "server-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1600,
+      "height": 40,
+      "text": "server/ · remote node interaction",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "server/ · remote node interaction",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "server-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1600,
+      "height": 40,
+      "text": "Grouped responsibilities; arrows show selected local implementation dependencies.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-panel-0",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "server-group-0",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1600,
+      "height": 40,
+      "text": "Status and owner connection",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Status and owner connection",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "server-about-desk.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "The /server desk, public\nside: the one-minute\nfastfetch snapshot of the\npersonal server in a text…",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-owner.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Owner controller; composes\nnode mounts, browser windows\nand script sessions.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-network.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Owner-scoped connections pin\nfiles and terminals to a\nnode independently of the\nselected desk.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-link.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Exports: Fs_Error,\nfetch_public_status,\ndefault_socket_url",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-edge-owner.ts-network.ts",
+      "kind": "elbow",
+      "x": 760,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "server-edge-network.ts-link.ts",
+      "kind": "elbow",
+      "x": 1160,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "server-panel-1",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "server-group-1",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1600,
+      "height": 40,
+      "text": "Files and terminal execution",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Files and terminal execution",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "server-about-fs.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "The Pi's file system as File\nSystem Access handles, so\nthe desk's file manager,\nfolder windows and editors…",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-terminal.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "The Pi's terminal inside the\ndesk: a kernel program that\nonly relays bytes between a\nterminal window and a pty of…",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-pty.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "One real shell of the Pi\nover the owner's link: the\npage side of the agent's\nterminal channel…",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-terminal_control.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Only typed commands at a\nshell prompt control\nrouting.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-edge-terminal.ts-pty.ts",
+      "kind": "elbow",
+      "x": 760,
+      "y": 360,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "server-panel-2",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 520,
+      "width": 1680,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "server-group-2",
+      "kind": "text",
+      "x": 40,
+      "y": 520,
+      "width": 1600,
+      "height": 40,
+      "text": "Script sessions and API management",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Script sessions and API management",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "server-about-sessions.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Running-script session UI,\ncomputer selection and\nauthored API controls.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-sessions",
+      "kind": "text",
+      "x": 440,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Script restart helpers using\nthe stop/status/start contract.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-sessions_model.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "DOM-free running/autostart\nsession state and display\nlabels.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-apis.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 600,
+      "width": 320,
+      "height": 120,
+      "text": "Exports: mount_api_sessions",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-edge-sessions.ts-sessions",
+      "kind": "elbow",
+      "x": 360,
+      "y": 560,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "server-panel-3",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 720,
+      "width": 1680,
+      "height": 360,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "server-group-3",
+      "kind": "text",
+      "x": 40,
+      "y": 720,
+      "width": 1600,
+      "height": 40,
+      "text": "Remote view, input and display state",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "Remote view, input and display state",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "server-about-windows.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "Remote browser window state,\nIDs and site URL identity.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-input.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "How a person's pointer and\nkeyboard become the events\nof the Pi's Chromium window\n(no DOM: plain numbers in…",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-touch.ts",
+      "kind": "text",
+      "x": 840,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "Remote touch-control UI\ntranslating gestures to wire\ninput events.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-audio.ts",
+      "kind": "text",
+      "x": 1240,
+      "y": 800,
+      "width": 320,
+      "height": 120,
+      "text": "Sound of the watched window\n(ported from Browsite's\naudio.ts): Opus packets are\ndecoded with WebCodecs and…",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-script_model.ts",
+      "kind": "text",
+      "x": 40,
+      "y": 960,
+      "width": 320,
+      "height": 120,
+      "text": "What the log view of an\nautomation script keeps and\nshows (no DOM).",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-text.ts",
+      "kind": "text",
+      "x": 440,
+      "y": 960,
+      "width": 320,
+      "height": 120,
+      "text": "Pure text rules of the\n/server desk (no DOM): which\nmode a status means and what\nthe fastfetch window says.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-about-owner",
+      "kind": "text",
+      "x": 840,
+      "y": 960,
+      "width": 320,
+      "height": 120,
+      "text": "Registers separate server Computes;\nhandles remain pinned to a node.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "server-note",
+      "kind": "text",
+      "x": 40,
+      "y": 1120,
+      "width": 1600,
+      "height": 80,
+      "text": "Arrows show selected nearby implementation dependencies. Cards explain other cross-folder relationships.\nShared protocols/data live in shared/; compiled browser payloads live in build/.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.75
+  }
+}
