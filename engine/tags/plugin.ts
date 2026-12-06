@@ -29,8 +29,9 @@ export async function compile_plugins(model: site_model, files: output_files): P
             }
             let bytes: Uint8Array = readFileSync(source)
             if (kind === "script") {
-                const result = await build({ entryPoints: [source], bundle: true, write: false, format: "esm", platform: "browser", target: "es2020", minify: model.mode === "production", logLevel: "silent" })
+                const result = await build({ entryPoints: [source], bundle: true, write: false, format: "esm", platform: "browser", target: "es2020", minify: model.mode === "production", logLevel: "silent", metafile: true })
                 bytes = result.outputFiles[0].contents
+                if (owner) owner.script_exports = Object.values(result.metafile.outputs)[0].exports
             } else if (sha256(bytes) !== info.sha256?.toLowerCase()) {
                 report_error(model.diag, where_of(node), `plugin WASM integrity mismatch: ${reference}`)
             }

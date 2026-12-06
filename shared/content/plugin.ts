@@ -28,6 +28,7 @@ export type plugin_info = {
     sha256?: string
     script?: string
     script_sha256?: string
+    script_exports?: string[]
     options?: string
     cases?: plugin_case[]
 }
@@ -42,6 +43,7 @@ export type plugin_case = {
     host?: Plugin_Host
     script?: string
     script_sha256?: string
+    script_exports?: string[]
     // The same conditions, applied to the split child instead of the parent (see select_flow_case)
     child_file?: string
     child_view?: string

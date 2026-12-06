@@ -141,6 +141,7 @@ test("plugin build bundles scripts, publishes WASM, and rejects duplicate IDs an
         assert.match(String(files.get(manifest[0].script!.slice(1))), /plugin body/)
         assert.equal(manifest[0].script_sha256, sha256(files.get(manifest[0].script!.slice(1))))
         assert.equal(manifest[0].script, `/assets/plugins/${manifest[0].script_sha256}.js`)
+        assert.deepEqual(manifest[0].script_exports, ["render"])
         assert.deepEqual(files.get(manifest[0].wasm!.slice(1)), bytes)
         assert.equal(manifest[0].flow, "convert")
         assert.equal(manifest[0].from, "image/png")

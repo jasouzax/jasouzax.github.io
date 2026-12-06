@@ -82,6 +82,28 @@ Flow cases are matched in document order with the same reservation rule as ordin
 
 `script="custom.js"` is bundled as a browser ES module and loaded only for selected cases. It may export `matches(context)`, `render(context)` and `setup(context)` (returning an optional cleanup). The context has `item`, `plugin`, `case`, `host`, `signal` and `load_wasm`. Check `signal.aborted` before updating a body. Details and the `host` API: [`content/plugins/README.md`](../../content/plugins/README.md#optional-scripts).
 
+### Executable converters
+
+`from` and `to` add edges to the desktop's MIME conversion graph. Both accept comma-separated lists; `from` also accepts wildcards, while each output type must be concrete. The script exports `async convert(context)` and returns a `Blob` with the requested output MIME. The context contains `file`, `from`, `to`, `options`, `signal`, `plugin` and `load_wasm()`. The latter verifies the declared WASM bytes before compilation, so each plugin can supply its own WASM adapter without a universal binary ABI.
+
+```xml
+<plugin id="plain_json" version="1" from="text/plain" to="application/json"
+        script="plain_json.js"
+        options='[{"key":"prefix","label":"Prefix","value":""}]'/>
+```
+
+```js
+export async function convert({ file, to, options, signal }) {
+    const text = await file.text()
+    signal.throwIfAborted()
+    return new Blob([JSON.stringify({ text: options.prefix + text })], { type: to })
+}
+```
+
+For converters, `options` is a JSON array of fields with `key`, `label`, `value`, optional `type` (`text` or `number`) and numeric-string `min`, `max`, `step`. Keys are unique and cannot replace the MIME selector. Defaults apply even before the user presses Apply. The Options menu displays the fields for every step in the chosen route; use distinct field keys when steps need independent settings.
+
+Route search prefers direct edges, then the shortest chain, and terminates cycles. Existing built-in edges take precedence on ties; custom ties follow XML order. Plugin-level MIME/path/mode triggers match the original source window. Converted bytes follow unsaved source edits, reject stale or aborted results, and retain the existing split mirror/compare behavior. Merely listing formats does not execute converter-only scripts: generated export metadata keeps them lazy, and the selected route verifies each script before execution. Invalid declarations fail content compilation; failures during conversion leave the source intact.
+
 ## Related
 
 [Contract and status](../feat/plugins.md) · [desk](desk.md) · [WASM toolchain](../src/desk.md)

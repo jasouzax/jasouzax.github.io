@@ -68,7 +68,10 @@ export async function prepare_plugins(item: desk_window, host: plugin_context["h
             const entry = flow_entry ?? ((!kind || kind === "compare") ? (plugin.cases?.length ? select_case(plugin.cases, item) : undefined) : null)
             if (entry === null) continue
             const script = entry?.script ?? plugin.script
-            const module = script ? { ...await load_script(script, entry?.script ? entry.script_sha256 : plugin.script_sha256) } : {}
+            const exports = entry?.script ? entry.script_exports : plugin.script_exports
+            const converter_only = plugin.from && plugin.to && exports?.includes("convert") && !exports.some(name => ["matches", "render", "setup"].includes(name))
+            const body_script = script && !converter_only
+            const module: plugin_module = body_script ? { ...await load_script(script!, entry?.script ? entry.script_sha256 : plugin.script_sha256) } : {}
             const context = { item, host, signal, plugin, case: entry, load_wasm: () => load_plugin_wasm(plugin) }
             // A script can override the host renderer or only add custom actions.
             if (!module.render && entry?.host) module.render = context => render_host(entry.host!, context)
