@@ -14,7 +14,8 @@ import type { proc_api, program } from "../kernel/types.ts"
 import { terminal_hooks } from "../window/index.ts"
 import { text } from "../index.ts"
 
-export type Host_Info = { version: string, user: string, hostname: string, home: string, shell: string, pty: string }
+export type Host_Info = { version: string, user: string, hostname: string, home: string, shell: string, pty: string, sessions?: number[] }
+export const host_restore = { sessions: (_ids: number[]): void => {} }
 
 export type Host_Session = { write: (data: string) => void, resize: (cols: number, rows: number) => void, close: () => void }
 
@@ -26,6 +27,8 @@ const channel = "jazu-host"
 // the extension answers "hello" at once; without an answer it is not installed (or the page's origin is not allowed)
 const hello_timeout_ms = 2500
 const sessions = new Map<number, Session_Handlers>()
+const retained = new Set<number>()
+const restored = new Set<number>()
 let next_session = 1
 let listening = false
 let pending: Pending | null = null
@@ -50,11 +53,14 @@ function lose(error: Error): void {
     pending = null
     connection = null
     terminal_hooks.uri = "pid:"
+    retained.clear(); restored.clear()
     for (const [id, session] of [...sessions]) { sessions.delete(id); session.exit(1, error.message) }
 }
 
 function on_ready(info: Host_Info): void {
     if (!pending) return
+    info.sessions = Array.isArray(info.sessions) ? [...new Set(info.sessions.filter(id => Number.isInteger(id) && id > 0 && id < 2 ** 31))].slice(0, 16) : []
+    for (const id of info.sessions) retained.add(id)
     clearTimeout(pending.timer)
     pending.resolve(info)
     pending = null
@@ -72,8 +78,8 @@ function handle(message: Record<string, unknown>): void {
         case "host_error": return lose(new Error(String(message.message ?? text("host_missing"))))
         case "host_closed": return lose(new Error(text("host_missing")))
         case "output": return void sessions.get(id)?.output(sessions.get(id)!.decoder.decode(from_base64(String(message.data ?? "")), { stream: true }))
-        case "exit": { const session = sessions.get(id); sessions.delete(id); return session?.exit(Number(message.code ?? 0)) }
-        case "error": { const session = sessions.get(id); if (session) { sessions.delete(id); session.exit(1, String(message.message)) } }
+        case "exit": { retained.delete(id); const session = sessions.get(id); sessions.delete(id); return session?.exit(Number(message.code ?? 0)) }
+        case "error": { retained.delete(id); const session = sessions.get(id); if (session) { sessions.delete(id); session.exit(1, String(message.message)) } }
     }
 }
 
@@ -102,14 +108,22 @@ export function connect_host(): Promise<Host_Info> {
 }
 
 export function probe_host(): void {
-    if (document.querySelector(".desk[data-runtime]")) void connect_host()
+    if (document.querySelector(".desk[data-runtime]:not([data-fixed])")) void connect_host().then(info => {
+        const ids = (info.sessions ?? []).filter(id => retained.has(id) && !restored.has(id))
+        for (const id of ids) restored.add(id)
+        if (ids.length) host_restore.sessions(ids)
+    }).catch(() => {})
 }
 
-export function open_session(cols: number, rows: number, output: (chunk: string) => void, exit: (code: number, reason?: string) => void): Host_Session {
-    const id = next_session++
+export function open_session(cols: number, rows: number, output: (chunk: string) => void, exit: (code: number, reason?: string) => void, resume?: number): Host_Session {
+    while (sessions.has(next_session) || retained.has(next_session)) next_session++
+    const id = resume ?? next_session++
+    if (sessions.has(id)) throw new Error("The host shell already has a viewer")
     const encoder = new TextEncoder()
     sessions.set(id, { output, exit, decoder: new TextDecoder() })
-    post({ type: "open", id, cols, rows })
+    retained.delete(id)
+    post(resume === undefined ? { type: "open", id, cols, rows } : { type: "resume", id })
+    if (resume !== undefined) post({ type: "resize", id, cols, rows })
     return {
         write: data => { if (sessions.has(id)) post({ type: "input", id, data: to_base64(encoder.encode(data)) }) },
         resize: (next_cols, next_rows) => { if (sessions.has(id)) post({ type: "resize", id, cols: next_cols, rows: next_rows }) },
@@ -136,11 +150,12 @@ async function host_sh(api: proc_api): Promise<number> {
         api.stderr.write(`${(error as Error).message}\r\n`)
         return 1
     }
+    if (api.signal.aborted) return 130
     return new Promise<number>(done => {
         session = open_session(size[0], size[1], chunk => api.stdout.write(chunk), (code, reason) => {
             if (reason) api.stderr.write(`\r\n${reason}\r\n`)
             done(code)
-        })
+        }, api.argv[1] ? Number(api.argv[1]) : undefined)
         // Ctrl+C is data for a real terminal: the device's line discipline turns it into SIGINT for the foreground job
         api.on_interrupt(() => session?.write("\x03"))
         api.signal.addEventListener("abort", () => session?.close())

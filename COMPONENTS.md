@@ -436,7 +436,7 @@ The codebase has these directories (each is a component; the generated ones `{co
     - [?] **Shell Bridge** `{codebase}/extension/host` - The native messaging host, run by the extension as the hidden `jazu native-host` subcommand (`host.ts` via `{codebase}/shared/host`, `frame.ts`, `protocol.ts`, `pty.ts`, `install.ts`, strict protocol, real PTYs incl. ARM64 compiled ones, `jazu native-host install`) and the self-contained unpacked package (`build extension`, `allowed_origins.json`); tested with a simulated browser.
     - [ ] **External-site embedding** - Opening third-party websites in windows, bypassing CSP, needs a reviewed security design.
     - [ ] **Cookie policy** - Third-party cookie access so embedded sites are automatically logged in, optional.
-    - [ ] **Reload reattachment** - A reloaded page reattaches to its running host shells.
+    - [?] **Reload reattachment** - A reloaded page reattaches to its running host shells.
     - [?] **Chromium Kiosk** - A real Chromium + `xinit` kiosk session using the extension.
 - [?] **Shared** `{codebase}/shared` - Code used by two or more roots. Every root may import `shared/`; roots never import each other (enforced by `tests/layout.test.ts`). A shape used by two roots is declared once here and behavior stays in its root.
     - [?] **Protocol** `{codebase}/shared/protocol` - `wire.ts`, `codec.ts`: the wire protocol between page, `Server_Hub` and agent (desk, cloud and server follow it).

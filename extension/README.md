@@ -62,7 +62,7 @@ If you change the server port, run the installer again with the new `--origin` (
 | Malformed or hostile messages | `host/protocol.ts` accepts four request types with integer-range checks; frames above 4 MiB are refused; at most 16 shells; shell chosen by the host, never by the page | — |
 | Runaway output | The host pauses the shells when Chrome's pipe is full | — |
 
-Closing or reloading the page ends its shells (the host exits when Chrome closes its pipe, hanging up every pty). There is no reattach yet.
+Closing the tab ends its shells. A document disconnect retains its native host for 30 seconds so a reload in the same browser tab and approved origin can reattach. Each shell keeps at most 512 KiB of base64 output in worker memory (sixteen shells maximum); old chunks are discarded. The unrestricted runtime desk restores retained shells in new terminal windows, reserves their IDs before opening new shells and resumes live input after replay. Fixed desks and the remote `/server` desk do not restore local shells. A different tab or origin cannot acquire these sessions, and a replaced document cannot send input through its old port. Grace expiry, tab close, native-host failure or browser/extension restart ends the lease. No terminal output or resume token is written to disk.
 
 ## Protocol (page ⇄ host)
 
@@ -72,13 +72,14 @@ Every message is a JSON object. The page wraps it as `{ channel: "jazu-host", di
 |---|---|
 | `{type:"hello"}` | Extension answers `{type:"hello", extension, timeout_ms}` at once and starts the host |
 | `{type:"open", id, cols, rows}` | New shell, `id` chosen by the page (1 … 2³¹−1) |
+| `{type:"resume", id}` | Extension-only request: replay the retained shell output; does not open another PTY |
 | `{type:"input", id, data}` | Keystrokes, base64 of UTF-8 bytes (Ctrl+C is just `\x03`) |
 | `{type:"resize", id, cols, rows}` | New terminal size (1 … 500) |
 | `{type:"close", id}` | Hang up the shell |
 
 | From the host | Meaning |
 |---|---|
-| `{type:"host_ready", version, user, hostname, home, shell, pty}` | The host started; `pty` is `python` or `script` |
+| `{type:"host_ready", version, user, hostname, home, shell, pty, sessions?}` | The host started; `pty` is `python` or `script`. The extension adds retained session IDs; they are scoped to the browser-verified tab and origin |
 | `{type:"opened", id}` · `{type:"output", id, data}` · `{type:"exit", id, code}` | Shell lifecycle; `output.data` is base64, `code` is the shell's exit status |
 | `{type:"error", id?, message}` | A request was refused |
 | `{type:"host_error", message}` / `{type:"host_closed"}` | The host or the origin check failed / the connection ended |

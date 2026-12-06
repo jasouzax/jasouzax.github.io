@@ -109,3 +109,36 @@ test("without any extension the page gives up quickly and keeps the WASM termina
         // nothing was started
     }
 })
+
+test("page client restores retained shells once, reserves their ids and decodes replay across UTF-8 boundaries", async () => {
+    const listeners: ((event: any) => void)[] = [], sent: any[] = []
+    const origin = "http://localhost:8080"
+    const window: Record<string, any> = {
+        setTimeout,
+        addEventListener: (_type: string, listener: (event: any) => void) => listeners.push(listener),
+        postMessage: (data: any) => {
+            sent.push(data.message)
+            if (data.message.type === "hello") queueMicrotask(() => reply({ type: "host_ready", sessions: [2, 3, -1, "invalid"] }))
+        },
+    }
+    const reply = (message: any) => listeners.forEach(listener => listener({ source: window, origin, data: { channel: "jazu-host", direction: "to_page", message } }))
+    const restored: number[][] = [], chunks: string[] = []
+    const context = vm.createContext({ window, location: { origin }, document: { querySelector: () => ({}) }, setTimeout, clearTimeout, TextEncoder, TextDecoder, btoa, atob, Uint8Array, Number, String, Error, Promise, queueMicrotask,
+        restore: (ids: number[]) => restored.push([...ids]), output: (chunk: string) => chunks.push(chunk), exit: () => {} })
+    vm.runInContext(await bundle_page_client(), context)
+    vm.runInContext("bridge.host_restore.sessions = restore; bridge.probe_host()", context)
+    await vm.runInContext("bridge.connect_host()", context)
+    await Promise.resolve()
+    assert.deepEqual(restored, [[2, 3]])
+    vm.runInContext("bridge.probe_host()", context); await Promise.resolve()
+    assert.deepEqual(restored, [[2, 3]])
+    vm.runInContext("bridge.open_session(80, 24, output, exit); bridge.open_session(80, 24, output, exit)", context)
+    assert.deepEqual(sent.filter(message => message.type === "open").map(message => message.id), [1, 4])
+    vm.runInContext("bridge.open_session(80, 24, output, exit, 2)", context)
+    assert.equal(sent.find(message => message.type === "resume")?.id, 2)
+    assert.equal(sent.filter(message => message.type === "open" && message.id === 2).length, 0)
+    const bytes = new TextEncoder().encode("漢字")
+    reply({ type: "output", id: 2, data: Buffer.from(bytes.subarray(0, 2)).toString("base64") })
+    reply({ type: "output", id: 2, data: Buffer.from(bytes.subarray(2)).toString("base64") })
+    assert.equal(chunks.join(""), "漢字")
+})

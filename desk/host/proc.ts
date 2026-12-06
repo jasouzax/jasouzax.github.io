@@ -5,14 +5,14 @@ import { filesystem_initialized } from "../fs/opfs.ts"
 // the lazy registry supplies compiled programs and their shared filesystem.
 
 import type { desk_window } from "../index.ts"
-import { state, text, window_hooks, refresh_tab, working_directory } from "../index.ts"
+import { state, text, window_hooks, refresh_tab, working_directory, new_window } from "../index.ts"
 import { process_hooks, uri_handlers, render_window, fail_window } from "../window/index.ts"
 import { kernel, kill, interrupt, make_stream, start_process } from "../kernel/process.ts"
 import type { proc } from "../kernel/process.ts"
 import type { program } from "../kernel/types.ts"
 import { make_fs } from "../fs/vfs.ts"
 import { mount_executables } from "../fs/opfs.ts"
-import { host_programs, probe_host } from "./host.ts"
+import { host_programs, probe_host, host_restore } from "./host.ts"
 import { init_native_desktop } from "./desktop.ts"
 import { server_programs, server_shell_uri } from "../server/terminal.ts"
 import { is_server_page } from "../server/text.ts"
@@ -102,10 +102,10 @@ function new_shell(): proc {
 }
 
 // a real shell on the device through the extension bridge; the process only relays bytes, the shell itself runs on the machine
-function new_host_shell(): proc {
+function new_host_shell(session?: number): proc {
     const stdin = make_stream()
     kernel.terminals.add(stdin)
-    return start_process(["host_sh"], { root: true, stdin, cwd: "/", env: {}, interactive: true })
+    return start_process(session === undefined ? ["host_sh"] : ["host_sh", String(session)], { root: true, stdin, cwd: "/", env: {}, interactive: true })
 }
 
 // the Pi's shell for the owner's /server desk: the process only relays bytes, the shell itself runs on the Pi
@@ -222,6 +222,13 @@ function terminal_body(item: desk_window): HTMLElement {
 
 export function init_proc(): void {
     init_native_desktop()
+    host_restore.sessions = ids => {
+        if (!state.desk?.matches("[data-runtime]:not([data-fixed])") || is_server_page(location.pathname)) return
+        for (const id of ids) {
+            const item = new_window()
+            if (item) attach(item, new_host_shell(id).pid)
+        }
+    }
     const programs = async (argv?: string[]) => {
         if (argv?.[0] === "server_sh") return server_programs
         const programs = await load_runtime()
