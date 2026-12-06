@@ -1,12 +1,12 @@
 /* Existing CLI publish behavior, owned by its step. */
 import { resolve } from "node:path"
-import { load_config } from "../../shared/config.ts"
-import { output_directory } from "../../shared/paths.ts"
-import { deploy, load_env } from "../action/cloud/deploy.ts"
-import { publish_pages } from "../action/cloud/publish.ts"
-import { show, run_build } from "../action/make.ts"
-import type { flags } from "../cli/config.ts"
-import { publish_repository_sources } from "../action/cloud/repositories.ts"
+import { load_config } from "../../../shared/config.ts"
+import { output_directory } from "../../../shared/paths.ts"
+import { deploy, load_env } from "../cloud/deploy.ts"
+import { publish_pages } from "../cloud/publish.ts"
+import { show, run_build } from "../make.ts"
+import type { flags } from "../../cli/config.ts"
+import { publish_repository_sources } from "../cloud/repositories.ts"
 
 export async function publish_command(root: string, flags: flags): Promise<void> {
     // CD: build, compare with the last successful deploy, upload with wrangler only when something differs.

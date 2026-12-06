@@ -2,8 +2,8 @@
 import { readFileSync, appendFileSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import { pathToFileURL } from "node:url"
-import { sign_origin } from "../../shared/sign.ts"
-import { pipeline_signal, type Pipeline_Signal } from "../../shared/protocol/pipeline.ts"
+import { sign_origin } from "../../../shared/sign.ts"
+import { pipeline_signal, type Pipeline_Signal } from "../../../shared/protocol/pipeline.ts"
 
 type Fetcher = (request: Request) => Promise<Response>
 type Result = { status: "passed" | "superseded", commit: string, deployed?: boolean }

@@ -9,6 +9,13 @@ import { load_cli_config, with_environment, refresh_private_config, action_envir
 import { process_graph } from "../../../../src/cli/schedule.ts"
 import { process_launcher, prefixed_output } from "../../../../src/cli/schedule/process.ts"
 
+test("single-action machine output remains valid JSON", () => {
+    let result = ""
+    const output = prefixed_output("", value => { result += value })
+    output.data(Buffer.from('{"status":')); output.data(Buffer.from('"ok"}\n')); output.end()
+    assert.deepEqual(JSON.parse(result), { status: "ok" })
+})
+
 test("prefixed output preserves partial lines and multibyte text", () => {
     const lines: string[] = [], stream = prefixed_output("make", value => lines.push(value)), bytes = Buffer.from("one\n🔑 partial")
     stream.data(bytes.subarray(0, 6)); stream.data(bytes.subarray(6)); stream.end()

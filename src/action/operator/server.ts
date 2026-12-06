@@ -15,12 +15,12 @@
 import { existsSync, mkdirSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import { dirname, join, resolve } from "node:path"
-import { sync_repositories, sync_repository } from "../server/repo/git/hooks.ts"
-import { enqueue, pending } from "../server/pipeline/queue.ts"
-import { list_runs } from "../server/pipeline/runner.ts"
-import { hash_token, is_active, is_project_id, is_user_name, load_server_config, make_token, project_branch, project_branches, project_ids, project_view, repository_path, update_server_file } from "../server/config/repositories.ts"
-import type { Role } from "../server/config/repositories.ts"
-import { read_sync_state } from "../server/pipeline/sync.ts"
+import { sync_repositories, sync_repository } from "../../server/repo/git/hooks.ts"
+import { enqueue, pending } from "../../server/pipeline/queue.ts"
+import { list_runs } from "../../server/pipeline/runner.ts"
+import { hash_token, is_active, is_project_id, is_user_name, load_server_config, make_token, project_branch, project_branches, project_ids, project_view, repository_path, update_server_file } from "../../server/config/repositories.ts"
+import type { Role } from "../../server/config/repositories.ts"
+import { read_sync_state } from "../../server/pipeline/sync.ts"
 
 export function server_config_file(root: string, flags: Record<string, string | boolean>): string {
     return resolve(String(flags.config ?? process.env.JAZU_SERVER_CONFIG ?? join(root, "server.json")))

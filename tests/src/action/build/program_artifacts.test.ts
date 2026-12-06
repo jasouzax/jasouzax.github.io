@@ -6,8 +6,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { gzipSync, gunzipSync } from "node:zlib"
-import { archive_files, pack_programs, restore_programs, unpack_verified, validate_manifest } from "../../../src/tools/program_artifacts.ts"
-import type { artifact_manifest } from "../../../src/tools/program_artifacts.ts"
+import { archive_files, pack_programs, restore_programs, unpack_verified, validate_manifest } from "../../../../src/action/build/program_artifacts.ts"
+import type { artifact_manifest } from "../../../../src/action/build/program_artifacts.ts"
 
 const hash = (data: Buffer | string) => createHash("sha256").update(data).digest("hex")
 function fixture() {

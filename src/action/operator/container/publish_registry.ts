@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..")
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..")
 type Repository_Index = { schema: number, tags: Record<string, string>, manifests: Record<string, string>, blobs: string[] }
 export function registry_indexes(storage: string): { indexes: Record<string, Repository_Index>, blobs: Record<string, string> } {
     const base = join(storage, "docker/registry/v2")

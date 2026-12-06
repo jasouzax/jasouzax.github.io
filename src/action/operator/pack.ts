@@ -2,9 +2,9 @@
 import { resolve, join, relative, sep } from "node:path"
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
 import { deflateRawSync } from "node:zlib"
-import { load_config } from "../../shared/config.ts"
-import { inside } from "../../shared/paths.ts"
-import { collect_unignored } from "../../engine/helper/gitignore.ts"
+import { load_config } from "../../../shared/config.ts"
+import { inside } from "../../../shared/paths.ts"
+import { collect_unignored } from "../../../engine/helper/gitignore.ts"
 
 const crc_table = (() => {
     const table = new Uint32Array(256)

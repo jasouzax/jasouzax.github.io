@@ -140,13 +140,13 @@ export async function restore_programs(root: string, request: typeof fetch = fet
 }
 
 async function main() {
-    const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..")
+    const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..")
     if (process.argv[2] === "pack") {
         const { manifest, archive } = pack_programs(root), target = join(root, ".cache/program-artifacts", `programs-${manifest.sha256}.tar.gz`)
         mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, archive)
         writeFileSync(join(root, manifest_path), JSON.stringify(manifest, null, 2) + "\n")
         console.log(JSON.stringify({ archive: target, bytes: archive.length, files: manifest.files.length, sha256: manifest.sha256 }))
     } else if (!process.argv[2] || process.argv[2] === "restore") console.log(`Public program artifacts: ${await restore_programs(root)}`)
-    else throw Error("Usage: node src/tools/program_artifacts.ts [pack|restore]")
+    else throw Error("Usage: node src/action/build/program_artifacts.ts [pack|restore]")
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch(() => { console.error("Public program artifact preparation failed; verify the manifest, recipes and staging asset."); process.exitCode = 1 })

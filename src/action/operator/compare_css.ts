@@ -37,7 +37,7 @@ function load_rules(file: string, scoped: boolean): Map<string, string[]> {
 
 const [original_file, generated_file] = process.argv.slice(2)
 if (!original_file || !generated_file) {
-    console.error("usage: node src/tools/compare_css.ts <original.css> <generated.css> [theme_name]")
+    console.error("usage: node src/action/operator/compare_css.ts <original.css> <generated.css> [theme_name]")
     process.exit(2)
 }
 const original = load_rules(original_file, false)

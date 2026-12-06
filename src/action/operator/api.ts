@@ -1,7 +1,7 @@
 /* Local operator commands for the running signed API supervisor; deployment never writes cloud state. */
 import { existsSync } from "node:fs"
 import { join, resolve } from "node:path"
-import { sign_origin } from "../../shared/sign.ts"
+import { sign_origin } from "../../../shared/sign.ts"
 import { createHash, randomBytes } from "node:crypto"
 export async function api_command(root: string, words: string[], flags: Record<string, string | boolean>): Promise<void> {
     if (existsSync(join(root, ".env"))) process.loadEnvFile(join(root, ".env"))

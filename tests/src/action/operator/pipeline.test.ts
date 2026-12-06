@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { trigger_pipeline } from "../../../src/tools/pipeline.ts"
-import { verify_origin } from "../../../shared/sign.ts"
+import { trigger_pipeline } from "../../../../src/action/operator/pipeline.ts"
+import { verify_origin } from "../../../../shared/sign.ts"
 
 const signal = { project: "demo", repository: "team/demo", branch: "staging" as const, commit: "a".repeat(40) }, secret = "synthetic-actions-dispatch-secret-with-32-characters"
 function fixture(states: string[], accepted = signal.commit) {

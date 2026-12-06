@@ -11,7 +11,7 @@ from PIL import Image, __version__ as pillow_version
 SOURCE = "https://www.classicshell.net/forum/download/file.php?id=4644"
 POST = "https://www.classicshell.net/forum/viewtopic.php?f=8&t=5070"
 EXPECTED = "54e03eb9d10f2cf82a59e828503c4a3c902b07c72a3c329bb793c3045380432c"
-DESTINATION = Path(__file__).resolve().parents[2] / "content/theme/memory/winxp/toolbar"
+DESTINATION = Path(__file__).resolve().parents[3] / "content/themes/memory/winxp/toolbar"
 
 
 def main():

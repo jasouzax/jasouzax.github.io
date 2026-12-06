@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync, lstatSync, writeFileSync } from 
 import { join } from "node:path"
 import type { Command } from "./update.ts"
 
-const critical = ["src/cli/launcher.c", "src/action/build/native.ts", "src/tools/container/layers.ts"]
+const critical = ["src/cli/launcher.c", "src/action/build/native.ts", "src/action/operator/container/layers.ts"]
 const hash = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex")
 const recipe = (text: string) => text.replace(/\r/g, "").split("\n").filter(line => !line.includes("COPY --from=executable /usr/local/bin/node /usr/local/bin/node") && !line.includes("ln -sf /opt/jazu/runtime/jazu-runtime /usr/local/bin/node")).join("\n")
 export function runtime_inputs(root: string): object | undefined {

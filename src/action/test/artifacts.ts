@@ -1,8 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync, copyFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 
-const root = resolve(".")
-const build_dir = join(root, "build")
 
 function ensure_dir(dir: string): void {
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
@@ -25,13 +23,14 @@ const custom_packages = [
     "lua", "quickjs", "scheme", "sqlite3", "image_tools"
 ]
 
-export function build_packages(options: { check_only?: boolean } = {}): void {
-    ensure_dir(build_dir)
+export function build_packages(options: { check_only?: boolean, root?: string } = {}): void {
+    const root = resolve(options.root ?? "."), build_dir = join(root, "build")
+    if (!options.check_only) ensure_dir(build_dir)
     let missing_count = 0
 
     // 1. Check Busybox
     const bb_dir = join(build_dir, "busybox")
-    ensure_dir(bb_dir)
+    if (!options.check_only) ensure_dir(bb_dir)
     for (const f of ["busybox.wasm", "busybox.js", "busybox.d.ts", "commands.json", "LICENSE"]) {
         if (!existsSync(join(bb_dir, f))) {
             console.warn(`[pkgbuild] Warning: missing busybox artifact: ${f}`)
@@ -42,18 +41,18 @@ export function build_packages(options: { check_only?: boolean } = {}): void {
     // 2. Process Custom packages
     for (const name of custom_packages) {
         const pkg_dir = join(build_dir, name)
-        ensure_dir(pkg_dir)
+        if (!options.check_only) ensure_dir(pkg_dir)
         const custom_dir = join(root, "desk/program", name)
 
         // Ensure .d.ts exists
         const dts_file = join(pkg_dir, `${name}.d.ts`)
-        if (!existsSync(dts_file)) {
+        if (!options.check_only && !existsSync(dts_file)) {
             writeFileSync(dts_file, DTS_CONTENT)
         }
 
         // Ensure LICENSE exists in pkg_dir
         const lic_file = join(pkg_dir, `${name}-LICENSE`)
-        if (!existsSync(lic_file) && existsSync(join(custom_dir, "LICENSE"))) {
+        if (!options.check_only && !existsSync(lic_file) && existsSync(join(custom_dir, "LICENSE"))) {
             copyFileSync(join(custom_dir, "LICENSE"), lic_file)
         }
 
@@ -68,7 +67,7 @@ export function build_packages(options: { check_only?: boolean } = {}): void {
 
     // 3. Check Clang
     const clang_dir = join(build_dir, "clang")
-    ensure_dir(clang_dir)
+    if (!options.check_only) ensure_dir(clang_dir)
     if (!existsSync(join(clang_dir, "clang.webc"))) {
         console.warn(`[pkgbuild] Warning: missing clang.webc in ${clang_dir}`)
         missing_count++
@@ -84,7 +83,7 @@ export function build_packages(options: { check_only?: boolean } = {}): void {
     }
 
     if (missing_count > 0) {
-        console.log(`[pkgbuild] Finished with ${missing_count} missing artifact(s).`)
+        throw new Error(`Program artifact check failed: ${missing_count} required artifact(s) missing; restore the pinned archive with build artifacts restore`)
     } else {
         console.log("[pkgbuild] All packages and artifacts verified successfully.")
     }

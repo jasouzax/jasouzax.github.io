@@ -16,4 +16,3 @@ export async function build_gui(root: string): Promise<string> {
     }
     return directory
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) console.log(await build_gui(process.cwd()))

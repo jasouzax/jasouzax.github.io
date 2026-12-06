@@ -1,6 +1,6 @@
 /* Repository-tool argument parsing is independent of the public action grammar. */
 
-import type { flags } from "../cli/config.ts"
+import type { flags } from "../../cli/config.ts"
 
 export function parse_args(args: string[]): { words: string[], flags: flags } {
     const words: string[] = []

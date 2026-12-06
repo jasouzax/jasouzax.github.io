@@ -1,9 +1,9 @@
 /* Existing CLI clean behavior, owned by its step. */
 import { join } from "node:path"
 import { rmSync, existsSync } from "node:fs"
-import { output_directory, inside } from "../../shared/paths.ts"
+import { output_directory, inside } from "../../../shared/paths.ts"
 import { realpathSync } from "node:fs"
-import type { flags } from "../cli/config.ts"
+import type { flags } from "../../cli/config.ts"
 
 export async function clean_command(root: string, flags: flags): Promise<void> {
     const out = output_directory(root, String(flags.out ?? "dist"))

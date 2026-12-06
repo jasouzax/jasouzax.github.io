@@ -11,7 +11,7 @@ export type Running_Process = { ready: Promise<Ready_Info>, done: Promise<number
 export type Process_State = "pending" | "running" | "ready" | "done" | "failed" | "cancelled"
 export type Schedule_Result = { code: number, states: Map<number, Process_State> }
 export type Launcher = (node: Process_Node, ready: Map<number, Ready_Info>) => Promise<Running_Process> | Running_Process
-const management = ["new", "go", "disable", "update"]
+const management = ["new", "go", "disable", "update", "admin", "custom"]
 
 export function process_graph(invocation: Invocation): Process_Node[] {
     const graph: Process_Node[] = []
@@ -74,6 +74,7 @@ export async function run_graph(graph: Process_Node[], launch: Launcher, options
     graph.forEach(visit)
     return new Promise(resolve => {
         let finished = false, aborted = false, pumping = false
+        let failure_code: number | undefined
         const cancel = (id: number): void => {
             const state = states.get(id)!
             if (terminal(state)) return
@@ -88,7 +89,7 @@ export async function run_graph(graph: Process_Node[], launch: Launcher, options
             if (!complete && !detached) return
             finished = true; options.signal?.removeEventListener("abort", abort)
             if (detached) for (const [id, handle] of handles) if (states.get(id) === "ready") handle.detach?.()
-            resolve({ code: aborted ? 130 : [...states.values()].includes("failed") ? 1 : 0, states })
+            resolve({ code: aborted ? 130 : [...states.values()].includes("failed") ? failure_code ?? 1 : 0, states })
         }
         const pump = (): void => {
             if (finished || pumping) return
@@ -106,6 +107,7 @@ export async function run_graph(graph: Process_Node[], launch: Launcher, options
                         if (states.get(node.id) === "cancelled") return
                         const succeeded = code === 0 && (node.kind === "task" || states.get(node.id) === "ready")
                         states.set(node.id, succeeded ? "done" : "failed")
+                        if (!succeeded && code) failure_code ??= code
                         if (!succeeded) for (const child of graph.filter(item => item.needs.some(edge => edge.id === node.id))) cancel(child.id)
                         if (node.request.action === "gui" && !options.detach) for (const other of graph) cancel(other.id)
                         pump()
