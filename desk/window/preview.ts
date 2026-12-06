@@ -1,6 +1,5 @@
 /*
  * Local resource previews; no input is uploaded.
- * html_body shows shared bytes in a sandbox without script or origin privileges.
  * pdf_body delegates local bytes to the lazy PDF viewer.
  * image_pdf_body owns derived output and a cancellable img2pdf process in a private VFS directory.
  * Browser-supported images are rasterized to JPEG on white; conversion is limited to 40 megapixels.
@@ -10,23 +9,10 @@ import { render_window } from "./index.ts"
 import { latest_bytes, subscribe_edits } from "../plugin/flow.ts"
 import { pdf_viewer } from "./media/pdf.ts"
 import { convert_image } from "../conversion/image_pdf.ts"
-import { html_preview } from "../../shared/html_preview.ts"
 
 function preview(): HTMLDivElement {
     const box = document.createElement("div")
     box.className = "desk_preview"
-    return box
-}
-
-export function html_body(item: desk_window, signal: AbortSignal): HTMLElement {
-    const box = preview(), frame = document.createElement("iframe")
-    frame.title = `HTML: ${item.name}`
-    // No scripts, same-origin access, forms, popups or top navigation in uploaded HTML.
-    frame.setAttribute("sandbox", "")
-    box.append(frame)
-    const update = (bytes: Uint8Array) => { if (!signal.aborted) frame.srcdoc = html_preview(new TextDecoder().decode(bytes), item.path || item.el.dataset.resourceBase || "", location.origin) }
-    signal.addEventListener("abort", subscribe_edits(item, update), { once: true })
-    void item.file!.arrayBuffer().then(buffer => update(latest_bytes(item) ?? new Uint8Array(buffer)))
     return box
 }
 
