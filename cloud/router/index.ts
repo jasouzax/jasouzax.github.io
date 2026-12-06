@@ -62,6 +62,7 @@ export async function route(request: Request, env: worker_env, upstream: fetcher
         if (path !== "/.well-known/security.txt") return api_error("bad_path", "Invalid path", 400)
     }
     if (url.origin === api_origins(request, env).api) return versioned_target(url.pathname) ? custom_api_route(request, env, upstream, context) : api_error("not_found", "Only custom APIs are served on this origin", 404)
+    if (url.hostname === `repo.${env.DOMAIN}` && /^\/v2(?:\/|$)/.test(path)) return repository_route(request, env, [], upstream)
     const projects: string[] = JSON.parse(env.PUBLIC_PROJECTS ?? "[]").filter(valid_subdomain_id)
     const candidate = /^\/(?:projects\/([a-z0-9_-]+)(?:\.git)?\/|api\/_\/(?:git|ci)\/([a-z0-9_-]+)(?:\/|$))/.exec(path)
     const subdomain = url.hostname.endsWith(`.${env.DOMAIN}`) ? url.hostname.slice(0, -(env.DOMAIN.length + 1)) : undefined

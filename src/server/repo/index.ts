@@ -16,6 +16,7 @@ import { api_transport } from "../api/http.ts"
 import { work_files } from "../net/work.ts"
 import { Readable } from "node:stream"
 import { pipeline_dispatch } from "../pipeline/dispatch.ts"
+import { registry_response } from "./docker/index.ts"
 
 // `config` (server.json) enables smart-HTTP push and CI status; without it the node stays the read-only adapter it was.
 export type Management_Health = { id: string, commit: string, roles: string[], ready: boolean }
@@ -91,6 +92,24 @@ export function personal_server(options: personal_options) {
         try {
             const request = signed_view(incoming)
             const url = new URL(request.url)
+            if (/^\/v2(?:\/|$)/.test(url.pathname)) {
+                if (!options.config || options.roles && !options.roles.includes("repo") || request.headers.get("x-jazu-client") !== "registry" || request.headers.get("x-jazu-body") !== "stream" || !await verify_origin(request, options.secret, seen, Date.now(), true)) {
+                    outgoing.writeHead(401, { "cache-control": "no-store", connection: "close" }); outgoing.end(); return
+                }
+                incoming.setTimeout(10 * 60_000, () => incoming.destroy())
+                const headers = new Headers()
+                for (const name of ["authorization", "content-type", "content-length", "content-range", "range", "if-none-match"]) if (typeof incoming.headers[name] === "string") headers.set(name, incoming.headers[name])
+                const body = !["GET", "HEAD"].includes(incoming.method ?? "GET") ? Readable.toWeb(incoming) : undefined
+                const input = new Request(request.url, { method: request.method, headers, ...(body ? { body, duplex: "half" } : {}) } as RequestInit)
+                const response = await registry_response(input, options.config, throttle)
+                outgoing.writeHead(response.status, { ...Object.fromEntries(response.headers), ...(response.status >= 400 ? { connection: "close" } : {}) })
+                if (!response.body) outgoing.end()
+                else {
+                    const stream = Readable.fromWeb(response.body as any)
+                    stream.on("error", () => outgoing.destroy()); outgoing.on("close", () => stream.destroy()); stream.pipe(outgoing)
+                }
+                return
+            }
             if (url.pathname === "/pipeline/sync") {
                 const enabled = options.config && (!options.roles || options.roles.includes("pipeline"))
                 const signal = request.method === "POST" ? new Request(request, { body: Readable.toWeb(incoming) as ReadableStream, duplex: "half" } as RequestInit) : request
