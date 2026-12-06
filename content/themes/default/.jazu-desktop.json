@@ -1,0 +1,299 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./default.xml": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./default.scss": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./grainy.avif": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./contour.js": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "default-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "default/ · declaration → skin → contour backdrop",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "default/ · declaration → skin → contour backdrop",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "default-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "default.xml selects the styles, generated Jasouza font and contour.js. The shared layout comes from ../init/.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "default-panel-paint",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "default-section-paint",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1200,
+      "height": 40,
+      "text": "01  Build declaration and paint",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  Build declaration and paint",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "default-about-default.xml",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Default theme identity and font.\nDeclares SCSS + shared controls;\nselects the default background.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "default-about-default.scss",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Clean sci-fi paint and motion.\nUses jazu:api, shared preferences,\naccount tray and skill styling.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "default-about-grainy.avif",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Film-grain texture referenced\nby default.scss background paint.\nPublished as a theme asset.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "default-edge-default.xml-default.scss",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "default-edge-default.scss-grainy.avif",
+      "kind": "elbow",
+      "x": 760,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "default-panel-runtime",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "default-section-runtime",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1200,
+      "height": 40,
+      "text": "02  Runtime background",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "02  Runtime background",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "default-about-contour.js",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "mount manages the contour canvas.\nApplies colors and runs animation;\npause/resume/dispose on switching.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "default-edge-declaration-script",
+      "kind": "elbow",
+      "x": 0,
+      "y": 160,
+      "width": 40,
+      "height": 220,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 40,
+          "y": 20
+        },
+        {
+          "x": 20,
+          "y": 20
+        },
+        {
+          "x": 20,
+          "y": 220
+        },
+        {
+          "x": 40,
+          "y": 220
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "default-runtime-contract",
+      "kind": "text",
+      "x": 440,
+      "y": 360,
+      "width": 720,
+      "height": 120,
+      "text": "Theme loader supplies the existing background layer/canvas.\ncontour.js responds to theme colors and motion preferences.\nGeometry extraction uses this SCSS for the unnamed base layer.",
+      "color": "#597753",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "default-note",
+      "kind": "text",
+      "x": 40,
+      "y": 560,
+      "width": 1200,
+      "height": 80,
+      "text": "Build: XML + SCSS + font glyphs → compiled theme assets. Runtime: mount → shared canvas.\nAdditional shared sheets: ../init/desk_fields.scss, map_workspace.scss and ui_controls.scss.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

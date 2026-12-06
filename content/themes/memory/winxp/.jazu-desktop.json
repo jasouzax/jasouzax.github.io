@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./icons": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./cursor": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./anicursor": {
+      "x": 840,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./toolbar": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "memory-winxp-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 1200,
+      "height": 40,
+      "text": "winxp/ · Memory icon and cursor resources",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "winxp/ · Memory icon and cursor resources",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 1200,
+      "height": 40,
+      "text": "cursors.scss consumes cursor PNGs. explorer.scss uses toolbar PNGs; memory.xml embeds generated icon paths.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "memory-winxp-panel-families",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-section-families",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 1200,
+      "height": 40,
+      "text": "01  Glyph source artwork and pointer resources",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  Glyph source artwork and pointer resources",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-about-icons",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "DLL/EXE icon exports and PNGs.\nGrouped by source name; readme\nidentifies the IE11 collection.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "memory-winxp-about-cursor",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Static PNG cursor families.\nSelected roles use 2x density\nwith CSS-scaled hotspots.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "memory-winxp-about-anicursor",
+      "kind": "text",
+      "x": 840,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "Numbered animation frames.\nCurrent cursor rules select the\nfirst busy/progress frame only.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "memory-winxp-panel-toolbar",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 1280,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-section-toolbar",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 1200,
+      "height": 40,
+      "text": "02  Toolbar source and browser-ready conversions",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "02  Toolbar source and browser-ready conversions",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-about-toolbar",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "46 original ICOs and 46 PNGs.\nUpstream README + provenance;\nregular and small variants.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "memory-winxp-note",
+      "kind": "text",
+      "x": 40,
+      "y": 560,
+      "width": 1200,
+      "height": 80,
+      "text": "Toolbar fan recreations and DLL/EXE exports have distinct source histories; provenance stays with each collection.\nConsumers: ../explorer.scss, ../cursors.scss and generated glyph definitions in ../memory.xml.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}

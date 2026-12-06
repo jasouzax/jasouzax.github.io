@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "positions": {
+    "file:./ico": {
+      "x": 40,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./png": {
+      "x": 440,
+      "y": 160,
+      "width": 320,
+      "height": 40
+    },
+    "file:./provenance.json": {
+      "x": 40,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    },
+    "file:./UPSTREAM-README.txt": {
+      "x": 440,
+      "y": 360,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "routes": {},
+  "decorations": [
+    {
+      "id": "memory-winxp-toolbar-title",
+      "kind": "text",
+      "x": 40,
+      "y": 0,
+      "width": 800,
+      "height": 40,
+      "text": "toolbar/ · original ICO → RGBA PNG → Explorer controls",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "toolbar/ · original ICO → RGBA PNG → Explorer controls",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-toolbar-intro",
+      "kind": "text",
+      "x": 40,
+      "y": 80,
+      "width": 800,
+      "height": 40,
+      "text": "AllNight toolbar pack: README + provenance record source and conversion.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "memory-winxp-toolbar-panel-conversion",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 880,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-toolbar-section-conversion",
+      "kind": "text",
+      "x": 40,
+      "y": 120,
+      "width": 800,
+      "height": 40,
+      "text": "01  Asset conversion",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "01  Asset conversion",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-toolbar-about-ico",
+      "kind": "text",
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "46 original toolbar files.\n25px regular and 16px small\nvariants from the upstream pack.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "memory-winxp-toolbar-about-png",
+      "kind": "text",
+      "x": 440,
+      "y": 200,
+      "width": 320,
+      "height": 120,
+      "text": "46 RGBA PNG conversions.\nNative dimensions preserved;\nsmall icons used by Explorer.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "memory-winxp-toolbar-edge-ico-png",
+      "kind": "elbow",
+      "x": 360,
+      "y": 160,
+      "width": 80,
+      "height": 40,
+      "text": "",
+      "color": "#21788c",
+      "border": "none",
+      "fill": false,
+      "points": [
+        {
+          "x": 0,
+          "y": 20
+        },
+        {
+          "x": 80,
+          "y": 20
+        }
+      ],
+      "start_style": "none",
+      "end_style": "arrow"
+    },
+    {
+      "id": "memory-winxp-toolbar-panel-metadata",
+      "kind": "rectangle",
+      "x": 0,
+      "y": 320,
+      "width": 880,
+      "height": 200,
+      "text": "",
+      "color": "#a7bec6",
+      "border": "#a7bec6",
+      "fill": false
+    },
+    {
+      "id": "memory-winxp-toolbar-section-metadata",
+      "kind": "text",
+      "x": 40,
+      "y": 320,
+      "width": 800,
+      "height": 40,
+      "text": "02  Source and reproduction records",
+      "color": "#21788c",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw",
+      "runs": [
+        {
+          "text": "02  Source and reproduction records",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "memory-winxp-toolbar-about-provenance.json",
+      "kind": "text",
+      "x": 40,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Source, author and archive hash.\nPillow version, dimensions\nand per-file checksums.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "memory-winxp-toolbar-about-UPSTREAM-README.txt",
+      "kind": "text",
+      "x": 440,
+      "y": 400,
+      "width": 320,
+      "height": 120,
+      "text": "Original usage notes.\nExplains regular/small icon sizes\nand Classic Shell toolbar setup.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    },
+    {
+      "id": "memory-winxp-toolbar-note",
+      "kind": "text",
+      "x": 40,
+      "y": 560,
+      "width": 800,
+      "height": 80,
+      "text": "Importer: src/action/operator/import_xp_toolbar.py, reached through build toolbar.\nConsumer: ../../explorer.scss selects PNGs. The separate DLL download export lives in ../icons/.",
+      "color": "primary",
+      "border": "none",
+      "background": "none",
+      "fill": false,
+      "align": "nw"
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "scale": 0.85
+  }
+}
