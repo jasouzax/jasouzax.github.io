@@ -17,6 +17,7 @@ import { sync_navigation, remap_navigation } from "../action/history.ts"
 import { home_directory, home_listeners } from "./home.ts"
 import { resolve_account_home, invalidate_account_home, account_identity } from "./account.ts"
 import { protected_directory, protect_projects } from "./protected.ts"
+import { load_public_files, mount_public_files } from "./public.ts"
 
 export type fs_node = {
     name: string
@@ -67,6 +68,7 @@ const temporary_files = memory_directory("tmp")
 let home_node: fs_node | null = null
 let account_node: fs_node | null = null
 let filesystem_ready: Promise<void> = Promise.resolve()
+const public_roots = new WeakSet<fs_node>()
 export function filesystem_initialized(): Promise<void> { return filesystem_ready }
 
 // While the owner's /server desk shows the Pi, the tree's root is the Pi's directory. Nothing of the shared virtual file system is touched: its
@@ -369,7 +371,7 @@ function note(message: string): void {
 // bits used here are described locally.
 
 type writable_stream = { write(data: Blob | string): Promise<void>, close(): Promise<void>, abort?(): Promise<void> }
-export type file_handle = { kind: "file", name: string, getFile(): Promise<File>, createWritable?: (options?: { mode?: "exclusive", keepExistingData?: boolean }) => Promise<writable_stream>, move?: (name: string) => Promise<void> }
+export type file_handle = { kind: "file", name: string, metadata?: { size: number }, getFile(): Promise<File>, createWritable?: (options?: { mode?: "exclusive", keepExistingData?: boolean }) => Promise<writable_stream>, move?: (name: string) => Promise<void> }
 export type dir_handle = {
     volatile?: boolean
     kind: "directory"
@@ -1560,7 +1562,23 @@ export function init_fs(desk: HTMLElement): void {
             }
             parent = child
         }
-    })() : seed_system(root)).then(() => mount_opfs(root))
+    })() : seed_system(root)).then(async () => {
+        await mount_opfs(root)
+        if (!public_roots.has(root)) {
+            try {
+                const manifest = await load_public_files()
+                await mount_public_files(root.handle as dir_handle, manifest)
+                public_roots.add(root)
+                const refresh = async (node: fs_node): Promise<void> => {
+                    if (node.kind !== "dir" || node.protected || node.mount) return
+                    const loaded = node.children !== null
+                    if (loaded) { await load_children(node); for (const child of node.children ?? []) if (child.path === "/srv" || child.path.startsWith("/srv/")) await refresh(child) }
+                }
+                await refresh(root)
+                redraw()
+            } catch { /* Offline desks retain their existing shared tree and retry on a later page. */ }
+        }
+    })
     void mount_executables(executable_names)
     redraw()
     void filesystem_ready.then(() => { if (!remote_active) return restore_mounts(root) })

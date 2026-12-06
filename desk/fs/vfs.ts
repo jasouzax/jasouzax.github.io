@@ -171,7 +171,8 @@ export function make_fs(programs: () => string[], uid = 1000, root = fs_root()):
             if (node.kind === "dir") return { kind: "dir", size: 0, writable: can_write(node, uid), uid: owner(node), gid: node.owner_gid ?? owner(node) }
             let size = 0
             try {
-                size = (await (node.handle as file_handle | null)?.getFile())?.size ?? 0
+                const handle = node.handle as file_handle | null
+                size = handle?.metadata?.size ?? (await handle?.getFile())?.size ?? 0
             } catch {
                 size = 0
             }
