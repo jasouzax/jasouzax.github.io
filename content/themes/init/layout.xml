@@ -2,7 +2,7 @@
      The compiler extracts geometry from this legacy source; its paint belongs
      only to Default. Other themes inherit geometry without importing Default. -->
 <theme>
-    <style src="default/default.scss" scope="layout"/>
+    <style src="../default/default.scss" scope="layout"/>
     <style src="roles.scss"/>
     <style src="work.scss"/>
     <style src="realtime.scss"/>
@@ -17,6 +17,8 @@
     <style src="desk_native.scss"/>
     <style src="desk_move.scss"/>
     <style><![CDATA[
+        .landing_body { max-width: 70ch; text-align: start; line-height: 1.65; }
+        .landing_body p { margin-block: 1em; }
         #head_tray, #theme_background { display: contents; }
         .needs_js { display: none; }
         :root.js .needs_js { display: revert; }

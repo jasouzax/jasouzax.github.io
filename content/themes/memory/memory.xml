@@ -1,8 +1,8 @@
 <theme name="memory" label="Memory" icon="[star]" color="#8aa5fb/#101a66" js="memory.js" background="memory" preload="Jasouza">
     <style src="memory.scss"/>
-    <style src="../desk_fields.scss"/>
-    <style src="../map_workspace.scss"/>
-    <style src="../ui_controls.scss"/>
+    <style src="../init/desk_fields.scss"/>
+    <style src="../init/map_workspace.scss"/>
+    <style src="../init/ui_controls.scss"/>
     <style src="explorer.scss" scope="global"/>
     <style src="cursors.scss"/>
     <style><![CDATA[

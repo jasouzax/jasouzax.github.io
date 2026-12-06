@@ -1,3 +1,4 @@
+import { hero_html, hero_attributes, safe_hero_link } from "../../shared/content/hero_body.ts"
 import { render_item } from "./item.tsx"
 import { render_action } from "./action.tsx"
 import { jsx, fragment, type child } from "../../shared/vnode/vnode.tsx"
@@ -7,6 +8,16 @@ import { t, glyph } from "./page/context.tsx"
 import { split_list } from "../../shared/util.ts"
 import { resume_format_of } from "./print/rirekisho.tsx"
 import { print_hero } from "./print/model.ts"
+
+export function hero_body(node: xml_node): child[] {
+    return (node.parts ?? [node.text, ...node.children.map((_, index) => index)]).map(part => {
+        if (typeof part === "string") return part
+        const child = node.children[part]
+        if (!child || !hero_html.has(child.tag)) return null
+        const attrs = Object.fromEntries(Object.entries(child.attrs).filter(([name, value]) => hero_attributes(child.tag).includes(name) && (name !== "href" || safe_hero_link(value))))
+        return jsx(child.tag, attrs, ...hero_body(child))
+    })
+}
 
 export function render_hero(ctx: render_ctx, node: xml_node, next_id = ""): child {
     const index = ctx.page.node.children.filter((child) => child.tag === "hero").indexOf(node)
@@ -39,7 +50,7 @@ export function render_hero(ctx: render_ctx, node: xml_node, next_id = ""): chil
                         </span>
                     </p>
                 )}
-                <p class="landing_lead">{node.attrs.info ?? ""}</p>
+                {node.attrs.info && node.attrs.info !== "true" ? <p class="landing_lead">{node.attrs.info}</p> : <div class="landing_body">{hero_body(node)}</div>}
                 <ul class="landing_contacts" aria-label={t(ctx, "contact")}>
                     {items.map(item => render_item(ctx, item))}
                 </ul>

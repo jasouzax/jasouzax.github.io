@@ -81,9 +81,7 @@
 
 <event id="rnd" name="Lead R&amp;D Engineer" sub="First Author, IEEE" date="Oct 2025 - Apr 2026" note="4th year" skill="ai-ml, iot, embedded, cloud" info="Led R&amp;D of an AIoT visual sensory substitution prototype for the visually impaired and first-authored the peer-reviewed IEEE paper." image="/media/stesis_logo.svg" lang="en" type="experience" />
 
-<print name="resume" lang="en" layout="resume">
-        <style src="portfolio.print.css" media="print" />
-    </print>
+
 
 <page path="/" lang="ja" name="ポートフォリオ" icon="[briefcase]" rank="100" info="ジェイソン・ディスーザ（Jason D'Souza）。フィリピン・イロイロ在住のコンピュータエンジニア。ファームウェア、回路基板、グラフィックス、Webを手がけています。" print="rirekisho">
         <hero tab="ホーム" name="Jason Catalan D'Souza" info="ファームウェアや回路基板からシェーダー、Webまで、スタック全体にわたって開発しています。その土台にある数学や物理について書くのも好きです。" tags="コンピュータエンジニア, 組込みシステム, グラフィックスプログラマー, 数学・物理オタク">
@@ -166,7 +164,3 @@
 <event id="gdsc" name="GDSC USA" sub="プロジェクトマネージャー" date="Aug 2024 - Jun 2025" note="3年次" skill="web-app, cloud" info="チャプターのエンジニアリングとイベント運営を統括。公式Webサイトのアーキテクチャ責任者を務め、ローカルのゲームジャムや技術展示ブースも運営しました。" image="/media/gdsc.png" lang="ja" type="experience" />
 
 <event id="rnd" name="研究開発リード" sub="IEEE筆頭著者" date="Oct 2025 - Apr 2026" note="4年次" skill="ai-ml, iot, embedded, cloud" info="視覚障がい者向けAIoT視覚感覚代行プロトタイプの研究開発を主導し、査読付きIEEE論文を筆頭著者として執筆しました。" image="/media/stesis_logo.svg" lang="ja" type="experience" />
-
-<print name="rirekisho" lang="ja" layout="rirekisho">
-        <style src="portfolio.ja.print.css" media="print" />
-    </print>

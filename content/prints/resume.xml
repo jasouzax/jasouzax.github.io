@@ -1,3 +1,5 @@
+<print name="resume" lang="en" layout="resume">
+        <style><![CDATA[
 /* Portfolio (/) printed = a resume. Loaded with media="print" (see portfolio.xml).
    Selectors start with the page's body class so nothing leaks to other pages. Theme styles are beaten with !important where a theme
    could plausibly set the same property (backgrounds, sizes, positions, animation). The resume markup (.landing_resume and
@@ -204,3 +206,6 @@ body.page_portfolio .resume_skill {
 body.page_portfolio .resume_skill_name {
     font-weight: bold;
 }
+
+]]></style>
+    </print>

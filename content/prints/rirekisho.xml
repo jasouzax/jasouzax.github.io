@@ -1,3 +1,5 @@
+<print name="rirekisho" lang="ja" layout="rirekisho">
+        <style><![CDATA[
 /* ポートフォリオ（/ja）を印刷すると履歴書になります。media="print" で読み込まれ（portfolio.xml を参照）、このページにだけ適用されます。
    Printing the Japanese portfolio produces a 履歴書 (rirekisho) on two A4 sheets in the layout of rirekisho.online's form:
    sheet 1 = personal details, photo box and the first 17 rows of 学歴・職歴; sheet 2 = the rest of 学歴・職歴, 免許・資格, 志望動機、特技、好きな学科など,
@@ -196,3 +198,6 @@ body.page_portfolio .rireki_photo_editor:hover { opacity: .4 !important; }
 html[data-rireki-printing] body.page_portfolio .rireki_editor {
     display: none !important;
 }
+
+]]></style>
+    </print>

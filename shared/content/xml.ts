@@ -6,6 +6,7 @@ export type xml_node = {
     attrs: Record<string, string>
     children: xml_node[]
     text: string
+    parts?: (string | number)[]
     line: number
     file: string
     parent: xml_node | null
@@ -83,7 +84,8 @@ export function parse_xml(source: string, file: string): xml_node[] {
         throw new jazu_error(`${file}:${parser.line}: ${error.message}`, 1)
     })
     parser.on("opentag", tag => {
-        const node: xml_node = { tag: tag.name, attrs: { ...tag.attributes } as Record<string, string>, children: [], text: "", line: parser.line, file, parent: current }
+        const node: xml_node = { tag: tag.name, attrs: { ...tag.attributes } as Record<string, string>, children: [], text: "", parts: [], line: parser.line, file, parent: current }
+        current.parts?.push(current.children.length)
         current.children.push(node)
         current = node
     })
@@ -92,9 +94,11 @@ export function parse_xml(source: string, file: string): xml_node[] {
     })
     parser.on("text", text => {
         current.text += text
+        current.parts?.push(text)
     })
     parser.on("cdata", text => {
         current.text += text
+        current.parts?.push(text)
     })
     parser.write("<jazu>" + boolean_attributes(source.replace(/^\ufeff/, "").replace(/^(\s*)<\?xml[^>]*\?>/, "$1")).replace(/&#(?:91|x0*5b);/gi, "\ufdd0") + "</jazu>").close()
     return wrapper.children[0].children

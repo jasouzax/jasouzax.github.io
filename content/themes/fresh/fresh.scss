@@ -1,5 +1,5 @@
-@use "../preferences.scss";
-@use "../account.scss";
+@use "../init/preferences.scss";
+@use "../init/account.scss";
 
 @mixin night {
     color-scheme: dark;

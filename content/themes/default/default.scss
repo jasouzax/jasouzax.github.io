@@ -2,9 +2,9 @@
 @use "sass:map";
 @use "sass:string";
 @use "jazu:api" as *;
-@use "../slide_skills.scss";
-@use "../preferences.scss";
-@use "../account.scss";
+@use "../init/slide_skills.scss";
+@use "../init/preferences.scss";
+@use "../init/account.scss";
 
 // =====================================================================
 // THEME TOKENS: "Clean Sci-fi" (the default theme)

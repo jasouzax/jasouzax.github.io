@@ -1,8 +1,8 @@
 <theme name="fresh" label="Fresh" icon="[globe]" color="#dff7ff/#102b43" background="default" js="fresh.js" preload="Jasouza FreshDisplay">
   <style src="fresh.scss" />
-  <style src="../desk_fields.scss" />
-  <style src="../map_workspace.scss" />
-  <style src="../ui_controls.scss" />
+  <style src="../init/desk_fields.scss" />
+  <style src="../init/map_workspace.scss" />
+  <style src="../init/ui_controls.scss" />
   <font name="FreshDisplay" author="Jasouza" size="60x100" role="display"><sym char="A" path="M 5 80 V 25 A 15 15 0 0 1 20 10 H 40 A 15 15 0 0 1 55 25 V 80 H 47 V 45 H 13 V 37 H 47 V 25 A 7 7 0 0 0 40 18 H 20 A 7 7 0 0 0 13 25 V 80 Z" />
         <sym char="B" path="M 5 80 V 10 H 30 A 15 15 0 0 1 45 25 V 30 A 15 15 0 0 1 43 37 A 15 15 0 0 1 55 52 V 65 A 15 15 0 0 1 40 80 H 13 V 72 H 40 A 7 7 0 0 0 47 65 V 52 A 7 7 0 0 0 40 45 H 13 V 37 H 30 A 7 7 0 0 0 37 30 V 25 A 7 7 0 0 0 30 18 H 13 V 80 Z" />
         <sym char="C" path="M 55 80 H 20 A 15 15 0 0 1 5 65 V 25 A 15 15 0 0 1 20 10 H 55 V 18 H 20 A 7 7 0 0 0 13 25 V 65 A 7 7 0 0 0 20 73 H 55 Z" />
