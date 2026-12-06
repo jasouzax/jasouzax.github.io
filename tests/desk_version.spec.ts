@@ -147,8 +147,9 @@ test("Version browses a selected historical tree and opens pinned file bytes wit
     expect(calls.filter(call => ['tree', 'blob'].includes(call.operation)).every(call => call.ref === older && call.method === 'GET')).toBe(true)
     expect(calls.find(call => call.operation === 'blob')?.path).toBe('docs/old file.txt')
     await page.setViewportSize({ width: 390, height: 844 })
+    if (await toggle.getAttribute('open') === null) await toggle.locator(':scope > summary').click()
     await expect(options.getByRole('button', { name: 'Browse files at selected commit', exact: true })).toBeVisible()
-    expect(await options.evaluate(toolbar => [...toolbar.querySelectorAll('button:not([hidden]), select')].every(control => {
+    await expect.poll(() => options.evaluate(toolbar => [...toolbar.querySelectorAll('button:not([hidden]), select')].every(control => {
         const bounds = control.getBoundingClientRect(), outer = toolbar.getBoundingClientRect()
         return bounds.left >= Math.max(0, outer.left) - 1 && bounds.right <= Math.min(innerWidth, outer.right) + 1
     }))).toBe(true)
